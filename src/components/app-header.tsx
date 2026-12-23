@@ -2,6 +2,7 @@
 
 import { Bell, LogOut, Search } from "lucide-react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLogout, useMe } from "@/lib/auth";
 import {
   DropdownMenu,
@@ -14,6 +15,8 @@ import {
 export function AppHeader() {
   const { data: me } = useMe();
   const logout = useLogout();
+  const router = useRouter();
+  const keyword = useSearchParams().get("keyword") ?? "";
 
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-border bg-surface">
@@ -21,14 +24,25 @@ export function AppHeader() {
         <Link href="/" className="text-wordmark font-bold">
           GSM Forms
         </Link>
-        <label className="flex h-10 w-full max-w-[600px] items-center gap-2 rounded-md border border-border-input bg-surface px-3 focus-within:border-brand">
+        <form
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = String(new FormData(e.currentTarget).get("keyword") ?? "").trim();
+            router.push(q ? `/?keyword=${encodeURIComponent(q)}` : "/");
+          }}
+          className="flex h-10 w-full max-w-[600px] items-center gap-2 rounded-md border border-border-input bg-surface px-3 focus-within:border-brand"
+        >
           <Search className="size-5 text-text" />
           <input
             type="search"
+            name="keyword"
+            key={keyword}
+            defaultValue={keyword}
             placeholder="폼 제목으로 검색"
             className="w-full bg-transparent text-body-small outline-none placeholder:text-placeholder"
           />
-        </label>
+        </form>
         <div className="flex items-center gap-4">
           <button type="button" aria-label="알림" className="relative">
             <Bell className="size-6" />
