@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "@/components/ui/toast";
 import { ApiError, apiRaw } from "./api";
 import {
   isEditableStatus,
@@ -111,13 +112,14 @@ export function useFormEditor(formId: number) {
         } catch (e) {
           const conflict = e instanceof ApiError && (e.status === 409 || e.status === 412 || e.status === 428);
           if (conflict) setConflict({ changes: summarize(body), retry: () => void retryRef.current?.(method, path, body, apply) });
-          setError(
-            conflict
-              ? "다른 곳에서 폼이 바뀌어서 최신 내용으로 다시 불러왔어요"
-              : e instanceof ApiError
-                ? e.message
-                : "저장하지 못했어요",
-          );
+          const message = conflict
+            ? "다른 곳에서 폼이 바뀌어서 최신 내용으로 다시 불러왔어요"
+            : e instanceof ApiError
+              ? e.message
+              : "저장하지 못했어요";
+          setError(message);
+          // 자동 저장이 연달아 실패해도 알림이 쌓이지 않게 같은 id로 갱신한다
+          toast(message, { id: "editor-error" });
           await refetch().catch(() => undefined);
           return undefined;
         } finally {
