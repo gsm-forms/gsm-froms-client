@@ -22,8 +22,8 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-border bg-surface">
-      <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-6 px-10 xl:px-0">
-        <Link href="/" aria-label="GSM Forms 홈">
+      <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-6 px-10">
+        <Link href="/" aria-label="GSM Forms 홈" className="flex h-10 w-[240px] shrink-0 items-center">
           <Logo />
         </Link>
         <form
@@ -33,7 +33,7 @@ export function AppHeader() {
             const q = String(new FormData(e.currentTarget).get("keyword") ?? "").trim();
             router.push(q ? `/?keyword=${encodeURIComponent(q)}` : "/");
           }}
-          className="flex h-10 w-full max-w-[600px] items-center gap-2 rounded-md border border-border-input bg-surface px-3 focus-within:border-brand"
+          className="flex h-10 min-w-[240px] flex-1 items-center gap-2 rounded-md border border-border-input bg-surface pl-3 focus-within:border-brand max-w-[600px]"
         >
           <Search className="size-5 text-text" />
           <input
@@ -42,17 +42,19 @@ export function AppHeader() {
             key={keyword}
             defaultValue={keyword}
             placeholder="폼 제목으로 검색"
-            className="w-full bg-transparent text-body-small outline-none placeholder:text-placeholder"
+            className="w-full bg-transparent text-body-small outline-none placeholder:text-text-secondary"
           />
         </form>
-        <div className="flex items-center gap-4">
+        <div className="flex h-10 w-[240px] shrink-0 items-center justify-end gap-3">
           <NotificationMenu />
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="계정 메뉴"
-              className="grid size-8 place-items-center rounded-full bg-disabled text-caption"
+              className="grid size-10 place-items-center rounded-full"
             >
-              {me?.name?.[0] ?? "?"}
+              <span className="grid size-8 place-items-center rounded-full bg-neutral-bg text-label text-text-secondary">
+                {me?.name?.[0] ?? "?"}
+              </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {me && (
