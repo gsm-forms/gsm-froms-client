@@ -1,0 +1,193 @@
+"use client";
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useRef, useState } from "react";
+import { ApiError, apiRaw } from "./api";
+import {
+  isEditableStatus,
+  type ChoiceInput,
+  type FormDetail,
+  type Question,
+  type QuestionType,
+  type Section,
+} from "./form-types";
+
+type Loaded = { form: FormDetail; etag: string | null };
+
+type QuestionPatch = Partial<{
+  type: QuestionType;
+  title: string;
+  description: string | null;
+  required: boolean;
+  options: ChoiceInput[];
+  rows: ChoiceInput[];
+  validation: Record<string, unknown> | null;
+}>;
+
+/** 새 항목의 순서 값: 지운 항목 때문에 빈칸이 있어도 겹치지 않게 마지막 값 + 1 */
+const nextOrder = (items: { order: number }[]) => items.reduce((max, i) => Math.max(max, i.order + 1), 0);
+
+const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order;
+
+/**
+ * 폼 편집 상태와 저장 동작.
+ * 서버는 If-Match(ETag)가 최신일 때만 고치고 매번 새 ETag를 주므로,
+ * 모든 쓰기를 한 줄(큐)로 세워 직전 응답의 ETag를 다음 요청에 쓴다.
+ */
+export function useFormEditor(formId: number) {
+  const queryClient = useQueryClient();
+  const key = ["form", formId] as const;
+
+  const query = useQuery({
+    queryKey: key,
+    queryFn: async (): Promise<Loaded> => {
+      const { data, headers } = await apiRaw<FormDetail>(`/forms/${formId}`);
+      return { form: data, etag: headers.get("ETag") };
+    },
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const [pending, setPending] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  const refetch = useCallback(
+    () => queryClient.refetchQueries({ queryKey: key }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queryClient, formId],
+  );
+
+  /** 쓰기 요청 하나를 큐에 넣는다. apply가 없으면 끝나고 폼을 다시 받아 온다 */
+  const mutate = useCallback(
+    <T>(
+      method: "POST" | "PATCH" | "PUT" | "DELETE",
+      path: string,
+      body: unknown,
+      apply?: (data: T, form: FormDetail) => FormDetail,
+    ): Promise<T | undefined> => {
+      setPending((n) => n + 1);
+      setError(null);
+      const job = async () => {
+        const current = queryClient.getQueryData<Loaded>(key);
+        try {
+          const res = await apiRaw<T>(path, {
+            method,
+            body,
+            ifMatch: current?.etag ?? undefined,
+          });
+          const etag = res.headers.get("ETag") ?? current?.etag ?? null;
+          if (apply) {
+            queryClient.setQueryData<Loaded>(key, (old) =>
+              old ? { form: apply(res.data, old.form), etag } : old,
+            );
+          } else {
+            await refetch();
+          }
+          return res.data;
+        } catch (e) {
+          const conflict = e instanceof ApiError && (e.status === 409 || e.status === 412 || e.status === 428);
+          setError(
+            conflict
+              ? "다른 곳에서 폼이 바뀌어서 최신 내용으로 다시 불러왔어요"
+              : e instanceof ApiError
+                ? e.message
+                : "저장하지 못했어요",
+          );
+          await refetch().catch(() => undefined);
+          return undefined;
+        } finally {
+          setPending((n) => n - 1);
+        }
+      };
+      const run = queue.current.then(job);
+      queue.current = run.catch(() => undefined);
+      return run;
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queryClient, formId, refetch],
+  );
+
+  const form = query.data?.form;
+  const editable = !!form && isEditableStatus(form.status) && (form.role === "OWNER" || form.role === "EDITOR");
+
+  const sections = form ? [...form.sections].sort(byOrder) : [];
+  const questionsOf = (sectionId: number) =>
+    form ? form.questions.filter((q) => q.sectionId === sectionId).sort(byOrder) : [];
+
+  return {
+    form,
+    sections,
+    questionsOf,
+    editable,
+    isPending: query.isPending,
+    loadError: query.error,
+    saving: pending > 0,
+    error,
+    clearError: () => setError(null),
+    reload: refetch,
+
+    updateInfo: (patch: { title?: string; description?: string | null }) =>
+      mutate<FormDetail>("PATCH", `/forms/${formId}`, patch, (data) => data),
+
+    addSection: (title: string) =>
+      mutate<Section>(
+        "POST",
+        `/forms/${formId}/sections`,
+        { title, order: nextOrder(form?.sections ?? []) },
+        (s, f) => ({ ...f, sections: [...f.sections, s] }),
+      ),
+    updateSection: (id: number, patch: { title?: string; description?: string | null }) =>
+      mutate<Section>("PATCH", `/forms/${formId}/sections/${id}`, patch, (s, f) => ({
+        ...f,
+        sections: f.sections.map((x) => (x.id === id ? s : x)),
+      })),
+    deleteSection: (id: number) => mutate<void>("DELETE", `/forms/${formId}/sections/${id}`, undefined),
+
+    addQuestion: (
+      sectionId: number,
+      init: { type: QuestionType; title: string } & QuestionPatch,
+    ) =>
+      mutate<Question>(
+        "POST",
+        `/forms/${formId}/questions`,
+        { sectionId, required: false, order: nextOrder(questionsOf(sectionId)), ...init },
+        (q, f) => ({ ...f, questions: [...f.questions, q] }),
+      ),
+    updateQuestion: (id: number, patch: QuestionPatch) =>
+      mutate<Question>("PATCH", `/forms/${formId}/questions/${id}`, patch, (q, f) => ({
+        ...f,
+        questions: f.questions.map((x) => (x.id === id ? q : x)),
+      })),
+    deleteQuestion: (id: number) =>
+      mutate<void>("DELETE", `/forms/${formId}/questions/${id}`, undefined, (_, f) => ({
+        ...f,
+        questions: f.questions.filter((x) => x.id !== id),
+      })),
+    duplicateQuestion: (id: number) =>
+      mutate<Question>("POST", `/forms/${formId}/questions/${id}/duplicate`, undefined),
+
+    /** 한 섹션 안에서 질문 순서를 바꾼다. 화면은 먼저 바꾸고 서버에 저장한다 */
+    reorderQuestions: (sectionId: number, orderedIds: number[]) => {
+      queryClient.setQueryData<Loaded>(key, (old) =>
+        old
+          ? {
+              ...old,
+              form: {
+                ...old.form,
+                questions: old.form.questions.map((q) =>
+                  q.sectionId === sectionId ? { ...q, order: orderedIds.indexOf(q.id) } : q,
+                ),
+              },
+            }
+          : old,
+      );
+      return mutate<void>("PUT", `/forms/${formId}/questions/order`, {
+        items: orderedIds.map((questionId, order) => ({ questionId, sectionId, order })),
+      });
+    },
+  };
+}
+
+export type FormEditor = ReturnType<typeof useFormEditor>;
