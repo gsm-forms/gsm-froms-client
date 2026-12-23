@@ -5,12 +5,16 @@ import { useCallback, useRef, useState } from "react";
 import { ApiError, apiRaw } from "./api";
 import {
   isEditableStatus,
+  type Audience,
   type ChoiceInput,
+  type FormSettings,
   type FormDetail,
   type Question,
   type QuestionType,
   type Section,
 } from "./form-types";
+
+export type StatusAction = "PUBLISH" | "SCHEDULE" | "PAUSE" | "RESUME" | "CLOSE" | "ARCHIVE";
 
 type Loaded = { form: FormDetail; etag: string | null };
 
@@ -167,6 +171,24 @@ export function useFormEditor(formId: number) {
       })),
     duplicateQuestion: (id: number) =>
       mutate<Question>("POST", `/forms/${formId}/questions/${id}/duplicate`, undefined),
+
+    updateSettings: (patch: Partial<Omit<FormSettings, "openAt">>) =>
+      mutate<FormSettings>("PATCH", `/forms/${formId}/settings`, patch, (settings, f) => ({ ...f, settings })),
+    /** 응답 대상을 저장한다. 폼 revision은 그대로다 */
+    setAudience: (audience: Audience) =>
+      mutate<{ targetCount: number; snapshotAt: string }>(
+        "PUT",
+        `/forms/${formId}/audience`,
+        audience,
+        (_, f) => f,
+      ),
+    /** 상태를 바꾼다. 서버가 revision을 올리므로 끝나면 폼을 다시 받는다 */
+    changeStatus: (body: { action: StatusAction; publishAt?: string }) =>
+      mutate<{ status: FormDetail["status"]; version: number | null }>(
+        "PATCH",
+        `/forms/${formId}/status`,
+        body,
+      ),
 
     /** 한 섹션 안에서 질문 순서를 바꾼다. 화면은 먼저 바꾸고 서버에 저장한다 */
     reorderQuestions: (sectionId: number, orderedIds: number[]) => {

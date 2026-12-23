@@ -7,12 +7,19 @@ import { FORM_STATUS_LABEL, type FormStatus } from "@/lib/form-status";
 import { useMe } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
-type Props = { title: string; status: FormStatus; saving: boolean; hasError: boolean };
+type Props = {
+  formId: number;
+  active: "questions" | "settings";
+  title: string;
+  status: FormStatus;
+  saving: boolean;
+  hasError: boolean;
+};
 
 const tab = "relative flex h-16 items-center px-4 text-body-small font-medium";
 
 /** 피그마 편집기 상단 바: 뒤로, 제목, 저장 상태, 질문/응답/설정 탭, 미리보기, 게시하기 */
-export function EditorHeader({ title, status, saving, hasError }: Props) {
+export function EditorHeader({ formId, active, title, status, saving, hasError }: Props) {
   const { data: me } = useMe();
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-border bg-surface">
@@ -46,25 +53,45 @@ export function EditorHeader({ title, status, saving, hasError }: Props) {
         </div>
 
         <nav className="flex" aria-label="폼 메뉴">
-          <span className={cn(tab, "text-text after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-text")} aria-current="page">
-            질문
-          </span>
-          {/* 응답(결과), 설정(게시) 화면은 아직 없다 */}
-          <span className={cn(tab, "cursor-not-allowed text-disabled-text")} title="준비 중">
-            응답
-          </span>
-          <span className={cn(tab, "cursor-not-allowed text-disabled-text")} title="준비 중">
-            설정
-          </span>
+          {(
+            [
+              ["questions", "질문", `/forms/${formId}`],
+              ["results", "응답", null],
+              ["settings", "설정", `/forms/${formId}/settings`],
+            ] as const
+          ).map(([key, label, href]) =>
+            href ? (
+              <Link
+                key={key}
+                href={href}
+                aria-current={active === key ? "page" : undefined}
+                className={cn(
+                  tab,
+                  active === key
+                    ? "text-text after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-text"
+                    : "text-text-secondary hover:text-text",
+                )}
+              >
+                {label}
+              </Link>
+            ) : (
+              // 응답(결과) 화면은 아직 없다
+              <span key={key} className={cn(tab, "cursor-not-allowed text-disabled-text")} title="준비 중">
+                {label}
+              </span>
+            ),
+          )}
         </nav>
 
         <div className="flex items-center justify-end gap-3">
           <Button variant="secondary" size="sm" disabled title="준비 중">
             미리보기
           </Button>
-          <Button size="sm" disabled title="준비 중">
-            게시하기
-          </Button>
+          {active === "settings" ? null : (
+            <Button size="sm" asChild>
+              <Link href={`/forms/${formId}/settings`}>게시하기</Link>
+            </Button>
+          )}
           <span className="grid size-8 place-items-center rounded-full bg-disabled text-caption">
             {me?.name?.[0] ?? "?"}
           </span>
