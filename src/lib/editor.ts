@@ -143,6 +143,20 @@ export function useFormEditor(formId: number) {
   const questionsOf = (sectionId: number) =>
     form ? form.questions.filter((q) => q.sectionId === sectionId).sort(byOrder) : [];
 
+  /** 순서 변경 요청 본문. 서버가 폼의 모든 질문을 요구해서, 바꾸는 섹션 외에는 지금 순서 그대로 담는다 */
+  const orderItems = (changedSectionId: number, changedIds: number[]) => {
+    const rest = sections
+      .filter((x) => x.id !== changedSectionId)
+      .flatMap((x) => questionsOf(x.id).filter((q) => !changedIds.includes(q.id)).map((q) => ({ questionId: q.id, sectionId: x.id })));
+    const changed = changedIds.map((questionId) => ({ questionId, sectionId: changedSectionId }));
+    const orders = new Map<number, number>();
+    return [...rest, ...changed].map((i) => {
+      const order = orders.get(i.sectionId) ?? 0;
+      orders.set(i.sectionId, order + 1);
+      return { ...i, order };
+    });
+  };
+
   return {
     form,
     sections,
@@ -161,12 +175,8 @@ export function useFormEditor(formId: number) {
       mutate<FormDetail>("PATCH", `/forms/${formId}`, patch, (data) => data),
 
     addSection: (title: string) =>
-      mutate<Section>(
-        "POST",
-        `/forms/${formId}/sections`,
-        { title, order: nextOrder(form?.sections ?? []) },
-        (s, f) => ({ ...f, sections: [...f.sections, s] }),
-      ),
+      // 서버는 만든 항목의 id만 돌려준다. 폼을 다시 받아 화면을 맞춘다
+      mutate<{ id: number }>("POST", `/forms/${formId}/sections`, { title, order: nextOrder(form?.sections ?? []) }),
     updateSection: (id: number, patch: { title?: string; description?: string | null }) =>
       mutate<Section>("PATCH", `/forms/${formId}/sections/${id}`, patch, (s, f) => ({
         ...f,
@@ -178,12 +188,12 @@ export function useFormEditor(formId: number) {
       sectionId: number,
       init: { type: QuestionType; title: string } & QuestionPatch,
     ) =>
-      mutate<Question>(
-        "POST",
-        `/forms/${formId}/questions`,
-        { sectionId, required: false, order: nextOrder(questionsOf(sectionId)), ...init },
-        (q, f) => ({ ...f, questions: [...f.questions, q] }),
-      ),
+      mutate<{ id: number }>("POST", `/forms/${formId}/questions`, {
+        sectionId,
+        required: false,
+        order: nextOrder(questionsOf(sectionId)),
+        ...init,
+      }),
     updateQuestion: (id: number, patch: QuestionPatch) =>
       mutate<Question>("PATCH", `/forms/${formId}/questions/${id}`, patch, (q, f) => ({
         ...f,
@@ -195,7 +205,7 @@ export function useFormEditor(formId: number) {
         questions: f.questions.filter((x) => x.id !== id),
       })),
     duplicateQuestion: (id: number) =>
-      mutate<Question>("POST", `/forms/${formId}/questions/${id}/duplicate`, undefined),
+      mutate<{ id: number }>("POST", `/forms/${formId}/questions/${id}/duplicate`, undefined),
 
     updateSettings: (patch: Partial<Omit<FormSettings, "openAt">>) =>
       mutate<FormSettings>("PATCH", `/forms/${formId}/settings`, patch, (settings, f) => ({ ...f, settings })),
@@ -244,7 +254,7 @@ export function useFormEditor(formId: number) {
           : old,
       );
       return mutate<void>("PUT", `/forms/${formId}/questions/order`, {
-        items: ids.map((id, order) => ({ questionId: id, sectionId: toSectionId, order })),
+        items: orderItems(toSectionId, ids),
       });
     },
     /** 섹션 순서를 위(-1) 또는 아래(+1)로 한 칸 옮긴다. 서로의 order를 맞바꾼다 */
@@ -275,7 +285,7 @@ export function useFormEditor(formId: number) {
           : old,
       );
       return mutate<void>("PUT", `/forms/${formId}/questions/order`, {
-        items: orderedIds.map((questionId, order) => ({ questionId, sectionId, order })),
+        items: orderItems(sectionId, orderedIds),
       });
     },
   };
