@@ -1,7 +1,7 @@
 "use client";
 
 import * as SelectPrimitive from "@radix-ui/react-select";
-import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -60,8 +60,10 @@ export function Select({
         <span className="min-w-0 truncate">
           <SelectPrimitive.Value placeholder={placeholder} />
         </span>
-        <ChevronDown className="size-5 shrink-0 text-text group-data-[state=open]:hidden" aria-hidden />
-        <ChevronUp className="hidden size-5 shrink-0 text-text group-data-[state=open]:block" aria-hidden />
+        <ChevronDown
+          className="size-5 shrink-0 text-text transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+          aria-hidden
+        />
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
         <SelectPrimitive.Content
