@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, apiRaw } from "./api";
 import {
   isEditableStatus,
@@ -39,6 +39,20 @@ const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order;
  * 서버는 If-Match(ETag)가 최신일 때만 고치고 매번 새 ETag를 주므로,
  * 모든 쓰기를 한 줄(큐)로 세워 직전 응답의 ETag를 다음 요청에 쓴다.
  */
+export type Conflict = { changes: [string, string][]; retry: () => void };
+
+const FIELD_LABEL: Record<string, string> = { title: "제목", description: "설명", required: "필수 여부", anonymity: "익명 수준", visibility: "공개 범위", resultVisibility: "결과 공개", closeAt: "마감 시각", openAt: "시작 시각" };
+
+const VALUE_LABEL: Record<string, string> = { NAMED: "실명", CREATOR_ANONYMOUS: "제작자 익명", UNLINKED: "비연결 익명", PRIVATE: "제작자만", AFTER_CLOSE: "마감 후 공개", PUBLIC: "바로 공개", LINK: "링크로만", LISTED: "목록에 표시" };
+
+/** 충돌로 못 보낸 요청 본문에서 사람이 읽을 수 있는 값만 뽑는다 */
+function summarize(body: unknown): [string, string][] {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return [];
+  return Object.entries(body as Record<string, unknown>)
+    .filter(([, v]) => v === null || ["string", "number", "boolean"].includes(typeof v))
+    .map(([k, v]) => [FIELD_LABEL[k] ?? k, v === null || v === "" ? "(비어 있음)" : typeof v === "boolean" ? (v ? "켬" : "끔") : (VALUE_LABEL[String(v)] ?? String(v))]);
+}
+
 export function useFormEditor(formId: number) {
   const queryClient = useQueryClient();
   const key = ["form", formId] as const;
@@ -57,6 +71,8 @@ export function useFormEditor(formId: number) {
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const [pending, setPending] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const retryRef = useRef<((m: "POST" | "PATCH" | "PUT" | "DELETE", p: string, b: unknown, a?: unknown) => unknown) | null>(null);
+  const [conflict, setConflict] = useState<Conflict | null>(null);
 
   const refetch = useCallback(
     () => queryClient.refetchQueries({ queryKey: key }),
@@ -74,6 +90,7 @@ export function useFormEditor(formId: number) {
     ): Promise<T | undefined> => {
       setPending((n) => n + 1);
       setError(null);
+      setConflict(null);
       const job = async () => {
         const current = queryClient.getQueryData<Loaded>(key);
         try {
@@ -93,6 +110,7 @@ export function useFormEditor(formId: number) {
           return res.data;
         } catch (e) {
           const conflict = e instanceof ApiError && (e.status === 409 || e.status === 412 || e.status === 428);
+          if (conflict) setConflict({ changes: summarize(body), retry: () => void retryRef.current?.(method, path, body, apply) });
           setError(
             conflict
               ? "다른 곳에서 폼이 바뀌어서 최신 내용으로 다시 불러왔어요"
@@ -114,6 +132,10 @@ export function useFormEditor(formId: number) {
     [queryClient, formId, refetch],
   );
 
+  useEffect(() => {
+    retryRef.current = mutate as never;
+  }, [mutate]);
+
   const form = query.data?.form;
   const editable = !!form && isEditableStatus(form.status) && (form.role === "OWNER" || form.role === "EDITOR");
 
@@ -131,6 +153,8 @@ export function useFormEditor(formId: number) {
     saving: pending > 0,
     error,
     clearError: () => setError(null),
+    conflict,
+    dismissConflict: () => setConflict(null),
     reload: refetch,
 
     updateInfo: (patch: { title?: string; description?: string | null }) =>
