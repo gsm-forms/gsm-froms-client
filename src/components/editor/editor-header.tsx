@@ -2,7 +2,9 @@
 
 import { ArrowLeft, Check, CloudAlert, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { ShareBox } from "@/components/share-box";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FORM_STATUS_LABEL, type FormStatus } from "@/lib/form-status";
 import { useMe } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -87,11 +89,24 @@ export function EditorHeader({ formId, active, title, status, saving, hasError }
           <Button variant="secondary" size="sm" asChild>
             <Link href={`/forms/${formId}/preview`}>미리보기</Link>
           </Button>
-          {active !== "questions" ? null : (
+          {status === "SCHEDULED" || status === "PUBLISHED" || status === "PAUSED" ? (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button size="sm">공유하기</Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-[560px]">
+                <div className="mb-6 space-y-2">
+                  <DialogTitle>공유하기</DialogTitle>
+                  <DialogDescription>링크나 QR을 응답 대상 학생에게 알려 주세요.</DialogDescription>
+                </div>
+                <ShareBox formId={formId} />
+              </DialogContent>
+            </Dialog>
+          ) : status === "DRAFT" && active === "questions" ? (
             <Button size="sm" asChild>
               <Link href={`/forms/${formId}/settings`}>게시하기</Link>
             </Button>
-          )}
+          ) : null}
           <span className="grid size-8 place-items-center rounded-full bg-disabled text-caption">
             {me?.name?.[0] ?? "?"}
           </span>

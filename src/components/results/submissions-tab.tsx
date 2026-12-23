@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useConfirm } from "@/components/confirm-provider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ApiError } from "@/lib/api";
@@ -12,6 +13,7 @@ const PREVIEW_ROWS = 5;
 
 export function SubmissionsTab({ formId }: { formId: number }) {
   const { data, error, isPending } = useSubmissions(formId);
+  const confirm = useConfirm();
   const send = useSendNotification(formId);
   const auto = useAutoNotification(formId);
   const [all, setAll] = useState(false);
@@ -65,7 +67,12 @@ export function SubmissionsTab({ formId }: { formId: number }) {
           <Button
             disabled={send.isPending || notification.sendable === 0}
             onClick={async () => {
-              if (!window.confirm(`${notification.sendable}명에게 지금 알림을 보낼까요?`)) return;
+              const ok = await confirm({
+                title: `${notification.sendable}명에게 알림을 보낼까요?`,
+                description: "Discord를 연동한 미제출 학생에게 DM이 가요. 연동하지 않은 학생은 제외돼요.",
+                confirmLabel: "보내기",
+              });
+              if (!ok) return;
               const r = await send.mutateAsync().catch(() => null);
               setSentNote(r ? `${r.sent}명에게 보냈어요${r.failed ? `, ${r.failed}명은 실패했어요` : ""}` : null);
             }}
