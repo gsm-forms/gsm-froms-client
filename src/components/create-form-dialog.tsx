@@ -37,10 +37,14 @@ export function CreateFormDialog({ children }: { children: React.ReactNode }) {
   } = useForm<Values>({ resolver: zodResolver(schema) });
 
   const onSubmit = handleSubmit(async (values) => {
-    const form = await create.mutateAsync({ title: values.title });
-    setOpen(false);
-    reset();
-    router.push(`/forms/${form.id}`);
+    try {
+      const form = await create.mutateAsync(values);
+      setOpen(false);
+      reset();
+      router.push(`/forms/${form.id}`);
+    } catch {
+      // 오류 문구는 create.error로 아래에 보여준다
+    }
   });
 
   return (
