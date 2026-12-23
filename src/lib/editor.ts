@@ -8,6 +8,7 @@ import {
   type Audience,
   type ChoiceInput,
   type FormSettings,
+  type LogicRule,
   type FormDetail,
   type Question,
   type QuestionType,
@@ -189,6 +190,16 @@ export function useFormEditor(formId: number) {
         `/forms/${formId}/status`,
         body,
       ),
+
+    /** 분기 규칙 전체를 저장한다 (서버가 통째로 바꾼다). 저장됐으면 true */
+    saveLogic: async (rules: LogicRule[]) => {
+      let saved = false;
+      await mutate<void>("PUT", `/forms/${formId}/logic`, { rules }, (_, f) => {
+        saved = true;
+        return { ...f, logic: rules };
+      });
+      return saved;
+    },
 
     /** 한 섹션 안에서 질문 순서를 바꾼다. 화면은 먼저 바꾸고 서버에 저장한다 */
     reorderQuestions: (sectionId: number, orderedIds: number[]) => {
