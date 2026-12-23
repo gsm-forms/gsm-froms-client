@@ -91,15 +91,17 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
   [
     /^\/forms\/\d+\/respond$/,
     () => ({
-      id: 1,
+      formId: 1,
+      version: 1,
       title: MOCK_FORM.title,
       description: MOCK_FORM.description,
       sections: MOCK_FORM.sections,
       questions: MOCK_FORM.questions,
       logic: MOCK_FORM.logic,
+      respondent: { name: "김지민", studentNumber: 2307 },
       anonymity: "NAMED",
-      allowEdit: true,
-      submittedAt: null,
+      submitted: new URLSearchParams(window.location.search).get("state") === "submitted",
+      closeAt: iso("2026-12-25T18:00:00+09:00"),
     }),
   ],
   [/^\/forms\/\d+$/, () => MOCK_FORM],
@@ -164,7 +166,12 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     const method = init?.method ?? "GET";
     const json = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ETag: '"1"' } });
-    if (method === "POST" && /^\/forms\/\d+\/responses$/.test(path)) return json({ data: null }, 201);
+    if (method === "POST" && /^\/forms\/\d+\/responses$/.test(path)) {
+      return json({ data: { responseId: "mock", submittedAt: new Date().toISOString(), receipt: "MOCK" } }, 201);
+    }
+    // /respond?state=closed 처럼 서버가 돌려주는 실패를 흉내 낸다
+    const failure = { notfound: [404, "NOT_FOUND"], closed: [410, "FORM_CLOSED"], notopen: [423, "FORM_NOT_OPEN"], forbidden: [403, "NOT_ELIGIBLE"] }[new URLSearchParams(window.location.search).get("state") ?? ""];
+    if (failure && /^\/forms\/\d+\/respond$/.test(path)) return json({ error: { code: failure[1], message: "mock" } }, failure[0] as number);
     if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);
     const route = routes.find(([re]) => re.test(path));
     if (!route) return json({ error: { code: "NOT_FOUND", message: `목업에 없는 API: ${path}` } }, 404);

@@ -17,7 +17,7 @@ import {
   type Answers,
 } from "@/lib/answers";
 import { useLogout, useMe, type Profile } from "@/lib/auth";
-import { formatDateTimeWeek } from "@/lib/format";
+import { formatDateTimeWeek, formatDue } from "@/lib/format";
 import type { Anonymity, LogicRule, Question, Section } from "@/lib/form-types";
 import { QuestionField } from "./question-field";
 
@@ -29,13 +29,14 @@ export type RunnerForm = {
   logic: LogicRule[];
   anonymity?: Anonymity;
   allowEdit?: boolean;
+  closeAt?: string | null;
 };
 
 type Props = {
   form: RunnerForm;
   mode: "respond" | "preview";
   /** 제출. 실패하면 던진다 (오류 문구는 submitError로 보여 준다) */
-  onSubmit?: (answers: Record<string, AnswerValue>) => Promise<void>;
+  onSubmit?: (answers: Record<string, AnswerValue>) => Promise<{ submittedAt?: string } | void>;
   submitError?: string | null;
   /** 상단 바 오른쪽에 둘 것 (예: 미리보기 안내) */
   topRight?: ReactNode;
@@ -56,14 +57,14 @@ function anonymityNote(anonymity: Anonymity | undefined, me: Profile | undefined
 }
 
 /** 피그마 R1~R5 상단: 로고 | 폼 제목 ........ 학번 이름 ▾ */
-function RunnerHeader({ title, topRight }: { title: string; topRight?: ReactNode }) {
+export function RunnerHeader({ title, topRight }: { title: string; topRight?: ReactNode }) {
   const { data: me } = useMe();
   const logout = useLogout();
   return (
     <header className="border-b border-border bg-surface">
       <div className="mx-auto flex h-16 max-w-[1248px] items-center gap-4 px-6">
         <Logo />
-        <span className="hidden h-5 w-px bg-border sm:block" />
+        {title && <span className="hidden h-5 w-px bg-border sm:block" />}
         <span className="min-w-0 flex-1 truncate text-body-small max-sm:hidden">{title}</span>
         <span className="flex-1 sm:hidden" />
         {topRight}
@@ -89,7 +90,7 @@ function RunnerHeader({ title, topRight }: { title: string; topRight?: ReactNode
   );
 }
 
-function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`rounded-2xl border border-border bg-surface px-5 py-8 sm:px-10 sm:py-10 ${className}`}>{children}</div>;
 }
 
@@ -98,6 +99,39 @@ function InfoRow({ label, children }: { label: string; children: ReactNode }) {
     <div className="flex flex-col gap-1 sm:flex-row sm:gap-6">
       <dt className="shrink-0 sm:w-[112px] text-body-small text-text-secondary">{label}</dt>
       <dd className="min-w-0 text-body-small font-medium">{children}</dd>
+    </div>
+  );
+}
+
+/** 피그마 R8·R13~R16: 응답할 수 없는 폼 안내. 로고 + 제목 + 안내 + 버튼, 화면 가운데 */
+export function StatusNotice({
+  headerTitle = "",
+  title,
+  body,
+  action,
+}: {
+  headerTitle?: string;
+  title: string;
+  body?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="min-h-dvh bg-canvas">
+      <RunnerHeader title={headerTitle} />
+      <main className="mx-auto grid min-h-[calc(100dvh-65px)] max-w-[592px] place-items-center px-4 pb-16">
+        <Card className="w-full text-center">
+          <Image src="/logo-mark.png" alt="" width={48} height={48} className="mx-auto" />
+          <h1 className="mt-6 text-h1">{title}</h1>
+          {body && <p className="mt-2 text-body-small text-text-secondary">{body}</p>}
+          <div className="mt-6 flex justify-center gap-2">
+            {action ?? (
+              <Button asChild>
+                <Link href="/">홈으로</Link>
+              </Button>
+            )}
+          </div>
+        </Card>
+      </main>
     </div>
   );
 }
@@ -177,8 +211,8 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
     const visible = history.flatMap((i) => visibleIn(sections[i]));
     setSubmitting(true);
     try {
-      await onSubmit?.(collectAnswers(visible, answers));
-      setSubmittedAt(new Date().toISOString());
+      const receipt = await onSubmit?.(collectAnswers(visible, answers));
+      setSubmittedAt((receipt && receipt.submittedAt) || new Date().toISOString());
       setPhase("done");
       top();
     } catch {
@@ -224,6 +258,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
                 <InfoRow label="질문">
                   {questionCount}개{sections.length > 1 && `, 섹션 ${sections.length}개`}
                 </InfoRow>
+                {form.closeAt && <InfoRow label="마감">{formatDue(form.closeAt)}</InfoRow>}
                 {form.anonymity && <InfoRow label="응답 방식">{ANONYMITY_LABEL[form.anonymity]}</InfoRow>}
                 {form.allowEdit !== undefined && <InfoRow label="제출 뒤 수정">{form.allowEdit ? "마감 전까지 고칠 수 있어요" : "고칠 수 없어요"}</InfoRow>}
               </dl>
