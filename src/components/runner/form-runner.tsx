@@ -3,6 +3,7 @@
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
+import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import {
   collectAnswers,
@@ -109,7 +110,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
     <div className="min-h-dvh bg-canvas pb-28">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex h-16 max-w-[1080px] items-center gap-4 px-6">
-          <span className="text-wordmark font-bold">GSM Forms</span>
+          <Logo />
           <span className="h-5 w-px bg-border" />
           <span className="min-w-0 flex-1 truncate text-body-small">{form.title}</span>
           {topRight}
