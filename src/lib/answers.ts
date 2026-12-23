@@ -12,7 +12,7 @@ import type { Choice, LogicRule, Question, Section } from "./form-types";
 export type AnswerValue = string | number | string[] | Record<string, string>;
 export type Answers = Record<number, AnswerValue | undefined>;
 
-const isEmpty = (v: AnswerValue | undefined) =>
+export const isEmpty = (v: AnswerValue | undefined) =>
   v === undefined ||
   v === "" ||
   (Array.isArray(v) && v.length === 0) ||
@@ -171,6 +171,8 @@ export function collectAnswers(visible: Question[], answers: Answers): Record<st
 
 export const choiceLabel = (choices: Choice[], id: string) => choices.find((c) => c.id === id)?.label ?? id;
 
+const dateLabel = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" });
+
 /** 응답 값을 사람이 읽을 문장으로 바꾼다 (개별 응답 보기, 내보내기 미리보기용) */
 export function formatAnswer(q: Question, value: AnswerValue | undefined): string {
   if (isEmpty(value)) return "응답 없음";
@@ -186,6 +188,14 @@ export function formatAnswer(q: Question, value: AnswerValue | undefined): strin
       return Object.entries(value as Record<string, string>)
         .map(([row, col]) => `${choiceLabel(q.rows, row)}: ${choiceLabel(q.options, col)}`)
         .join(", ");
+    case "SCALE":
+      // 피그마 V4: "4점 (5점 만점)"
+      return `${value}점 (${Number(q.validation?.max ?? 5)}점 만점)`;
+    case "DATE": {
+      // "2026-12-11" → "12월 11일". 내 시간대 자정으로 읽어야 날짜가 밀리지 않는다
+      const [y, m, d] = String(value).split("-").map(Number);
+      return y && m && d ? dateLabel.format(new Date(y, m - 1, d)) : String(value);
+    }
     default:
       return String(value);
   }

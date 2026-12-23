@@ -10,8 +10,10 @@ import type { PageMeta } from "./forms";
  * 서버에 아직 결과·제출 현황·알림 API가 없어서 아래 계약은 프론트가 가정한 것이다.
  * 서버가 정해지면 이 파일만 고치면 된다.
  *
- *   GET   /forms/:id/results/summary          → ResultSummary
- *   GET   /forms/:id/responses?page&size      → ResponseRow[] + meta (개별 응답)
+ *   GET   /forms/:id/results/summary?grade&classNum → ResultSummary
+ *   GET   /forms/:id/responses?page&size&q&grade&classNum&status&sort
+ *                                             → ResponseRow[] + meta (개별 응답)
+ *         q: 이름·학번 검색, status: SUBMITTED | EDITED, sort: submittedAt | -submittedAt
  *   GET   /forms/:id/responses/export         → CSV 파일 (링크로 내려받는다)
  *   GET   /forms/:id/submissions              → Submissions
  *   POST  /forms/:id/notifications            → { sent, failed, excluded } (미제출자에게 Discord DM)
@@ -31,6 +33,8 @@ export type QuestionSummary = {
 
 export type ResultSummary = {
   responseCount: number;
+  /** 오늘 새로 들어온 응답 수 */
+  todayCount?: number;
   /** 응답 대상 인원. 모르면 null */
   targetCount: number | null;
   questions: QuestionSummary[];
@@ -39,6 +43,8 @@ export type ResultSummary = {
 export type ResponseRow = {
   id: number;
   submittedAt: string;
+  /** 제출 뒤 고쳤으면 마지막으로 고친 시각 */
+  updatedAt?: string | null;
   /** 익명 폼이면 null */
   respondent: { name: string; studentNumber: number } | null;
   answers: Record<string, AnswerValue>;
@@ -68,19 +74,30 @@ export type Submissions = {
   };
 };
 
-export const useResultSummary = (formId: number) =>
+export type SummaryFilter = { grade?: number; classNum?: number };
+
+export const useResultSummary = (formId: number, filter: SummaryFilter = {}) =>
   useQuery({
-    queryKey: ["results", formId, "summary"],
-    queryFn: () => api<ResultSummary>(`/forms/${formId}/results/summary`),
+    queryKey: ["results", formId, "summary", filter],
+    queryFn: () => api<ResultSummary>(`/forms/${formId}/results/summary`, { query: filter }),
+    placeholderData: (prev) => prev,
     retry: false,
   });
 
-export const useResponses = (formId: number, page: number, size = 20) =>
+export type ResponseFilter = {
+  q?: string;
+  grade?: number;
+  classNum?: number;
+  status?: "SUBMITTED" | "EDITED";
+  sort?: "submittedAt" | "-submittedAt";
+};
+
+export const useResponses = (formId: number, page: number, size = 20, filter: ResponseFilter = {}) =>
   useQuery({
-    queryKey: ["results", formId, "responses", page, size],
+    queryKey: ["results", formId, "responses", page, size, filter],
     queryFn: async () => {
       const { data, meta } = await apiRaw<ResponseRow[], PageMeta>(`/forms/${formId}/responses`, {
-        query: { page, size },
+        query: { page, size, ...filter },
       });
       return { items: data, meta: meta ?? { page, size, totalCount: data.length } };
     },
