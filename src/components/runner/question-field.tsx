@@ -27,7 +27,7 @@ function ChoiceRow({ checked, multi, label, onClick }: { checked: boolean; multi
       aria-checked={checked}
       onClick={onClick}
       className={cn(
-        "flex h-14 w-full items-center gap-3 rounded-md border px-5 text-left text-body",
+        "flex h-14 w-full items-center gap-3 rounded-lg border px-5 text-left text-body",
         checked ? "border-brand-subtle bg-tint" : "border-border bg-surface hover:border-border-strong",
       )}
     >
@@ -51,7 +51,7 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
     case "SHORT_TEXT":
       return (
         <input
-          className={cn(field, "max-w-[420px]")}
+          className={field}
           aria-label={q.title}
           aria-invalid={invalid}
           placeholder="답변을 입력해 주세요"
@@ -77,7 +77,7 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
         <input
           type="number"
           inputMode="decimal"
-          className={cn(field, "max-w-[240px]")}
+          className={field}
           aria-label={q.title}
           aria-invalid={invalid}
           placeholder="숫자를 입력해 주세요"
@@ -115,7 +115,6 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
     case "DROPDOWN":
       return (
         <Select
-          className="max-w-[420px]"
           aria-label={q.title}
           invalid={invalid}
           placeholder="선택해 주세요"
@@ -258,15 +257,15 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
 export function QuestionField({ question: q, value, onChange, error, number }: Props) {
   return (
     <div id={`q-${q.id}`} className="scroll-mt-24 py-8">
-      <h3 className="flex gap-3 text-body font-semibold">
-        <span className="text-muted">{number}</span>
+      <h3 className="flex gap-3 text-h3">
+        <span className="text-text-secondary">{number}</span>
         <span>
           {q.title}
           {q.required && <span className="ml-1 text-error">*</span>}
         </span>
       </h3>
-      {q.description && <p className="mt-1 pl-7 text-body-small text-text-secondary">{q.description}</p>}
-      <div className="mt-4 pl-7">
+      {q.description && <p className="mt-1 pl-6 text-body-small text-text-secondary">{q.description}</p>}
+      <div className="mt-4 pl-6">
         <Input q={q} value={value} onChange={onChange} error={error} />
         {error && (
           <p role="alert" className="mt-2 text-caption text-error">
