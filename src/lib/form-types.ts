@@ -85,11 +85,12 @@ export type FormSettings = {
   resultVisibility: ResultVisibility;
 };
 
-/** 응답 대상 조건. CUSTOM(지정 학생)은 아직 화면이 없다 */
+/** 응답 대상 조건. CUSTOM은 명단(roster)의 학생 id를 직접 지정한다 */
 export type Audience =
   | { type: "ALL" }
   | { type: "GRADE"; grades: number[] }
-  | { type: "CLASS"; classes: { grade: number; classNum: number }[] };
+  | { type: "CLASS"; classes: { grade: number; classNum: number }[] }
+  | { type: "CUSTOM"; studentIds: number[] };
 
 /** GET /forms/:id */
 export type FormDetail = {
