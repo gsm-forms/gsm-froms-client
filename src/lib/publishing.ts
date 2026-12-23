@@ -1,0 +1,51 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { api, ApiError } from "./api";
+import type { Audience } from "./form-types";
+
+export type AudiencePreview = {
+  before: number;
+  after: number;
+  added: number;
+  removed: number;
+  alreadySubmittedRemoved: number;
+};
+
+/** 미리보기 쿼리: grades=1,2 / classes=1-2,2-3 */
+function audienceQuery(a: Audience): Record<string, string> {
+  if (a.type === "GRADE") return { type: "GRADE", grades: a.grades.join(",") };
+  if (a.type === "CLASS") {
+    return { type: "CLASS", classes: a.classes.map((c) => `${c.grade}-${c.classNum}`).join(",") };
+  }
+  return { type: "ALL" };
+}
+
+export const isAudienceComplete = (a: Audience) =>
+  a.type === "ALL" ||
+  (a.type === "GRADE" && a.grades.length > 0) ||
+  (a.type === "CLASS" && a.classes.length > 0);
+
+/** 응답 대상을 바꾸면 몇 명이 대상이 되는지 */
+export function useAudiencePreview(formId: number, audience: Audience) {
+  return useQuery({
+    queryKey: ["audience-preview", formId, audienceQuery(audience)],
+    queryFn: () =>
+      api<AudiencePreview>(`/forms/${formId}/audience/preview`, { query: audienceQuery(audience) }),
+    enabled: isAudienceComplete(audience),
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+/** 공유 링크와 QR. 게시(예약 포함) 중인 폼에서만 있다 */
+export function useShare(formId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["share", formId],
+    queryFn: () => api<{ url: string; qrCodeUrl: string }>(`/forms/${formId}/share`),
+    enabled,
+    retry: false,
+  });
+}
+
+export const errorMessage = (e: unknown) => (e instanceof ApiError ? e.message : "불러오지 못했어요");

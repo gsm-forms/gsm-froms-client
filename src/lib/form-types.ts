@@ -56,6 +56,26 @@ export type Section = {
   order: number;
 };
 
+export type Visibility = "LINK" | "LISTED";
+export type Anonymity = "NAMED" | "CREATOR_ANONYMOUS" | "UNLINKED";
+export type ResultVisibility = "PRIVATE" | "AFTER_CLOSE" | "PUBLIC";
+
+export type FormSettings = {
+  visibility: Visibility;
+  openAt: string | null;
+  closeAt: string | null;
+  allowEdit: boolean;
+  editUntil: string | null;
+  anonymity: Anonymity;
+  resultVisibility: ResultVisibility;
+};
+
+/** 응답 대상 조건. CUSTOM(지정 학생)은 아직 화면이 없다 */
+export type Audience =
+  | { type: "ALL" }
+  | { type: "GRADE"; grades: number[] }
+  | { type: "CLASS"; classes: { grade: number; classNum: number }[] };
+
 /** GET /forms/:id */
 export type FormDetail = {
   id: number;
@@ -63,6 +83,7 @@ export type FormDetail = {
   description: string | null;
   sections: Section[];
   questions: Question[];
+  settings: FormSettings;
   status: FormStatus;
   role: FormRole;
 };
