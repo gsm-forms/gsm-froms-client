@@ -18,13 +18,15 @@ function audienceQuery(a: Audience): Record<string, string> {
   if (a.type === "CLASS") {
     return { type: "CLASS", classes: a.classes.map((c) => `${c.grade}-${c.classNum}`).join(",") };
   }
+  if (a.type === "CUSTOM") return { type: "CUSTOM", studentIds: a.studentIds.join(",") };
   return { type: "ALL" };
 }
 
 export const isAudienceComplete = (a: Audience) =>
   a.type === "ALL" ||
   (a.type === "GRADE" && a.grades.length > 0) ||
-  (a.type === "CLASS" && a.classes.length > 0);
+  (a.type === "CLASS" && a.classes.length > 0) ||
+  (a.type === "CUSTOM" && a.studentIds.length > 0 && a.studentIds.length <= 1000);
 
 /** 응답 대상을 바꾸면 몇 명이 대상이 되는지 */
 export function useAudiencePreview(formId: number, audience: Audience) {
@@ -49,3 +51,16 @@ export function useShare(formId: number, enabled: boolean) {
 }
 
 export const errorMessage = (e: unknown) => (e instanceof ApiError ? e.message : "불러오지 못했어요");
+
+/** GET /students: 이름·학번으로 재학생을 찾는다 (학생 계정만 쓸 수 있다) */
+export type Student = { id: number; name: string; studentNumber: number };
+
+export function useStudentSearch(keyword: string) {
+  return useQuery({
+    queryKey: ["students", keyword],
+    queryFn: () => api<Student[]>("/students", { query: { keyword, size: 20 } }),
+    enabled: keyword.length > 0,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
