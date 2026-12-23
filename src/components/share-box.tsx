@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useShare } from "@/lib/publishing";
@@ -26,9 +27,11 @@ export function ShareBox({ formId }: { formId: number }) {
               try {
                 await navigator.clipboard.writeText(data.url);
                 setCopied(true);
+                toast("링크를 복사했어요");
                 setTimeout(() => setCopied(false), 2000);
               } catch {
                 // 클립보드를 쓸 수 없는 환경이면 입력창에서 직접 복사한다
+                toast("복사하지 못했어요. 링크를 직접 선택해 복사해 주세요");
               }
             }}
           >
