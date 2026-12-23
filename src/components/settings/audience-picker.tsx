@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import type { Audience } from "@/lib/form-types";
 import { isAudienceComplete, useAudiencePreview, useStudentSearch, errorMessage, type Student } from "@/lib/publishing";
 import { cn } from "@/lib/utils";
@@ -118,18 +119,16 @@ export function AudiencePicker({ formId, value, onChange, touched }: Props) {
   const [classNum, setClassNum] = useState(1);
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col">
       <RadioCard
         name="audience"
         label="전교생"
-        description="재학 중인 모든 학생"
         checked={value.type === "ALL"}
         onSelect={() => onChange({ type: "ALL" })}
       />
       <RadioCard
         name="audience"
         label="학년"
-        description="선택한 학년의 학생"
         checked={value.type === "GRADE"}
         onSelect={() => onChange({ type: "GRADE", grades: [] })}
       >
@@ -163,27 +162,28 @@ export function AudiencePicker({ formId, value, onChange, touched }: Props) {
       <RadioCard
         name="audience"
         label="학년·반"
-        description="선택한 반의 학생"
         checked={value.type === "CLASS"}
         onSelect={() => onChange({ type: "CLASS", classes: [] })}
       >
         {value.type === "CLASS" && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <select className={selectClass} value={grade} onChange={(e) => setGrade(Number(e.target.value))} aria-label="학년">
-                {GRADES.map((g) => (
-                  <option key={g} value={g}>
-                    {g}학년
-                  </option>
-                ))}
-              </select>
-              <select className={selectClass} value={classNum} onChange={(e) => setClassNum(Number(e.target.value))} aria-label="반">
-                {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>
-                    {n}반
-                  </option>
-                ))}
-              </select>
+              <Select
+                size="sm"
+                className="w-28"
+                aria-label="학년"
+                value={String(grade)}
+                onValueChange={(v) => setGrade(Number(v))}
+                options={GRADES.map((g) => ({ value: String(g), label: `${g}학년` }))}
+              />
+              <Select
+                size="sm"
+                className="w-28"
+                aria-label="반"
+                value={String(classNum)}
+                onValueChange={(v) => setClassNum(Number(v))}
+                options={Array.from({ length: 20 }, (_, i) => i + 1).map((n) => ({ value: String(n), label: `${n}반` }))}
+              />
               <Button
                 type="button"
                 variant="secondary"
@@ -232,13 +232,12 @@ export function AudiencePicker({ formId, value, onChange, touched }: Props) {
       <RadioCard
         name="audience"
         label="지정 학생"
-        description="이름이나 학번으로 찾아서 직접 고른 학생"
         checked={value.type === "CUSTOM"}
         onSelect={() => onChange({ type: "CUSTOM", studentIds: [] })}
       >
         {value.type === "CUSTOM" && <StudentPicker value={value.studentIds} onChange={(studentIds) => onChange({ type: "CUSTOM", studentIds })} />}
       </RadioCard>
-      <div className="pt-1">
+      <div className="pt-4">
         <PreviewLine formId={formId} value={value} />
         {!touched && (
           <p className="mt-1 text-caption text-muted">
