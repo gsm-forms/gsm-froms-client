@@ -150,6 +150,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     const method = init?.method ?? "GET";
     const json = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ETag: '"1"' } });
+    if (method === "DELETE" && /^\/forms\/\d+\/questions\/\d+$/.test(path)) return new Response(null, { status: 204, headers: { ETag: '"1"' } });
     if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);
     const route = routes.find(([re]) => re.test(path));
     if (!route) return json({ error: { code: "NOT_FOUND", message: `목업에 없는 API: ${path}` } }, 404);
