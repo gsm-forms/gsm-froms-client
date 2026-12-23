@@ -56,6 +56,21 @@ export type Section = {
   order: number;
 };
 
+export const LOGIC_OPERATORS = ["EQUALS", "NOT_EQUALS", "CONTAINS", "GT", "GTE", "LT", "LTE"] as const;
+export type LogicOperator = (typeof LOGIC_OPERATORS)[number];
+export type LogicAction = "SHOW" | "GO_TO_SECTION";
+
+/** 분기 규칙. SHOW면 targetId가 질문, GO_TO_SECTION이면 섹션 */
+export type LogicRule = {
+  id: string;
+  sourceQuestionId: number;
+  operator: LogicOperator;
+  value: string | number | string[];
+  action: LogicAction;
+  targetId: number;
+  combine: "AND" | "OR";
+};
+
 export type Visibility = "LINK" | "LISTED";
 export type Anonymity = "NAMED" | "CREATOR_ANONYMOUS" | "UNLINKED";
 export type ResultVisibility = "PRIVATE" | "AFTER_CLOSE" | "PUBLIC";
@@ -83,6 +98,7 @@ export type FormDetail = {
   description: string | null;
   sections: Section[];
   questions: Question[];
+  logic: LogicRule[];
   settings: FormSettings;
   status: FormStatus;
   role: FormRole;
