@@ -1,8 +1,9 @@
 "use client";
 
-import { Bell, LogOut, Search } from "lucide-react";
+import { LogOut, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { NotificationMenu } from "@/components/notification-menu";
 import { useLogout, useMe } from "@/lib/auth";
 import {
   DropdownMenu,
@@ -44,9 +45,7 @@ export function AppHeader() {
           />
         </form>
         <div className="flex items-center gap-4">
-          <button type="button" aria-label="알림" className="relative">
-            <Bell className="size-6" />
-          </button>
+          <NotificationMenu />
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="계정 메뉴"
