@@ -203,7 +203,14 @@ export default function Home() {
                   </TabsList>
                   <div className="flex items-center gap-2">
                     <StatusFilterMenu value={status} onChange={setStatus} forms={all} />
-                    <div className="flex rounded-md bg-neutral-bg" role="group" aria-label="보기 방식">
+                    <div className="relative flex rounded-md bg-neutral-bg" role="group" aria-label="보기 방식">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "pointer-events-none absolute left-0 top-0 size-10 rounded-md border border-border bg-surface transition-transform duration-200 ease-out motion-reduce:transition-none",
+                          view === "list" && "translate-x-10",
+                        )}
+                      />
                       {(
                         [
                           ["grid", LayoutGrid, "카드 보기"],
@@ -217,8 +224,8 @@ export default function Home() {
                           aria-pressed={view === key}
                           onClick={() => setView(key)}
                           className={cn(
-                            "grid size-10 place-items-center rounded-md border",
-                            view === key ? "border-border bg-surface text-text" : "border-transparent text-text-secondary hover:text-text",
+                            "relative grid size-10 place-items-center rounded-md transition-colors duration-200",
+                            view === key ? "text-text" : "text-text-secondary hover:text-text",
                           )}
                         >
                           <Icon className="size-[18px]" />
