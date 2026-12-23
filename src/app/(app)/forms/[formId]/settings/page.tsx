@@ -6,6 +6,8 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useConfirm } from "@/components/confirm-provider";
 import { ShareBox } from "@/components/share-box";
+import { HistorySection } from "@/components/settings/history-section";
+import { ManageSection } from "@/components/settings/manage-section";
 import { EditorHeader } from "@/components/editor/editor-header";
 import { AudiencePicker } from "@/components/settings/audience-picker";
 import { Notice, RadioCard, SettingsSection } from "@/components/settings/fields";
@@ -232,6 +234,9 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
           ))}
         </SettingsSection>
       </fieldset>
+
+      {canEdit && <HistorySection formId={form.id} responding={status === "PUBLISHED"} />}
+      {isOwner && <ManageSection formId={form.id} title={form.title} />}
 
       <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-surface/95 px-6 py-4 backdrop-blur">
         {!canEdit && <span className="mr-auto text-body-small text-muted">이 폼의 설정은 볼 수만 있어요</span>}

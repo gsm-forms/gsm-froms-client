@@ -64,3 +64,39 @@ export function useStudentSearch(keyword: string) {
     staleTime: 60_000,
   });
 }
+
+/** GET /forms/:id/versions 항목 */
+export type VersionSummary = {
+  version: number;
+  publishedAt: string;
+  publishedBy: { id: number; name: string | null } | null;
+  responseCount: number;
+};
+
+/** GET /forms/:id/versions/:v — 게시한 시점의 폼 내용 */
+export type VersionContent = {
+  version: number;
+  publishedAt: string;
+  title: string;
+  description: string | null;
+  sections: import("./form-types").Section[];
+  questions: import("./form-types").Question[];
+  logic: import("./form-types").LogicRule[];
+};
+
+export const useVersions = (formId: number, enabled: boolean) =>
+  useQuery({
+    queryKey: ["versions", formId],
+    queryFn: () => api<VersionSummary[]>(`/forms/${formId}/versions`),
+    enabled,
+    retry: false,
+  });
+
+export const useVersion = (formId: number, version: number | null) =>
+  useQuery({
+    queryKey: ["version", formId, version],
+    queryFn: () => api<VersionContent>(`/forms/${formId}/versions/${version}`),
+    enabled: version !== null,
+    retry: false,
+    staleTime: Infinity, // 한 번 발행한 버전은 바뀌지 않는다
+  });
