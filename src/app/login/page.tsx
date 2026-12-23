@@ -1,3 +1,4 @@
+import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { loginUrl } from "@/lib/login-url";
 
@@ -12,7 +13,9 @@ export default async function LoginPage({
   return (
     <main className="grid min-h-dvh place-items-center bg-canvas px-6">
       <div className="w-full max-w-[400px] rounded-lg border border-border bg-surface p-10 text-center shadow-popover">
-        <h1 className="text-wordmark font-bold text-brand">GSM Forms</h1>
+        <h1 className="flex justify-center">
+          <Logo size={40} className="text-brand" />
+        </h1>
         <p className="mt-3 text-body-small text-text-secondary">
           광주소프트웨어마이스터고 설문·신청 폼
         </p>

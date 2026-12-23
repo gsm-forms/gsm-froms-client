@@ -3,6 +3,7 @@
 import { LogOut, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Logo } from "@/components/logo";
 import { NotificationMenu } from "@/components/notification-menu";
 import { useLogout, useMe } from "@/lib/auth";
 import {
@@ -22,8 +23,8 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-border bg-surface">
       <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-6 px-10 xl:px-0">
-        <Link href="/" className="text-wordmark font-bold">
-          GSM Forms
+        <Link href="/" aria-label="GSM Forms 홈">
+          <Logo />
         </Link>
         <form
           role="search"
