@@ -170,3 +170,23 @@ export function collectAnswers(visible: Question[], answers: Answers): Record<st
 }
 
 export const choiceLabel = (choices: Choice[], id: string) => choices.find((c) => c.id === id)?.label ?? id;
+
+/** 응답 값을 사람이 읽을 문장으로 바꾼다 (개별 응답 보기, 내보내기 미리보기용) */
+export function formatAnswer(q: Question, value: AnswerValue | undefined): string {
+  if (isEmpty(value)) return "응답 없음";
+  switch (q.type) {
+    case "SINGLE_CHOICE":
+    case "DROPDOWN":
+      return choiceLabel(q.options, String(value));
+    case "MULTI_CHOICE":
+      return (value as string[]).map((id) => choiceLabel(q.options, id)).join(", ");
+    case "RANKING":
+      return (value as string[]).map((id, i) => `${i + 1}. ${choiceLabel(q.options, id)}`).join("  ");
+    case "GRID":
+      return Object.entries(value as Record<string, string>)
+        .map(([row, col]) => `${choiceLabel(q.rows, row)}: ${choiceLabel(q.options, col)}`)
+        .join(", ");
+    default:
+      return String(value);
+  }
+}
