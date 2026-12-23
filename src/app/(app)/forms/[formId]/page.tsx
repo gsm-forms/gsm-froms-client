@@ -180,7 +180,7 @@ export default function EditorPage() {
 
   return (
     <div className="min-h-dvh bg-canvas pb-24">
-      <EditorHeader title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} />
+      <EditorHeader formId={form.id} active="questions" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} />
       {(editor.error || !editor.editable) && (
         <div
           role="status"
