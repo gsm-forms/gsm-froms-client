@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   formId: number;
-  active: "questions" | "settings";
+  active: "questions" | "results" | "settings";
   title: string;
   status: FormStatus;
   saving: boolean;
@@ -56,7 +56,7 @@ export function EditorHeader({ formId, active, title, status, saving, hasError }
           {(
             [
               ["questions", "질문", `/forms/${formId}`],
-              ["results", "응답", null],
+              ["results", "응답", `/forms/${formId}/results`],
               ["settings", "설정", `/forms/${formId}/settings`],
             ] as const
           ).map(([key, label, href]) =>
@@ -87,7 +87,7 @@ export function EditorHeader({ formId, active, title, status, saving, hasError }
           <Button variant="secondary" size="sm" asChild>
             <Link href={`/forms/${formId}/preview`}>미리보기</Link>
           </Button>
-          {active === "settings" ? null : (
+          {active !== "questions" ? null : (
             <Button size="sm" asChild>
               <Link href={`/forms/${formId}/settings`}>게시하기</Link>
             </Button>
