@@ -138,9 +138,9 @@ function StatusFilterMenu({
   const current = STATUS_FILTERS.find((f) => f.key === value)!;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex h-10 w-[122px] items-center gap-2 rounded-md border border-border-input bg-surface px-4 text-body outline-none data-[state=open]:border-brand">
+      <DropdownMenuTrigger className="group flex h-10 w-[122px] items-center gap-2 rounded-md border border-border-input bg-surface px-4 text-body outline-none data-[state=open]:border-brand">
         <span className="flex-1 truncate text-left">{value === "ALL" ? "상태 전체" : current.label}</span>
-        <ChevronDown className="size-5 shrink-0" />
+        <ChevronDown className="size-5 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="flex w-[200px] flex-col gap-0.5">
         {STATUS_FILTERS.map((f) => {
