@@ -4,14 +4,16 @@ import { cn } from "@/lib/utils";
 export function SettingsSection({
   title,
   description,
+  hidden,
   children,
 }: {
   title: string;
   description?: string;
+  hidden?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-lg border border-border bg-surface p-8">
+    <section hidden={hidden} className="rounded-lg border border-border bg-surface p-8">
       <h2 className="text-h3 font-semibold">{title}</h2>
       {description && <p className="mt-1 text-body-small text-text-secondary">{description}</p>}
       <div className="mt-6 space-y-3">{children}</div>
