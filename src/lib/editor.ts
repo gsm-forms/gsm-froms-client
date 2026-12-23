@@ -226,6 +226,40 @@ export function useFormEditor(formId: number) {
     },
 
     /** 한 섹션 안에서 질문 순서를 바꾼다. 화면은 먼저 바꾸고 서버에 저장한다 */
+    /** 질문을 다른 섹션의 맨 아래로 옮긴다 */
+    moveQuestion: (questionId: number, toSectionId: number) => {
+      const target = questionsOf(toSectionId).filter((q) => q.id !== questionId);
+      const ids = [...target.map((q) => q.id), questionId];
+      queryClient.setQueryData<Loaded>(key, (old) =>
+        old
+          ? {
+              ...old,
+              form: {
+                ...old.form,
+                questions: old.form.questions.map((q) =>
+                  q.id === questionId ? { ...q, sectionId: toSectionId, order: ids.length - 1 } : q,
+                ),
+              },
+            }
+          : old,
+      );
+      return mutate<void>("PUT", `/forms/${formId}/questions/order`, {
+        items: ids.map((id, order) => ({ questionId: id, sectionId: toSectionId, order })),
+      });
+    },
+    /** 섹션 순서를 위(-1) 또는 아래(+1)로 한 칸 옮긴다. 서로의 order를 맞바꾼다 */
+    moveSection: async (sectionId: number, direction: -1 | 1) => {
+      const i = sections.findIndex((x) => x.id === sectionId);
+      const other = sections[i + direction];
+      if (i < 0 || !other) return;
+      const mine = sections[i];
+      const swap = (id: number, order: number) =>
+        mutate<Section>("PATCH", `/forms/${formId}/sections/${id}`, { order }, (sec, f) => ({
+          ...f,
+          sections: f.sections.map((x) => (x.id === id ? sec : x)),
+        }));
+      if (await swap(mine.id, other.order)) await swap(other.id, mine.order);
+    },
     reorderQuestions: (sectionId: number, orderedIds: number[]) => {
       queryClient.setQueryData<Loaded>(key, (old) =>
         old
