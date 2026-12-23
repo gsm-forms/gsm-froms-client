@@ -10,7 +10,7 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useConfirm } from "@/components/confirm-provider";
@@ -113,6 +113,13 @@ function SectionCard({
           )}
         </div>
         {editor.editable && total > 1 && (
+          <div className="flex shrink-0 items-center">
+            <button type="button" aria-label="섹션 위로" disabled={index === 0 || editor.saving} className="rounded-md p-2 hover:bg-disabled disabled:opacity-30" onClick={() => editor.moveSection(section.id, -1)}>
+              <ChevronUp className="size-5" />
+            </button>
+            <button type="button" aria-label="섹션 아래로" disabled={index === total - 1 || editor.saving} className="rounded-md p-2 hover:bg-disabled disabled:opacity-30" onClick={() => editor.moveSection(section.id, 1)}>
+              <ChevronDown className="size-5" />
+            </button>
           <button
             type="button"
             aria-label="섹션 삭제"
@@ -129,6 +136,7 @@ function SectionCard({
           >
             <Trash2 className="size-5" />
           </button>
+          </div>
         )}
       </div>
       <hr className="mt-4 border-border" />
