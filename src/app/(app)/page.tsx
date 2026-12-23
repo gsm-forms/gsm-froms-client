@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, LayoutGrid, List, Plus } from "lucide-react";
+import { ChevronDown, LayoutGrid, List, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
@@ -23,6 +23,7 @@ import { ApiError } from "@/lib/api";
 import { FORM_STATUS_LABEL, type FormStatus } from "@/lib/form-status";
 import { formatDate, formatDateTime, formatDue } from "@/lib/format";
 import { FORM_ROLE_LABEL, useDeleteForm, useForms, type FormSummary } from "@/lib/forms";
+import { useAnswerInvitation, useNotifications } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
 const formHref = (form: FormSummary) => `/forms/${form.id}`;
@@ -88,6 +89,26 @@ function FormMenu({ form }: { form: FormSummary }) {
         삭제
       </DropdownMenuItem>
     </>
+  );
+}
+
+/** 피그마 H5: 공유받은 폼 위에 받은 초대를 알린다 */
+function InvitationBanner() {
+  const { data } = useNotifications();
+  const answer = useAnswerInvitation();
+  const pending = data?.filter((n) => n.invitationId) ?? [];
+  const first = pending[0];
+  if (!first) return null;
+  return (
+    <div className="mb-8 flex items-center justify-between gap-4 rounded-2xl bg-neutral-bg px-6 py-4">
+      <div className="min-w-0">
+        <p className="text-label">받은 초대 {pending.length}건</p>
+        <p className="text-body-small">{first.message}</p>
+      </div>
+      <Button variant="secondary" disabled={answer.isPending} onClick={() => answer.mutate({ id: first.invitationId!, accept: true })}>
+        수락
+      </Button>
+    </div>
   );
 }
 
@@ -184,7 +205,7 @@ function StatusFilterMenu({
   const current = STATUS_FILTERS.find((f) => f.key === value)!;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="group flex h-10 w-[122px] items-center gap-2 rounded-md border border-border-input bg-surface px-4 text-body outline-none data-[state=open]:border-brand">
+      <DropdownMenuTrigger className="group flex h-10 w-[122px] items-center gap-2 rounded-md border border-border-input bg-surface px-4 text-body outline-none">
         <span className="flex-1 truncate text-left">{value === "ALL" ? "상태 전체" : current.label}</span>
         <ChevronDown className="size-5 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden />
       </DropdownMenuTrigger>
@@ -200,10 +221,7 @@ function StatusFilterMenu({
                 selected ? "bg-tint font-semibold text-text data-[highlighted]:bg-tint" : "font-medium text-text-secondary",
               )}
             >
-              <span className="flex items-center gap-2">
-                {f.label}
-                {selected && <Check className="size-4" aria-hidden />}
-              </span>
+              <span>{f.label}</span>
               <span className="text-caption text-text">{forms.filter((x) => f.match(x.status)).length}</span>
             </DropdownMenuItem>
           );
@@ -337,6 +355,7 @@ export default function Home() {
                       <p className="py-20 text-center text-body-small text-muted">참여한 폼 목록은 준비 중이에요</p>
                     </TabsContent>
                     <TabsContent value="shared">
+                      <InvitationBanner />
                       <FormGrid forms={shared} view={view} empty={<EmptyState className="pt-40" title="공유받은 폼이 없어요" />} />
                     </TabsContent>
                   </>
