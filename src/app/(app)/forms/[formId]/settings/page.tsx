@@ -4,6 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { useConfirm } from "@/components/confirm-provider";
+import { ShareBox } from "@/components/share-box";
 import { EditorHeader } from "@/components/editor/editor-header";
 import { AudiencePicker } from "@/components/settings/audience-picker";
 import { Notice, RadioCard, SettingsSection } from "@/components/settings/fields";
@@ -15,7 +17,7 @@ import { useFormEditor, type FormEditor, type StatusAction } from "@/lib/editor"
 import { FORM_STATUS_LABEL } from "@/lib/form-status";
 import type { Anonymity, Audience, FormDetail, ResultVisibility, Visibility } from "@/lib/form-types";
 import { formatDateTime, fromLocalInput, toLocalInput } from "@/lib/format";
-import { isAudienceComplete, useShare } from "@/lib/publishing";
+import { isAudienceComplete } from "@/lib/publishing";
 
 const ANONYMITY: { value: Anonymity; label: string; description: string }[] = [
   { value: "NAMED", label: "실명", description: "제작자가 누가 응답했는지 볼 수 있어요" },
@@ -35,42 +37,9 @@ const VISIBILITY: { value: Visibility; label: string; description: string }[] = 
 const sameTime = (a: string | null, b: string | null) =>
   (a ? new Date(a).getTime() : null) === (b ? new Date(b).getTime() : null);
 
-function ShareBox({ formId }: { formId: number }) {
-  const { data, error } = useShare(formId, true);
-  const [copied, setCopied] = useState(false);
-  if (error) return null;
-  if (!data) return <p className="text-body-small text-muted">링크를 만드는 중…</p>;
-  return (
-    <div className="flex flex-col gap-6 sm:flex-row">
-      {/* eslint-disable-next-line @next/next/no-img-element -- 서버가 만든 data: URL이라 최적화할 필요가 없다 */}
-      <img src={data.qrCodeUrl} alt="응답 링크 QR 코드" className="size-40 rounded-md border border-border" />
-      <div className="min-w-0 flex-1 space-y-3">
-        <p className="text-body-small text-text-secondary">이 링크로 응답을 받아요</p>
-        <div className="flex gap-2">
-          <Input readOnly value={data.url} aria-label="응답 링크" onFocus={(e) => e.currentTarget.select()} />
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(data.url);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
-              } catch {
-                // 클립보드를 쓸 수 없는 환경이면 입력창에서 직접 복사한다
-              }
-            }}
-          >
-            {copied ? "복사됨" : "복사"}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }) {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const saved = form.settings;
   const canEdit = form.role === "OWNER" || form.role === "EDITOR";
   const isOwner = form.role === "OWNER";
@@ -152,8 +121,8 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
     setNotice(label);
   };
 
-  const confirmThen = (message: string, action: StatusAction, label: string) => {
-    if (window.confirm(message)) run(action, label);
+  const confirmThen = async (title: string, description: string, confirmLabel: string, action: StatusAction, label: string, danger = false) => {
+    if (await confirm({ title, description, confirmLabel, danger })) run(action, label);
   };
 
   const status = form.status;
@@ -297,12 +266,12 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
           </Button>
         )}
         {isOwner && (status === "SCHEDULED" || status === "PUBLISHED" || status === "PAUSED") && (
-          <Button variant="danger" disabled={busy} onClick={() => confirmThen("지금 마감할까요? 마감하면 더 이상 응답을 받지 않아요.", "CLOSE", "마감했어요")}>
+          <Button variant="danger" disabled={busy} onClick={() => confirmThen("지금 마감할까요?", "마감하면 더 이상 응답을 받지 않아요.", "마감", "CLOSE", "마감했어요", true)}>
             마감하기
           </Button>
         )}
         {isOwner && status === "CLOSED" && (
-          <Button variant="secondary" disabled={busy} onClick={() => confirmThen("이 폼을 보관할까요?", "ARCHIVE", "보관했어요")}>
+          <Button variant="secondary" disabled={busy} onClick={() => confirmThen("이 폼을 보관할까요?", "보관한 폼은 목록에서 따로 모아 봐요.", "보관", "ARCHIVE", "보관했어요")}>
             보관
           </Button>
         )}
