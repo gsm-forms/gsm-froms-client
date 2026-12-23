@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useConfirm } from "@/components/confirm-provider";
 import { useState } from "react";
+import { ConflictDialog } from "@/components/editor/conflict-dialog";
 import { EditorHeader } from "@/components/editor/editor-header";
 import { LogicDialog } from "@/components/editor/logic-dialog";
 import { CommitInput } from "@/components/editor/commit-input";
@@ -188,6 +189,7 @@ export default function EditorPage() {
   return (
     <div className="min-h-dvh bg-canvas pb-24">
       <EditorHeader formId={form.id} active="questions" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} />
+      <ConflictDialog editor={editor} />
       {(editor.error || !editor.editable) && (
         <div
           role="status"
