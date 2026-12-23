@@ -9,6 +9,7 @@ import { useConfirm } from "@/components/confirm-provider";
 import { ShareBox } from "@/components/share-box";
 import { HistorySection } from "@/components/settings/history-section";
 import { ManageSection } from "@/components/settings/manage-section";
+import { ConflictDialog } from "@/components/editor/conflict-dialog";
 import { EditorHeader } from "@/components/editor/editor-header";
 import { AudiencePicker } from "@/components/settings/audience-picker";
 import { Notice, RadioCard, SettingsSection } from "@/components/settings/fields";
@@ -342,6 +343,7 @@ export default function SettingsPage() {
   return (
     <div className="min-h-dvh bg-canvas pb-12">
       <EditorHeader formId={form.id} active="settings" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} />
+      <ConflictDialog editor={editor} />
       {editor.error && (
         <div role="status" className="bg-error-bg px-6 py-3 text-center text-body-small text-error">
           {editor.error}
