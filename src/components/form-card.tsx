@@ -9,7 +9,9 @@ type Props = {
   title: string;
   /** 예: "2학년 대상 · 12월 11일 마감" */
   meta: string;
-  /** 응답 수와 대상 수. 대상이 없으면 진행 바를 숨긴다 */
+  /** 카드 아래 왼쪽 문구. 예: "응답 137 / 203명", "2분 전 저장" */
+  summary?: string;
+  /** 응답 수와 대상 수. 대상이 없으면 진행 바를 비워 둔다 */
   responseCount?: number;
   targetCount?: number;
   /** 카드 아래 오른쪽 문구. 예: "12월 15일 09:00 게시" */
@@ -17,60 +19,47 @@ type Props = {
   onMenu?: () => void;
 };
 
-/** 피그마 GSM/Form card (404×224). 마감된 폼은 배경을 흐리게 */
-export function FormCard({
-  href,
-  status,
-  title,
-  meta,
-  responseCount,
-  targetCount,
-  note,
-  onMenu,
-}: Props) {
-  const hasTarget = targetCount !== undefined && targetCount > 0;
-  const percent = hasTarget
-    ? Math.min(100, Math.round(((responseCount ?? 0) / targetCount) * 100))
-    : 0;
+/** 피그마 GSM/Form card: 높이 224, 모서리 16, 안쪽 24. 마감·보관된 폼은 회색 바탕 */
+export function FormCard({ href, status, title, meta, summary, responseCount, targetCount, note, onMenu }: Props) {
+  const closed = status === "CLOSED" || status === "ARCHIVED";
+  const showProgress = status !== "DRAFT";
+  const percent = targetCount ? Math.min(100, Math.round(((responseCount ?? 0) / targetCount) * 100)) : 0;
+  const left =
+    summary ??
+    (targetCount ? `응답 ${responseCount ?? 0} / ${targetCount}명` : responseCount !== undefined ? `응답 ${responseCount}명` : undefined);
   return (
     <div
       className={cn(
-        "relative flex h-56 flex-col rounded-lg border border-border p-6 transition-shadow hover:shadow-hover",
-        status === "CLOSED" || status === "ARCHIVED"
-          ? "bg-closed-bg"
-          : "bg-surface",
+        "relative flex h-56 flex-col gap-4 rounded-2xl border p-6 transition-shadow hover:shadow-hover",
+        closed ? "border-border-input bg-closed-bg" : "border-border bg-surface",
       )}
     >
-      <Link href={href} className="absolute inset-0 rounded-lg" aria-label={title} />
-      <div className="flex items-start justify-between">
-        <span className="text-caption text-muted">{FORM_STATUS_LABEL[status]}</span>
-        <button
-          type="button"
-          aria-label="더보기"
-          onClick={onMenu}
-          className="relative -m-1 rounded-md p-1 text-text hover:bg-disabled"
-        >
-          <MoreVertical className="size-5" />
-        </button>
+      <Link href={href} className="absolute inset-0 rounded-2xl" aria-label={title} />
+      <div className="flex flex-col gap-1.5 pr-7">
+        <span className="text-caption text-text-secondary">{FORM_STATUS_LABEL[status]}</span>
+        <h3 className="truncate text-body font-semibold">{title}</h3>
+        <p className="text-body-small text-text-secondary">{meta}</p>
       </div>
-      <h3 className="mt-1 text-body font-semibold">{title}</h3>
-      <p className="mt-1 text-body-small text-text-secondary">{meta}</p>
-      <div className="mt-auto">
-        {hasTarget && (
-          <div className="mb-4 h-1 rounded-full bg-disabled">
-            <div
-              className="h-full rounded-full bg-text-secondary"
-              style={{ width: `${percent}%` }}
-            />
+      <div className="flex-1" />
+      <div className="h-1">
+        {showProgress && (
+          <div className={cn("h-full overflow-hidden rounded-full", closed ? "bg-border-input" : "bg-neutral-bg")}>
+            <div className="h-full rounded-full bg-muted" style={{ width: `${percent}%` }} />
           </div>
         )}
-        <div className="flex items-center justify-between text-body-small font-medium">
-          <span>
-            {hasTarget ? `응답 ${responseCount ?? 0} / ${targetCount}명` : null}
-          </span>
-          {note && <span>{note}</span>}
-        </div>
       </div>
+      <div className="flex items-center justify-between gap-4 pt-2 text-[14px] leading-5">
+        <span className={cn("font-medium", closed ? "text-text-secondary" : "text-text")}>{left}</span>
+        {note && <span className="font-semibold">{note}</span>}
+      </div>
+      <button
+        type="button"
+        aria-label="더보기"
+        onClick={onMenu}
+        className="absolute top-[11px] right-[11px] grid size-10 place-items-center rounded-md text-text hover:bg-disabled"
+      >
+        <MoreVertical className="size-5" />
+      </button>
     </div>
   );
 }

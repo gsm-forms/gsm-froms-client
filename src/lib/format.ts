@@ -12,24 +12,30 @@ export const formatDate = (iso: string) => md.format(new Date(iso));
 /** "12월 15일 09:00" */
 export const formatDateTime = (iso: string) => mdHm.format(new Date(iso));
 
-/** 마감까지 남은 시간 문구. 지났으면 null */
-export function formatRemaining(iso: string, now = Date.now()): string | null {
-  const ms = new Date(iso).getTime() - now;
-  if (ms <= 0) return null;
-  const hours = Math.floor(ms / 3_600_000);
-  if (hours < 1) return "1시간 이내";
-  if (hours < 24) return `${hours}시간 남음`;
-  return `${Math.floor(hours / 24)}일 남음`;
+const hm = new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+const mdW = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "short" });
+
+/** "오늘 18:00", "내일 18:00", "12월 13일 (일) 18:00" */
+export function formatDue(iso: string, now = Date.now()): string {
+  const d = new Date(iso);
+  const day = (t: Date) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+  const diff = Math.round((day(d) - day(new Date(now))) / 86_400_000);
+  const time = hm.format(d);
+  if (diff === 0) return `오늘 ${time}`;
+  if (diff === 1) return `내일 ${time}`;
+  const parts = mdW.formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${get("month")} ${get("day")}일 (${get("weekday")}) ${time}`;
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
-/** ISO 시각 → <input type="datetime-local"> 값 (내 시간대, 분 단위) */
+/** ISO 시각 → 날짜·시간 입력칸 값 ("2026-12-11T18:00") (내 시간대, 분 단위) */
 export function toLocalInput(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
-/** <input type="datetime-local"> 값 → ISO 시각. 비었으면 null */
+/** 날짜·시간 입력칸 값 ("2026-12-11T18:00") → ISO 시각. 비었으면 null */
 export function fromLocalInput(value: string): string | null {
   return value ? new Date(value).toISOString() : null;
 }

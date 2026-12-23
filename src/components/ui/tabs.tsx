@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 export const Tabs = TabsPrimitive.Root;
 
-/** 피그마 GSM/Underline tab: 선택된 탭 아래에 밑줄 */
+/** 피그마 GSM/Underline tab: 탭 간격 24, 높이 48, 선택된 탭 아래 1px 밑줄 */
 export function TabsList({
   className,
   ...props
@@ -26,7 +26,7 @@ export function TabsTrigger({
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "-mb-px h-12 border-b-2 border-transparent text-body-small font-medium text-muted hover:text-text data-[state=active]:border-text data-[state=active]:text-text",
+        "-mb-px flex h-12 min-w-10 items-center justify-center gap-1.5 border-b border-transparent px-1 text-[14px] leading-5 font-medium text-text-secondary hover:text-text data-[state=active]:border-text data-[state=active]:font-semibold data-[state=active]:text-text",
         className,
       )}
       {...props}
@@ -35,3 +35,31 @@ export function TabsTrigger({
 }
 
 export const TabsContent = TabsPrimitive.Content;
+
+/** 피그마 GSM/Tab: 높이 40, 모서리 8. 선택된 탭은 연한 보라 배경. 결과 화면의 요약·개별 응답·제출 현황에 쓴다 */
+export function PillTabsList({
+  className,
+  ...props
+}: ComponentProps<typeof TabsPrimitive.List>) {
+  return <TabsPrimitive.List className={cn("flex gap-2", className)} {...props} />;
+}
+
+export function PillTabsTrigger({
+  className,
+  count,
+  children,
+  ...props
+}: ComponentProps<typeof TabsPrimitive.Trigger> & { count?: number }) {
+  return (
+    <TabsPrimitive.Trigger
+      className={cn(
+        "flex h-10 items-center justify-center gap-2 rounded-md px-4 text-[14px] leading-5 font-medium text-text-secondary hover:bg-disabled data-[state=active]:bg-tint data-[state=active]:font-semibold data-[state=active]:text-text",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      {count !== undefined && <span className="text-caption font-medium">{count}</span>}
+    </TabsPrimitive.Trigger>
+  );
+}
