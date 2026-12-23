@@ -26,11 +26,20 @@ export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = {
   NUMBER: "숫자",
   DATE: "날짜",
   TIME: "시간",
-  SCALE: "선형 배율",
+  SCALE: "척도",
   RANKING: "순위",
-  GRID: "그리드",
+  GRID: "표",
   FILE: "파일 업로드",
 };
+
+/** 피그마 GSM/Type select 메뉴의 묶음 */
+export const QUESTION_TYPE_GROUPS: { label: string; types: QuestionType[] }[] = [
+  { label: "텍스트", types: ["SHORT_TEXT", "LONG_TEXT", "NUMBER"] },
+  { label: "선택", types: ["SINGLE_CHOICE", "MULTI_CHOICE", "DROPDOWN"] },
+  { label: "날짜", types: ["DATE", "TIME"] },
+  { label: "평가", types: ["SCALE", "RANKING", "GRID"] },
+  { label: "파일", types: ["FILE"] },
+];
 
 export type Choice = { id: string; label: string };
 /** 서버로 보낼 때: 기존 선택지는 id를 유지하고, 새 선택지는 id 없이 보낸다 */

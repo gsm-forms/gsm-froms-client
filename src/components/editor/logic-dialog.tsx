@@ -2,7 +2,9 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import {
   Dialog,
   DialogClose,
@@ -42,7 +44,7 @@ function operatorsFor(q: Question | undefined): LogicOperator[] {
   return ["EQUALS", "NOT_EQUALS", "CONTAINS"];
 }
 
-const select = "h-10 min-w-0 rounded-md border border-border-input bg-surface px-2 text-body-small";
+const input = "h-10 min-w-0 rounded-md border border-border-input bg-surface px-3 text-body-small hover:border-border-strong focus-visible:border-brand";
 
 type Draft = Omit<LogicRule, "value" | "sourceQuestionId" | "targetId"> & {
   sourceQuestionId: number | "";
@@ -52,11 +54,34 @@ type Draft = Omit<LogicRule, "value" | "sourceQuestionId" | "targetId"> & {
 
 const toDraft = (r: LogicRule): Draft => ({ ...r, value: Array.isArray(r.value) ? r.value.join(",") : String(r.value) });
 
-export function LogicDialog({ editor }: { editor: FormEditor }) {
+/**
+ * 분기 규칙 편집 창. open을 넘기면 바깥(질문 더보기 메뉴)에서 열고 닫고, 넘기지 않으면 자체 버튼으로 연다.
+ */
+export function LogicDialog({
+  editor,
+  open: openProp,
+  onOpenChange,
+}: {
+  editor: FormEditor;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const form = editor.form!;
-  const [open, setOpen] = useState(false);
+  const controlled = openProp !== undefined;
+  const [openState, setOpenState] = useState(false);
+  const open = controlled ? openProp : openState;
   const [rules, setRules] = useState<Draft[]>([]);
-  const [problem, setProblem] = useState<string | null>(null);
+  // 열릴 때마다 저장된 규칙으로 초안을 새로 만든다
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setRules(form.logic.map(toDraft));
+  }
+  const setOpen = (next: boolean) => {
+    if (next) editor.clearError();
+    if (!controlled) setOpenState(next);
+    onOpenChange?.(next);
+  };
 
   // 섹션 순서 → 질문 순서로 펼친 목록
   const sections = editor.sections;
@@ -90,29 +115,23 @@ export function LogicDialog({ editor }: { editor: FormEditor }) {
 
   const save = async () => {
     const result = validate();
-    if (typeof result === "string") return setProblem(result);
-    setProblem(null);
-    // 실패하면 editor.error가 채워지고 다이얼로그는 열어 둔다
+    if (typeof result === "string") {
+      toast(result);
+      return;
+    }
+    // 실패하면 토스트로 알리고 다이얼로그는 열어 둔다
     if (await editor.saveLogic(result)) setOpen(false);
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          setRules(form.logic.map(toDraft));
-          setProblem(null);
-          editor.clearError();
-        }
-        setOpen(next);
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button variant="secondary" size="sm">
-          분기 규칙{form.logic.length > 0 && ` ${form.logic.length}`}
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={setOpen}>
+      {!controlled && (
+        <DialogTrigger asChild>
+          <Button variant="secondary" size="sm">
+            분기 규칙{form.logic.length > 0 && ` ${form.logic.length}`}
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-h-[85dvh] max-w-[820px] overflow-y-auto">
         <div className="space-y-2">
           <DialogTitle>분기 규칙</DialogTitle>
@@ -135,89 +154,91 @@ export function LogicDialog({ editor }: { editor: FormEditor }) {
                   </button>
                 </div>
                 {joinsEarlier && (
-                  <select className={select} aria-label="앞 규칙과 결합" value={r.combine} onChange={(e) => update(i, { combine: e.target.value as "AND" | "OR" })}>
-                    <option value="AND">그리고 (앞 규칙도 맞아야 해요)</option>
-                    <option value="OR">또는 (앞 규칙 중 하나만 맞아도 돼요)</option>
-                  </select>
+                  <Select
+                    size="sm"
+                    className="w-auto"
+                    aria-label="앞 규칙과 결합"
+                    value={r.combine}
+                    onValueChange={(v) => update(i, { combine: v as "AND" | "OR" })}
+                    options={[
+                      { value: "AND", label: "그리고 (앞 규칙도 맞아야 해요)" },
+                      { value: "OR", label: "또는 (앞 규칙 중 하나만 맞아도 돼요)" },
+                    ]}
+                  />
                 )}
                 <div className="flex flex-wrap items-center gap-2 text-body-small">
                   <span>만약</span>
-                  <select
-                    className={`${select} max-w-[220px]`}
+                  <Select
+                    size="sm"
+                    className="w-[220px]"
                     aria-label="조건 질문"
-                    value={r.sourceQuestionId}
-                    onChange={(e) => {
-                      const id = e.target.value === "" ? "" : Number(e.target.value);
-                      const q = id === "" ? undefined : questionById.get(id);
-                      update(i, { sourceQuestionId: id, operator: operatorsFor(q)[0], value: "", targetId: "" });
+                    placeholder="질문 고르기"
+                    value={String(r.sourceQuestionId)}
+                    onValueChange={(v) => {
+                      const id = Number(v);
+                      update(i, { sourceQuestionId: id, operator: operatorsFor(questionById.get(id))[0], value: "", targetId: "" });
                     }}
-                  >
-                    <option value="">질문 고르기</option>
-                    {questions.map((q) => (
-                      <option key={q.id} value={q.id}>
-                        {label(q)}
-                      </option>
-                    ))}
-                  </select>
+                    options={questions.map((q) => ({ value: String(q.id), label: label(q) }))}
+                  />
                   <span>이(가)</span>
                   {source && usesOptions(source.type) ? (
-                    <select className={select} aria-label="선택지" value={r.value} onChange={(e) => update(i, { value: e.target.value })}>
-                      <option value="">선택지 고르기</option>
-                      {source.options.map((o) => (
-                        <option key={o.id} value={o.id}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
+                    <Select
+                      size="sm"
+                      className="w-40"
+                      aria-label="선택지"
+                      placeholder="선택지 고르기"
+                      value={r.value}
+                      onValueChange={(v) => update(i, { value: v })}
+                      options={source.options.map((o) => ({ value: o.id, label: o.label }))}
+                    />
                   ) : (
                     <input
-                      className={`${select} w-28`}
+                      className={`${input} w-28`}
                       aria-label="비교할 값"
                       inputMode={source && NUMERIC.includes(source.type) ? "decimal" : undefined}
                       value={r.value}
                       onChange={(e) => update(i, { value: e.target.value })}
                     />
                   )}
-                  <select className={select} aria-label="비교 방법" value={r.operator} onChange={(e) => update(i, { operator: e.target.value as LogicOperator })}>
-                    {operatorsFor(source).map((op) => (
-                      <option key={op} value={op}>
-                        {OPERATOR_LABEL[op]}
-                      </option>
-                    ))}
-                  </select>
+                  <Select
+                    size="sm"
+                    className="w-36"
+                    aria-label="비교 방법"
+                    value={r.operator}
+                    onValueChange={(v) => update(i, { operator: v as LogicOperator })}
+                    options={operatorsFor(source).map((op) => ({ value: op, label: OPERATOR_LABEL[op] }))}
+                  />
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-body-small">
                   <span>이면</span>
-                  <select
-                    className={select}
+                  <Select
+                    size="sm"
+                    className="w-48"
                     aria-label="동작"
                     value={r.action}
-                    onChange={(e) => update(i, { action: e.target.value as LogicAction, targetId: "" })}
-                  >
-                    <option value="SHOW">이 질문을 보여 줘요</option>
-                    <option value="GO_TO_SECTION">이 섹션으로 건너뛰어요</option>
-                  </select>
-                  <select
-                    className={`${select} max-w-[260px]`}
+                    onValueChange={(v) => update(i, { action: v as LogicAction, targetId: "" })}
+                    options={[
+                      { value: "SHOW", label: "이 질문을 보여 줘요" },
+                      { value: "GO_TO_SECTION", label: "이 섹션으로 건너뛰어요" },
+                    ]}
+                  />
+                  <Select
+                    size="sm"
+                    className="w-[260px]"
                     aria-label="대상"
-                    value={r.targetId}
-                    onChange={(e) => update(i, { targetId: e.target.value === "" ? "" : Number(e.target.value) })}
-                  >
-                    <option value="">{r.action === "SHOW" ? "질문 고르기" : "섹션 고르기"}</option>
-                    {r.action === "SHOW"
-                      ? questions
-                          .filter((q) => q.id !== r.sourceQuestionId)
-                          .map((q) => (
-                            <option key={q.id} value={q.id}>
-                              {label(q)}
-                            </option>
-                          ))
-                      : sections.map((s, si) => (
-                          <option key={s.id} value={s.id} disabled={sourceSection >= 0 && si <= sourceSection}>
-                            섹션 {si + 1} · {s.title}
-                          </option>
-                        ))}
-                  </select>
+                    placeholder={r.action === "SHOW" ? "질문 고르기" : "섹션 고르기"}
+                    value={String(r.targetId)}
+                    onValueChange={(v) => update(i, { targetId: Number(v) })}
+                    options={
+                      r.action === "SHOW"
+                        ? questions.filter((q) => q.id !== r.sourceQuestionId).map((q) => ({ value: String(q.id), label: label(q) }))
+                        : sections.map((s, si) => ({
+                            value: String(s.id),
+                            label: `섹션 ${si + 1} · ${s.title}`,
+                            disabled: sourceSection >= 0 && si <= sourceSection,
+                          }))
+                    }
+                  />
                 </div>
               </li>
             );
@@ -228,12 +249,6 @@ export function LogicDialog({ editor }: { editor: FormEditor }) {
           <Plus className="size-4" />
           규칙 추가
         </Button>
-
-        {(problem || editor.error) && (
-          <p role="alert" className="mt-4 rounded-md bg-error-bg px-4 py-3 text-body-small text-error">
-            {problem ?? editor.error}
-          </p>
-        )}
 
         <DialogFooter className="mt-6">
           <DialogClose asChild>
