@@ -1,0 +1,158 @@
+"use client";
+
+// 디자인 비교용 가짜 API. /dev/mock/... 화면에서만 불러오고, 개발 서버에서만 동작한다.
+// 피그마 예시(학교 축제 프로그램 수요조사)와 같은 데이터를 돌려준다.
+
+import type { FormDetail, Question } from "@/lib/form-types";
+
+const iso = (s: string) => new Date(s).toISOString();
+const choices = (...labels: string[]) => labels.map((label, i) => ({ id: `c${i + 1}`, label }));
+
+const q = (id: number, sectionId: number, order: number, patch: Partial<Question>): Question => ({
+  id,
+  sectionId,
+  order,
+  type: "SHORT_TEXT",
+  title: "",
+  description: null,
+  required: false,
+  options: [],
+  rows: [],
+  validation: null,
+  ...patch,
+});
+
+const status = (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("status")) || "PUBLISHED";
+
+export const MOCK_FORM: FormDetail = {
+  id: 1,
+  title: "학교 축제 프로그램 수요조사",
+  description: "올해 축제에서 운영할 프로그램을 정하기 위한 설문이에요. 5분 정도 걸려요.",
+  status: status as FormDetail["status"],
+  role: "OWNER",
+  sections: [
+    { id: 1, title: "기본 정보", description: null, order: 1 },
+    { id: 2, title: "공연 신청", description: null, order: 2 },
+    { id: 3, title: "부스 신청", description: null, order: 3 },
+  ],
+  questions: [
+    q(1, 1, 1, { type: "SINGLE_CHOICE", title: "참여하고 싶은 프로그램은 무엇인가요?", required: true, options: choices("공연", "체험 부스", "스포츠") }),
+    q(2, 1, 2, { type: "SCALE", title: "이번 축제 준비에 얼마나 만족하나요?", validation: { min: 1, max: 5, minLabel: "전혀 아니다", maxLabel: "매우 그렇다" } }),
+    q(3, 1, 3, { type: "DATE", title: "행사에 참여할 수 있는 날짜와 시간" }),
+    q(4, 2, 1, { type: "SHORT_TEXT", title: "공연 팀 이름", required: true }),
+    q(5, 2, 2, { type: "NUMBER", title: "팀 인원" }),
+    q(6, 3, 1, { type: "LONG_TEXT", title: "부스 주제" }),
+  ],
+  logic: [],
+  settings: {
+    visibility: "LINK",
+    openAt: iso("2026-12-04T09:00:00+09:00"),
+    closeAt: iso("2026-12-25T18:00:00+09:00"),
+    allowEdit: true,
+    editUntil: null,
+    anonymity: "NAMED",
+    resultVisibility: "PRIVATE",
+  },
+};
+
+const names = ["이서아", "박도윤", "김가온", "한지우", "최유나", "강서진", "정하준", "김나래", "홍민재", "고은우"];
+const numbers = [2306, 2115, 2412, 2205, 2309, 2120, 2401, 2218, 2104, 2316];
+const responses = names.map((name, i) => ({
+  id: i + 1,
+  submittedAt: iso(`2026-12-0${5 + Math.floor(i / 3)}T${String(8 + i).padStart(2, "0")}:${String((i * 17) % 60).padStart(2, "0")}:00+09:00`),
+  updatedAt: i === 2 || i === 5 ? iso("2026-12-06T19:47:00+09:00") : null,
+  respondent: { name, studentNumber: numbers[i] },
+  answers: { 1: "c1", 2: 4, 3: "2026-12-11", 4: "GSM 사운드", 5: 4 } as Record<string, unknown>,
+}));
+
+const notSubmitted = [
+  ["강민서", 2201, 2, 2, true],
+  ["김도현", 2203, 2, 2, true],
+  ["박서진", 2208, 2, 2, false],
+  ["윤하은", 2302, 2, 3, true],
+  ["이준호", 2311, 2, 3, true],
+  ["최다온", 2501, 2, 5, true],
+  ["한예린", 2505, 2, 5, true],
+].map(([name, studentNumber, grade, classNum, discordLinked], i) => ({ id: i + 1, name, studentNumber, grade, classNum, discordLinked }));
+
+const formList = [
+  { id: 1, title: "학교 축제 프로그램 수요조사", status: "PUBLISHED", role: "OWNER", responseCount: 137, openAt: iso("2026-12-04T09:00:00+09:00"), closeAt: iso("2026-12-25T18:00:00+09:00"), updatedAt: iso("2026-12-20T10:00:00+09:00") },
+  { id: 2, title: "2학년 진로 상담 신청", status: "PUBLISHED", role: "OWNER", responseCount: 54, openAt: iso("2026-12-10T09:00:00+09:00"), closeAt: iso("2026-12-24T18:00:00+09:00"), updatedAt: iso("2026-12-21T10:00:00+09:00") },
+  { id: 3, title: "동아리 박람회 부스 배치", status: "SCHEDULED", role: "OWNER", responseCount: 0, openAt: iso("2026-12-28T09:00:00+09:00"), closeAt: iso("2027-01-05T18:00:00+09:00"), updatedAt: iso("2026-12-22T10:00:00+09:00") },
+  { id: 4, title: "기숙사 만족도 조사", status: "DRAFT", role: "OWNER", responseCount: 0, openAt: null, closeAt: null, updatedAt: iso("2026-12-22T15:00:00+09:00") },
+  { id: 5, title: "1학기 급식 설문", status: "CLOSED", role: "OWNER", responseCount: 312, openAt: iso("2026-06-01T09:00:00+09:00"), closeAt: iso("2026-06-14T18:00:00+09:00"), updatedAt: iso("2026-06-14T18:00:00+09:00") },
+  { id: 6, title: "체육대회 종목 투표", status: "PAUSED", role: "OWNER", responseCount: 88, openAt: iso("2026-12-01T09:00:00+09:00"), closeAt: iso("2026-12-30T18:00:00+09:00"), updatedAt: iso("2026-12-19T10:00:00+09:00") },
+];
+
+const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
+  [/^\/forms$/, () => formList, { page: 1, size: 100, totalCount: formList.length }],
+  [/^\/users\/me$/, () => ({ id: 1, name: "김선생", studentNumber: null, grade: null, classNum: null, eligible: true, ineligibleReason: null, syncedAt: iso("2026-12-01"), discordLinked: true })],
+  [/^\/notifications$/, () => []],
+  [/^\/forms\/\d+$/, () => MOCK_FORM],
+  [/^\/forms\/\d+\/share$/, () => ({ url: "http://localhost:3000/forms/1/respond", qrCodeUrl: "" })],
+  [/^\/forms\/\d+\/versions$/, () => [{ version: 1, publishedAt: iso("2026-12-04T09:00:00+09:00"), publishedBy: { id: 1, name: "김선생" }, responseCount: 137 }]],
+  [
+    /^\/forms\/\d+\/results\/summary$/,
+    () => ({
+      responseCount: 137,
+      todayCount: 12,
+      targetCount: 203,
+      questions: [
+        { questionId: 1, answered: 137, choices: [{ id: "c1", label: "공연", count: 64 }, { id: "c2", label: "체험 부스", count: 48 }, { id: "c3", label: "스포츠", count: 25 }] },
+        {
+          questionId: 2,
+          answered: 137,
+          average: 3.8,
+          choices: [
+            { id: "1", label: "1 전혀 아니다", count: 5 },
+            { id: "2", label: "2", count: 12 },
+            { id: "3", label: "3", count: 26 },
+            { id: "4", label: "4", count: 57 },
+            { id: "5", label: "5 매우 그렇다", count: 37 },
+          ],
+        },
+        { questionId: 3, answered: 117, choices: [{ id: "a", label: "12월 11일 14:00", count: 54 }, { id: "b", label: "12월 11일 16:00", count: 36 }, { id: "c", label: "12월 12일 10:00", count: 27 }] },
+        { questionId: 4, answered: 41, texts: ["GSM 사운드", "밴드 블루노트", "댄스부 무브", "2학년 3반 합창단", "어쿠스틱 듀오", "힙합 동아리"] },
+        { questionId: 5, answered: 41, average: 4.2 },
+        { questionId: 6, answered: 3 },
+      ],
+    }),
+  ],
+  [/^\/forms\/\d+\/responses$/, () => responses, { page: 1, size: 10, totalCount: 137 }],
+  [
+    /^\/forms\/\d+\/submissions$/,
+    () => ({
+      roster: { confirmedAt: iso("2026-12-04T09:00:00+09:00"), count: 203 },
+      submittedCount: 137,
+      targetCount: 203,
+      notSubmitted,
+      notification: {
+        sendable: 59,
+        auto: { enabled: true, scheduledAt: iso("2026-12-10T18:00:00+09:00") },
+        history: [
+          { id: 3, sentAt: iso("2026-12-10T10:30:00+09:00"), sent: 57, failed: 2, excluded: 7 },
+          { id: 2, sentAt: iso("2026-12-04T18:00:00+09:00"), sent: 56, failed: 3, excluded: 7 },
+          { id: 1, sentAt: iso("2026-12-02T09:00:00+09:00"), sent: 81, failed: 2, excluded: 9 },
+        ],
+      },
+    }),
+  ],
+];
+
+if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(window as { __mockApi?: boolean }).__mockApi) {
+  (window as { __mockApi?: boolean }).__mockApi = true;
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const url = new URL(raw, window.location.origin);
+    if (!url.pathname.startsWith("/api/v1/")) return realFetch(input, init);
+    const path = url.pathname.slice("/api/v1".length);
+    const method = init?.method ?? "GET";
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ETag: '"1"' } });
+    if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);
+    const route = routes.find(([re]) => re.test(path));
+    if (!route) return json({ error: { code: "NOT_FOUND", message: `목업에 없는 API: ${path}` } }, 404);
+    return json({ data: route[1](url), meta: route[2] });
+  };
+}
