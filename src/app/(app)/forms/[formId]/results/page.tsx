@@ -1,24 +1,29 @@
 "use client";
 
-import { Download } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { EditorHeader } from "@/components/editor/editor-header";
 import { ResponsesTab } from "@/components/results/responses-tab";
 import { SubmissionsTab } from "@/components/results/submissions-tab";
 import { SummaryTab } from "@/components/results/summary-tab";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PillTabsList, PillTabsTrigger, Tabs, TabsContent } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/api";
 import { useFormEditor } from "@/lib/editor";
-import { formatDate } from "@/lib/format";
-import { exportUrl } from "@/lib/results";
+import { formatDue } from "@/lib/format";
+import { exportUrl, useResultSummary, useSubmissions } from "@/lib/results";
 
 export default function ResultsPage() {
   const params = useParams<{ formId: string }>();
   const formId = Number(params.formId);
   const editor = useFormEditor(formId);
   const { form } = editor;
+  const initialTab = useSearchParams().get("tab");
+  const [tab, setTab] = useState(initialTab === "summary" || initialTab === "responses" ? initialTab : "submissions");
+  // 탭 옆 숫자. 쿼리는 각 탭과 같은 키라서 한 번만 불러온다
+  const summary = useResultSummary(formId).data;
+  const submissions = useSubmissions(formId).data;
 
   if (editor.isPending) return <div className="min-h-dvh" aria-busy="true" />;
   if (!form) {
@@ -36,40 +41,46 @@ export default function ResultsPage() {
   }
 
   const closeAt = form.settings.closeAt;
+  const subtitle = [
+    submissions ? `대상 ${submissions.targetCount}명` : null,
+    closeAt ? `${formatDue(closeAt)} 마감` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  // 피그마 V1~V4: 본문 1200, 위 여백 24, 카드 사이 24
   return (
-    <div className="min-h-dvh bg-canvas pb-16">
-      <EditorHeader formId={form.id} active="results" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} />
-      <main className="mx-auto mt-8 w-full max-w-[1080px] px-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="text-h1 font-bold">{form.title}</h1>
-            {closeAt && <p className="mt-1 text-body-small text-text-secondary">{formatDate(closeAt)} 마감</p>}
-          </div>
+    <div className="min-h-dvh bg-canvas">
+      <EditorHeader formId={form.id} active="results" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} responseCount={summary?.responseCount} />
+      <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-10 pt-6 pb-20">
+        <div className="flex min-h-10 items-center justify-between gap-4">
+          <p className="text-body-small text-text-secondary">{subtitle}</p>
           <Button asChild variant="secondary" size="sm">
             <a href={exportUrl(form.id)} download>
-              <Download className="size-4" />
               내보내기
             </a>
           </Button>
         </div>
 
-        <Tabs defaultValue="submissions" className="mt-6">
-          <TabsList>
-            <TabsTrigger value="summary">요약</TabsTrigger>
-            <TabsTrigger value="responses">개별 응답</TabsTrigger>
-            <TabsTrigger value="submissions">제출 현황</TabsTrigger>
-          </TabsList>
-          <div className="mt-6">
-            <TabsContent value="summary">
-              <SummaryTab editor={editor} formId={form.id} />
-            </TabsContent>
-            <TabsContent value="responses">
-              <ResponsesTab editor={editor} formId={form.id} />
-            </TabsContent>
-            <TabsContent value="submissions">
-              <SubmissionsTab formId={form.id} />
-            </TabsContent>
-          </div>
+        <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-6">
+          <PillTabsList>
+            <PillTabsTrigger value="summary">요약</PillTabsTrigger>
+            <PillTabsTrigger value="responses" count={summary?.responseCount}>
+              개별 응답
+            </PillTabsTrigger>
+            <PillTabsTrigger value="submissions" count={submissions?.notSubmitted.length}>
+              제출 현황
+            </PillTabsTrigger>
+          </PillTabsList>
+          <TabsContent value="summary">
+            <SummaryTab editor={editor} formId={form.id} onShowSubmissions={() => setTab("submissions")} />
+          </TabsContent>
+          <TabsContent value="responses">
+            <ResponsesTab editor={editor} formId={form.id} />
+          </TabsContent>
+          <TabsContent value="submissions">
+            <SubmissionsTab formId={form.id} />
+          </TabsContent>
         </Tabs>
       </main>
     </div>
