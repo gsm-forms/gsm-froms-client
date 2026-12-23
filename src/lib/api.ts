@@ -2,7 +2,18 @@
 // 성공: { data, meta } → data(와 meta)를 돌려준다. 실패: { error: { code, message, details } } → ApiError.
 // 세션 쿠키는 HttpOnly라 브라우저가 알아서 보낸다. 쓰기 요청에는 __Host-csrf 쿠키 값을 X-CSRF-Token으로 붙인다.
 
+import { loginUrl } from "./login-url";
+
 const BASE = "/api/v1";
+
+let redirecting = false;
+/** 세션이 만료됐거나 없으면 로그인으로 보낸다. 로그인 뒤 지금 보던 주소로 돌아온다 */
+function redirectToLogin() {
+  if (redirecting || typeof window === "undefined") return;
+  redirecting = true;
+  const { pathname, search } = window.location;
+  window.location.replace(loginUrl(pathname + search));
+}
 
 export class ApiError extends Error {
   constructor(
@@ -62,6 +73,8 @@ export async function apiRaw<T, M = unknown>(
     | (Envelope<T, M> & { error?: never })
     | { error: { code: string; message: string; details?: unknown } }
     | null;
+
+  if (res.status === 401) redirectToLogin();
 
   if (!res.ok || !json || "error" in json) {
     const error = json && "error" in json ? json.error : undefined;
