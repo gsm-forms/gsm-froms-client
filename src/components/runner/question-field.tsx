@@ -1,6 +1,12 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, Upload } from "lucide-react";
+/* eslint-disable react-hooks/refs -- dnd-kit의 useSortable이 돌려주는 attributes·listeners를 ref 접근으로 잘못 잡는다 (정상 사용법) */
+
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Check, Menu, Upload } from "lucide-react";
+import { useEffect } from "react";
 import { DateField, TimeField } from "@/components/ui/date-time-field";
 import { Select } from "@/components/ui/select";
 import type { AnswerValue } from "@/lib/answers";
@@ -45,6 +51,60 @@ function ChoiceRow({ checked, multi, label, onClick }: { checked: boolean; multi
   );
 }
 
+/** 피그마 R18 순위: 번호 배지, 제목, 오른쪽 끌기 손잡이. 키보드는 손잡이에 포커스한 뒤 스페이스와 방향키 */
+function RankRow({ id, rank, label }: { id: string; rank: number; label: string }) {
+  const sortable = useSortable({ id });
+  return (
+    <li
+      ref={sortable.setNodeRef}
+      style={{ transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition }}
+      className={cn(
+        "flex h-14 items-center gap-3 rounded-lg border border-border bg-surface pr-4 pl-4 text-body",
+        sortable.isDragging && "relative z-10 border-border-strong shadow-hover",
+      )}
+    >
+      <span className="grid size-6 shrink-0 place-items-center rounded-md bg-neutral-bg text-caption font-medium">{rank}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <button
+        type="button"
+        aria-label={`${label} 순서 바꾸기`}
+        className="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-md text-text hover:bg-disabled active:cursor-grabbing"
+        {...sortable.attributes}
+        {...sortable.listeners}
+      >
+        <Menu className="size-5" />
+      </button>
+    </li>
+  );
+}
+
+function RankingInput({ q, value, onChange }: { q: Question; value: AnswerValue | undefined; onChange: Props["onChange"] }) {
+  const order = (value as string[] | undefined) ?? q.options.map((o) => o.id);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  // 처음 보이는 순서도 답이다 (피그마도 1, 2, 3이 채워진 채로 시작한다)
+  useEffect(() => {
+    if (value === undefined && order.length) onChange(order);
+  }, [value, order, onChange]);
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    onChange(arrayMove(order, order.indexOf(String(active.id)), order.indexOf(String(over.id))));
+  };
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <SortableContext items={order} strategy={verticalListSortingStrategy}>
+        <ol aria-label={q.title} className="space-y-2">
+          {order.map((id, i) => (
+            <RankRow key={id} id={id} rank={i + 1} label={q.options.find((o) => o.id === id)?.label ?? id} />
+          ))}
+        </ol>
+      </SortableContext>
+    </DndContext>
+  );
+}
+
 function Input({ q, value, onChange, error }: Omit<Props, "number" | "question"> & { q: Question }) {
   const invalid = error ? true : undefined;
   switch (q.type) {
@@ -60,18 +120,28 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
           onChange={(e) => onChange(e.target.value)}
         />
       );
-    case "LONG_TEXT":
+    case "LONG_TEXT": {
+      const max = typeof q.validation?.maxLength === "number" ? q.validation.maxLength : undefined;
+      const text = (value as string) ?? "";
       return (
-        <textarea
-          className={cn(field, "h-32 resize-y py-3")}
-          aria-label={q.title}
-          aria-invalid={invalid}
-          placeholder="답변을 입력해 주세요"
-          maxLength={typeof q.validation?.maxLength === "number" ? q.validation.maxLength : undefined}
-          value={(value as string) ?? ""}
-          onChange={(e) => onChange(e.target.value)}
-        />
+        <>
+          <textarea
+            className={cn(field, "h-28 resize-y py-3")}
+            aria-label={q.title}
+            aria-invalid={invalid}
+            placeholder="답변을 입력해 주세요"
+            maxLength={max}
+            value={text}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          {max !== undefined && (
+            <p className="mt-2 text-caption text-text-secondary">
+              {text.length} / {max}
+            </p>
+          )}
+        </>
       );
+    }
     case "NUMBER":
       return (
         <input
@@ -173,47 +243,18 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
         </div>
       );
     }
-    case "RANKING": {
-      const order = (value as string[] | undefined) ?? q.options.map((o) => o.id);
-      const move = (from: number, to: number) => {
-        const next = [...order];
-        next.splice(to, 0, next.splice(from, 1)[0]);
-        onChange(next);
-      };
-      return (
-        <div>
-          <ol className="space-y-2">
-            {order.map((id, i) => (
-              <li key={id} className="flex h-14 items-center gap-3 rounded-md border border-border bg-surface px-4 text-body">
-                <span className="w-5 text-body-small text-muted">{i + 1}</span>
-                <span className="flex-1">{q.options.find((o) => o.id === id)?.label}</span>
-                <button type="button" aria-label="위로" disabled={i === 0} onClick={() => move(i, i - 1)} className="rounded-md p-1 hover:bg-disabled disabled:text-disabled-text">
-                  <ArrowUp className="size-5" />
-                </button>
-                <button type="button" aria-label="아래로" disabled={i === order.length - 1} onClick={() => move(i, i + 1)} className="rounded-md p-1 hover:bg-disabled disabled:text-disabled-text">
-                  <ArrowDown className="size-5" />
-                </button>
-              </li>
-            ))}
-          </ol>
-          {value === undefined && (
-            <button type="button" onClick={() => onChange(order)} className="mt-3 text-body-small font-medium text-brand hover:text-brand-hover">
-              지금 순서로 정하기
-            </button>
-          )}
-        </div>
-      );
-    }
+    case "RANKING":
+      return <RankingInput q={q} value={value} onChange={onChange} />;
     case "GRID": {
       const picked = (value as Record<string, string> | undefined) ?? {};
       return (
         <div className="overflow-x-auto">
-          <table className="w-full text-body-small">
+          <table className="w-full min-w-[420px] border-collapse">
             <thead>
               <tr>
-                <th />
+                <th className="w-auto" />
                 {q.options.map((c) => (
-                  <th key={c.id} className="px-3 pb-2 text-center font-medium text-text-secondary">
+                  <th key={c.id} className="w-24 pb-3 text-center text-caption font-normal text-text-secondary">
                     {c.label}
                   </th>
                 ))}
@@ -221,8 +262,8 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
             </thead>
             <tbody>
               {q.rows.map((r) => (
-                <tr key={r.id} className="border-t border-border">
-                  <th scope="row" className="py-3 pr-3 text-left font-normal">
+                <tr key={r.id} className="h-12 border-t border-border">
+                  <th scope="row" className="pl-4 text-left text-body-small font-normal">
                     {r.label}
                   </th>
                   {q.options.map((c) => (
@@ -233,7 +274,7 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
                         aria-label={`${r.label}: ${c.label}`}
                         checked={picked[r.id] === c.id}
                         onChange={() => onChange({ ...picked, [r.id]: c.id })}
-                        className="size-5 accent-brand"
+                        className="size-5 cursor-pointer appearance-none rounded-full border-2 border-border-strong align-middle checked:border-brand checked:bg-[radial-gradient(circle,var(--color-brand)_4px,transparent_4.5px)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                       />
                     </td>
                   ))}
