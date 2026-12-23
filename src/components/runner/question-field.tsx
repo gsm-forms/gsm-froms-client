@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowDown, ArrowUp, CalendarDays, Check, Clock, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Upload } from "lucide-react";
+import { DateField, TimeField } from "@/components/ui/date-time-field";
+import { Select } from "@/components/ui/select";
 import type { AnswerValue } from "@/lib/answers";
 import type { Question } from "@/lib/form-types";
 import { cn } from "@/lib/utils";
@@ -112,34 +114,35 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
     }
     case "DROPDOWN":
       return (
-        <select
-          className={cn(field, "max-w-[420px]")}
+        <Select
+          className="max-w-[420px]"
           aria-label={q.title}
-          aria-invalid={invalid}
+          invalid={invalid}
+          placeholder="선택해 주세요"
           value={(value as string) ?? ""}
-          onChange={(e) => onChange(e.target.value || undefined)}
-        >
-          <option value="">선택</option>
-          {q.options.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+          onValueChange={(v) => onChange(v)}
+          options={q.options.map((o) => ({ value: o.id, label: o.label }))}
+        />
       );
     case "DATE":
       return (
-        <div className="relative max-w-[280px]">
-          <input type="date" className={field} aria-label={q.title} aria-invalid={invalid} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value || undefined)} />
-          <CalendarDays className="pointer-events-none absolute top-3.5 right-4 size-5 bg-surface" />
-        </div>
+        <DateField
+          className="max-w-[320px]"
+          aria-label={q.title}
+          invalid={invalid}
+          value={(value as string) ?? ""}
+          onChange={(v) => onChange(v || undefined)}
+        />
       );
     case "TIME":
       return (
-        <div className="relative max-w-[280px]">
-          <input type="time" className={field} aria-label={q.title} aria-invalid={invalid} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value || undefined)} />
-          <Clock className="pointer-events-none absolute top-3.5 right-4 size-5 bg-surface" />
-        </div>
+        <TimeField
+          className="max-w-[320px]"
+          aria-label={q.title}
+          invalid={invalid}
+          value={(value as string) ?? ""}
+          onChange={(v) => onChange(v || undefined)}
+        />
       );
     case "SCALE": {
       const min = Number(q.validation?.min ?? 1);
