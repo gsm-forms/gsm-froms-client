@@ -8,8 +8,6 @@ import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { INELIGIBLE_MESSAGE, useRefreshProfile, useRespondForm, useSubmitResponse } from "@/lib/respond";
 
-const ANONYMITY_LABEL = { NAMED: "실명 응답", CREATOR_ANONYMOUS: "제작자에게 익명", UNLINKED: "익명 응답" } as const;
-
 function Notice({ title, body, action }: { title: string; body?: string; action?: React.ReactNode }) {
   return (
     <div className="grid min-h-dvh place-items-center bg-canvas px-6 text-center">
@@ -86,7 +84,6 @@ export default function RespondPage() {
     <FormRunner
       mode="respond"
       form={form}
-      topRight={<span className="rounded-sm bg-disabled px-2 py-1 text-caption text-text-secondary">{ANONYMITY_LABEL[form.anonymity]}</span>}
       submitError={submit.error instanceof ApiError ? submit.error.message : submit.error ? "제출하지 못했어요. 잠시 뒤 다시 시도해 주세요" : null}
       onSubmit={(answers) => submit.mutateAsync(answers)}
       doneNote={form.allowEdit ? "마감 전까지는 다시 열어 고칠 수 있어요" : undefined}
