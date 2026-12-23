@@ -13,6 +13,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSo
 import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useConfirm } from "@/components/confirm-provider";
 import { useState } from "react";
 import { EditorHeader } from "@/components/editor/editor-header";
 import { LogicDialog } from "@/components/editor/logic-dialog";
@@ -71,6 +72,7 @@ function SectionCard({
   activeId: number | null;
   setActiveId: (id: number | null) => void;
 }) {
+  const confirm = useConfirm();
   const questions = editor.questionsOf(section.id);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -114,10 +116,14 @@ function SectionCard({
             type="button"
             aria-label="섹션 삭제"
             className="rounded-md p-2 text-text hover:bg-disabled"
-            onClick={() => {
-              if (window.confirm(`“${section.title}” 섹션과 안의 질문 ${questions.length}개를 삭제할까요?`)) {
-                editor.deleteSection(section.id);
-              }
+            onClick={async () => {
+              const ok = await confirm({
+                title: "섹션을 삭제할까요?",
+                description: `“${section.title}” 섹션과 안의 질문 ${questions.length}개가 함께 삭제돼요.`,
+                confirmLabel: "삭제",
+                danger: true,
+              });
+              if (ok) editor.deleteSection(section.id);
             }}
           >
             <Trash2 className="size-5" />
