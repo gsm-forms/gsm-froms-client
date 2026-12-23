@@ -191,6 +191,23 @@ export function QuestionCard({ question: q, editor, active, onActivate }: Props)
           )}
 
           <div className="flex items-center justify-end gap-1 pt-2">
+            {editor.sections.length > 1 && (
+              <select
+                aria-label="다른 섹션으로 이동"
+                value=""
+                className="mr-2 h-9 rounded-md border border-border bg-surface px-2 text-body-small"
+                onChange={(e) => e.target.value && editor.moveQuestion(q.id, Number(e.target.value))}
+              >
+                <option value="">섹션 이동</option>
+                {editor.sections
+                  .filter((x) => x.id !== q.sectionId)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.title}
+                    </option>
+                  ))}
+              </select>
+            )}
             <button type="button" aria-label="질문 복제" className={iconButton} onClick={() => editor.duplicateQuestion(q.id)}>
               <Copy className="size-5" />
             </button>
