@@ -86,8 +86,19 @@ const formList = [
 
 const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
   [/^\/forms$/, () => formList, { page: 1, size: 100, totalCount: formList.length }],
-  [/^\/users\/me$/, () => ({ id: 1, name: "김선생", studentNumber: null, grade: null, classNum: null, eligible: true, ineligibleReason: null, syncedAt: iso("2026-12-01"), discordLinked: true })],
-  [/^\/notifications$/, () => []],
+  [/^\/users\/me$/, () => ({ id: 1, name: "김지민", studentNumber: 2307, grade: 2, classNum: 3, eligible: true, ineligibleReason: null, syncedAt: iso("2026-12-01"), discordLinked: true })],
+  [
+    /^\/notifications$/,
+    () => {
+      const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+      return [
+        { id: 1, type: "INVITED", message: "박서연님이 ‘3학년 진로 박람회 신청’ 폼에 편집자로 초대했어요.", formId: null, createdAt: ago(5), read: false, invitationId: 9 },
+        { id: 2, type: "REMINDER_SENT", message: "미제출 알림을 보냈어요. 57명에게 전달했고 2명은 실패했어요.", formId: 1, createdAt: ago(60), read: false },
+        { id: 3, type: "DEADLINE", message: "‘학교 축제 프로그램 수요조사’가 내일 18:00에 마감돼요.", formId: 1, createdAt: ago(180), read: true },
+        { id: 4, type: "SUBMITTED", message: "‘수학 경시대회 참가 신청’ 답변이 접수됐어요.", formId: null, createdAt: ago(60 * 24 * 12), read: true },
+      ];
+    },
+  ],
   [/^\/forms\/\d+$/, () => MOCK_FORM],
   [/^\/forms\/\d+\/share$/, () => ({ url: "http://localhost:3000/forms/1/respond", qrCodeUrl: "" })],
   [/^\/forms\/\d+\/versions$/, () => [{ version: 1, publishedAt: iso("2026-12-04T09:00:00+09:00"), publishedBy: { id: 1, name: "김선생" }, responseCount: 137 }]],
