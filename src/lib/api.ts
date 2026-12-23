@@ -1,0 +1,80 @@
+// 서버 API 클라이언트.
+// 성공: { data, meta } → data(와 meta)를 돌려준다. 실패: { error: { code, message, details } } → ApiError.
+// 세션 쿠키는 HttpOnly라 브라우저가 알아서 보낸다. 쓰기 요청에는 __Host-csrf 쿠키 값을 X-CSRF-Token으로 붙인다.
+
+const BASE = "/api/v1";
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+type Envelope<T, M> = { data: T; meta?: M };
+
+function csrfToken(): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  const match = document.cookie.match(/(?:^|;\s*)__Host-csrf=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : undefined;
+}
+
+type Options = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  query?: Record<string, string | number | boolean | undefined>;
+  /** 수정 충돌 방지용. GET으로 받은 ETag 값 */
+  ifMatch?: string;
+  signal?: AbortSignal;
+};
+
+export async function apiRaw<T, M = unknown>(
+  path: string,
+  { method = "GET", body, query, ifMatch, signal }: Options = {},
+): Promise<{ data: T; meta?: M; headers: Headers }> {
+  const url = new URL(`${BASE}${path}`, "http://local");
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== undefined) url.searchParams.set(key, String(value));
+  }
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (ifMatch) headers["If-Match"] = ifMatch;
+  if (method !== "GET") {
+    const token = csrfToken();
+    if (token) headers["X-CSRF-Token"] = token;
+  }
+
+  const res = await fetch(`${url.pathname}${url.search}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    credentials: "same-origin",
+    signal,
+  });
+
+  if (res.status === 204) return { data: undefined as T, headers: res.headers };
+  const json = (await res.json().catch(() => null)) as
+    | (Envelope<T, M> & { error?: never })
+    | { error: { code: string; message: string; details?: unknown } }
+    | null;
+
+  if (!res.ok || !json || "error" in json) {
+    const error = json && "error" in json ? json.error : undefined;
+    throw new ApiError(
+      res.status,
+      error?.code ?? "UNKNOWN",
+      error?.message ?? "요청을 처리하지 못했어요",
+      error?.details,
+    );
+  }
+  return { data: json.data, meta: json.meta, headers: res.headers };
+}
+
+export async function api<T>(path: string, options?: Options): Promise<T> {
+  return (await apiRaw<T>(path, options)).data;
+}
