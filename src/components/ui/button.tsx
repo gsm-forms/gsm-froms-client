@@ -11,7 +11,7 @@ const button = cva(
       variant: {
         primary: "bg-brand text-white hover:bg-brand-hover active:bg-brand-pressed",
         secondary:
-          "border border-border-input bg-surface text-text hover:bg-disabled active:bg-closed-bg",
+          "border border-border bg-surface text-text hover:bg-disabled active:bg-closed-bg",
         ghost: "text-text hover:bg-disabled active:bg-closed-bg",
         danger:
           "bg-error text-white hover:bg-danger-hover active:bg-danger-pressed",
