@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/confirm-provider";
 import { ShareBox } from "@/components/share-box";
 import { HistorySection } from "@/components/settings/history-section";
@@ -130,9 +131,16 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
   const status = form.status;
   const sharing = status === "SCHEDULED" || status === "PUBLISHED" || status === "PAUSED";
   const busy = editor.saving;
+  const [tab, setTab] = useState<"status" | "response" | "history" | "manage">("status");
+  const tabs = [
+    { key: "status" as const, label: "게시 상태" },
+    { key: "response" as const, label: "응답 설정" },
+    ...(canEdit ? [{ key: "history" as const, label: "게시 기록" }] : []),
+    ...(isOwner ? [{ key: "manage" as const, label: "폼 관리" }] : []),
+  ];
 
   return (
-    <main className="mx-auto w-full max-w-[720px] space-y-6">
+    <main className="mx-auto w-full max-w-[960px] space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-h1">게시 설정</h1>
         <span className="rounded-sm bg-disabled px-2 py-1 text-caption text-text-secondary">{FORM_STATUS_LABEL[status]}</span>
@@ -141,14 +149,29 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
       {problem && <Notice tone="error">{problem}</Notice>}
       {notice && !problem && <Notice tone="success">{notice}</Notice>}
 
+      <div className="flex flex-col gap-8 md:flex-row">
+        <nav aria-label="설정 메뉴" className="flex shrink-0 gap-1 md:w-[180px] md:flex-col">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              aria-current={tab === t.key ? "page" : undefined}
+              onClick={() => setTab(t.key)}
+              className={cn("rounded-md px-3 py-2 text-left text-body-small", tab === t.key ? "bg-tint font-semibold text-brand" : "text-text-secondary hover:bg-disabled")}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="flex min-w-0 flex-1 flex-col gap-6">
       {sharing && (
-        <SettingsSection title="공유" description={status === "SCHEDULED" && saved.openAt ? `${formatDateTime(saved.openAt)}에 열려요` : undefined}>
+        <SettingsSection hidden={tab !== "status"} title="공유" description={status === "SCHEDULED" && saved.openAt ? `${formatDateTime(saved.openAt)}에 열려요` : undefined}>
           <ShareBox formId={form.id} />
         </SettingsSection>
       )}
 
-      <fieldset disabled={!canEdit} className="min-w-0 space-y-6">
-        <SettingsSection title="응답 대상" description="누가 이 폼에 응답할 수 있는지 정해요">
+      <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-6">
+        <SettingsSection hidden={tab !== "response"} title="응답 대상" description="누가 이 폼에 응답할 수 있는지 정해요">
           <AudiencePicker
             formId={form.id}
             value={audience}
@@ -162,6 +185,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
         </SettingsSection>
 
         <SettingsSection
+          hidden={tab !== "response"}
           title="익명 수준"
           description={lockedAnonymity ? "게시한 뒤에는 익명성을 낮출 수 없어요" : "게시한 뒤에는 낮출 수 없으니 신중히 골라 주세요"}
         >
@@ -178,7 +202,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
           ))}
         </SettingsSection>
 
-        <SettingsSection title="게시 일정">
+        <SettingsSection hidden={tab !== "status"} title="게시 일정">
           {(status === "DRAFT" || status === "SCHEDULED") && (
             <>
               <RadioCard name="when" label="바로 게시" description="게시하면 바로 응답을 받아요" checked={publishMode === "now"} onSelect={() => setPublishMode("now")} />
@@ -203,7 +227,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
           </div>
         </SettingsSection>
 
-        <SettingsSection title="응답 수정">
+        <SettingsSection hidden={tab !== "response"} title="응답 수정">
           <label className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
             <span>
               <span className="block text-body-small font-semibold">제출한 뒤에도 수정 허용</span>
@@ -222,21 +246,31 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
           )}
         </SettingsSection>
 
-        <SettingsSection title="결과 공개">
+        <SettingsSection hidden={tab !== "response"} title="결과 공개">
           {RESULTS.map((o) => (
             <RadioCard key={o.value} name="result" label={o.label} description={o.description} checked={resultVisibility === o.value} onSelect={() => setResultVisibility(o.value)} />
           ))}
         </SettingsSection>
 
-        <SettingsSection title="공개 범위">
+        <SettingsSection hidden={tab !== "response"} title="공개 범위">
           {VISIBILITY.map((o) => (
             <RadioCard key={o.value} name="visibility" label={o.label} description={o.description} checked={visibility === o.value} onSelect={() => setVisibility(o.value)} />
           ))}
         </SettingsSection>
       </fieldset>
 
-      {canEdit && <HistorySection formId={form.id} responding={status === "PUBLISHED"} />}
-      {isOwner && <ManageSection formId={form.id} title={form.title} />}
+      {canEdit && (
+        <div hidden={tab !== "history"}>
+          <HistorySection formId={form.id} responding={status === "PUBLISHED"} />
+        </div>
+      )}
+      {isOwner && (
+        <div hidden={tab !== "manage"}>
+          <ManageSection formId={form.id} title={form.title} />
+        </div>
+      )}
+        </div>
+      </div>
 
       <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-surface/95 px-6 py-4 backdrop-blur">
         {!canEdit && <span className="mr-auto text-body-small text-muted">이 폼의 설정은 볼 수만 있어요</span>}
