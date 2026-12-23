@@ -24,6 +24,9 @@ type QuestionPatch = Partial<{
   validation: Record<string, unknown> | null;
 }>;
 
+/** 새 항목의 순서 값: 지운 항목 때문에 빈칸이 있어도 겹치지 않게 마지막 값 + 1 */
+const nextOrder = (items: { order: number }[]) => items.reduce((max, i) => Math.max(max, i.order + 1), 0);
+
 const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order;
 
 /**
@@ -132,7 +135,7 @@ export function useFormEditor(formId: number) {
       mutate<Section>(
         "POST",
         `/forms/${formId}/sections`,
-        { title, order: form?.sections.length ?? 0 },
+        { title, order: nextOrder(form?.sections ?? []) },
         (s, f) => ({ ...f, sections: [...f.sections, s] }),
       ),
     updateSection: (id: number, patch: { title?: string; description?: string | null }) =>
@@ -149,7 +152,7 @@ export function useFormEditor(formId: number) {
       mutate<Question>(
         "POST",
         `/forms/${formId}/questions`,
-        { sectionId, required: false, order: questionsOf(sectionId).length, ...init },
+        { sectionId, required: false, order: nextOrder(questionsOf(sectionId)), ...init },
         (q, f) => ({ ...f, questions: [...f.questions, q] }),
       ),
     updateQuestion: (id: number, patch: QuestionPatch) =>
