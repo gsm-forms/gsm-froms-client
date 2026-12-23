@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { EditorHeader } from "@/components/editor/editor-header";
+import { LogicDialog } from "@/components/editor/logic-dialog";
 import { CommitInput } from "@/components/editor/commit-input";
 import { QuestionCard } from "@/components/editor/question-card";
 import { Button } from "@/components/ui/button";
@@ -223,6 +224,12 @@ export default function EditorPage() {
               </>
             )}
           </div>
+
+          {editor.editable && (
+            <div className="flex justify-end">
+              <LogicDialog editor={editor} />
+            </div>
+          )}
 
           {editor.sections.map((s, i) => (
             <SectionCard
