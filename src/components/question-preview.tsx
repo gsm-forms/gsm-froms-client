@@ -8,9 +8,9 @@ const box = "h-12 w-full rounded-md border border-border-input bg-surface px-4 t
 export function QuestionPreview({ question: q }: { question: Question }) {
   switch (q.type) {
     case "SHORT_TEXT":
-      return <div className={cn(box, "max-w-[320px]")}>답변을 입력해 주세요</div>;
+      return <div className={cn(box, "max-w-[360px]")}>답변을 입력해 주세요</div>;
     case "LONG_TEXT":
-      return <div className={cn(box, "h-24 items-start py-3")}>답변을 입력해 주세요</div>;
+      return <div className={cn(box, "h-[120px] items-start py-3")}>답변을 입력해 주세요</div>;
     case "NUMBER":
       return <div className={cn(box, "max-w-[200px]")}>숫자를 입력해 주세요</div>;
     case "SINGLE_CHOICE":
@@ -39,14 +39,14 @@ export function QuestionPreview({ question: q }: { question: Question }) {
       );
     case "DATE":
       return (
-        <div className={cn(box, "max-w-[280px] justify-between")}>
+        <div className={cn(box, "max-w-[320px] justify-between")}>
           날짜 선택
           <CalendarDays className="size-5 text-text" />
         </div>
       );
     case "TIME":
       return (
-        <div className={cn(box, "max-w-[280px] justify-between")}>
+        <div className={cn(box, "max-w-[320px] justify-between")}>
           시간 선택
           <Clock className="size-5 text-text" />
         </div>
@@ -57,14 +57,14 @@ export function QuestionPreview({ question: q }: { question: Question }) {
       const nums = Array.from({ length: max - min + 1 }, (_, i) => min + i);
       return (
         <div>
-          <div className="flex gap-3">
+          <div className="flex gap-2">
             {nums.map((n) => (
-              <div key={n} className={cn(box, "justify-center text-text")}>
+              <div key={n} className={cn(box, "h-[52px] flex-1 justify-center px-0 font-medium text-text")}>
                 {n}
               </div>
             ))}
           </div>
-          <div className="mt-2 flex justify-between text-caption text-muted">
+          <div className="mt-2 flex justify-between text-caption text-text-secondary">
             <span>{String(q.validation?.minLabel ?? "")}</span>
             <span>{String(q.validation?.maxLabel ?? "")}</span>
           </div>
