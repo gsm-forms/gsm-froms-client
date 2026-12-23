@@ -194,6 +194,14 @@ export default function EditorPage() {
     await editor.addSection(`섹션 ${editor.sections.length + 1}`);
   };
 
+  /** 새 폼은 섹션이 하나도 없다. 섹션을 만들고 바로 첫 질문까지 넣는다 */
+  const addFirstQuestion = async () => {
+    const section = await editor.addSection("섹션 1");
+    if (!section) return;
+    const q = await editor.addQuestion(section.id, { type: "SHORT_TEXT", title: "새 질문" });
+    if (q) setActiveId(q.id);
+  };
+
   return (
     <div className="min-h-dvh bg-canvas pb-24">
       <EditorHeader formId={form.id} active="questions" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} />
@@ -259,7 +267,17 @@ export default function EditorPage() {
             />
           ))}
 
-          {editor.editable && (
+          {editor.editable && editor.sections.length === 0 && (
+            <div className="rounded-lg border border-dashed border-border bg-surface px-8 py-12 text-center">
+              <p className="text-body-small text-text-secondary">아직 질문이 없어요</p>
+              <Button className="mt-4" onClick={addFirstQuestion}>
+                <Plus className="size-4" />
+                첫 질문 추가
+              </Button>
+            </div>
+          )}
+
+          {editor.editable && editor.sections.length > 0 && (
             <Button variant="secondary" size="sm" onClick={addSection}>
               <Plus className="size-4" />
               섹션 추가
