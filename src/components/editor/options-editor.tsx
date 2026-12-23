@@ -1,7 +1,8 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { Choice, ChoiceInput } from "@/lib/form-types";
+import { cn } from "@/lib/utils";
 import { CommitInput } from "./commit-input";
 
 type Props = {
@@ -14,54 +15,56 @@ type Props = {
   onChange: (items: ChoiceInput[]) => void;
 };
 
-/** 선택지(또는 GRID의 행·열) 편집. 바뀔 때마다 전체 목록을 보낸다. 기존 항목은 id를 유지한다 */
+const field =
+  "h-12 min-w-0 flex-1 rounded-md border border-border-input bg-surface px-4 text-body hover:border-border-strong focus:border-brand";
+
+function Marker({ kind, index }: { kind: Props["marker"]; index: number }) {
+  if (kind === "number") return <span className="w-5 shrink-0 text-center text-body-small text-muted">{index + 1}</span>;
+  return <span className={cn("size-5 shrink-0 border border-border-strong bg-surface", kind === "square" ? "rounded-sm" : "rounded-full")} aria-hidden />;
+}
+
+/**
+ * 피그마 GSM/Question card 선택지 줄: 20px 표시 · 48px 입력칸 · 40px 삭제 버튼, 줄 간격 8.
+ * 마지막 줄은 "선택지 추가" 자리 칸이고, 누르면 새 선택지를 붙인다.
+ * 바뀔 때마다 전체 목록을 보낸다. 기존 항목은 id를 유지한다.
+ */
 export function OptionsEditor({ items, min, addLabel, itemLabel, marker = "circle", onChange }: Props) {
-  const send = (next: ChoiceInput[]) => onChange(next);
   const asInput = (c: Choice): ChoiceInput => ({ id: c.id, label: c.label });
 
   return (
-    <ul className="space-y-3">
+    <ul className="flex flex-col gap-2">
       {items.map((item, i) => (
         <li key={item.id} className="flex items-center gap-3">
-          <span
-            className={
-              marker === "number"
-                ? "w-5 text-center text-body-small text-muted"
-                : `size-5 shrink-0 border border-border-strong ${marker === "circle" ? "rounded-full" : "rounded-sm"}`
-            }
-          >
-            {marker === "number" ? i + 1 : null}
-          </span>
+          <Marker kind={marker} index={i} />
           <CommitInput
             required
             value={item.label}
             maxLength={200}
             aria-label={`${itemLabel} ${i + 1}`}
-            className="h-12 rounded-md border border-border-input bg-surface px-4 text-body hover:border-border-strong focus:border-brand"
-            onCommit={(label) =>
-              send(items.map((c) => (c.id === item.id ? { id: c.id, label } : asInput(c))))
-            }
+            className={field}
+            onCommit={(label) => onChange(items.map((c) => (c.id === item.id ? { id: c.id, label } : asInput(c))))}
           />
           <button
             type="button"
-            aria-label={`${itemLabel} 삭제`}
+            aria-label={`${itemLabel} ${i + 1} 삭제`}
             disabled={items.length <= min}
-            onClick={() => send(items.filter((c) => c.id !== item.id).map(asInput))}
-            className="rounded-md p-1 text-text hover:bg-disabled disabled:text-disabled-text disabled:hover:bg-transparent"
+            onClick={() => onChange(items.filter((c) => c.id !== item.id).map(asInput))}
+            className="grid size-10 shrink-0 place-items-center rounded-md text-text hover:bg-disabled disabled:invisible"
           >
             <X className="size-5" />
           </button>
         </li>
       ))}
-      <li>
+      <li className="flex items-center gap-3">
+        <Marker kind={marker} index={items.length} />
         <button
           type="button"
-          onClick={() => send([...items.map(asInput), { label: `${itemLabel} ${items.length + 1}` }])}
-          className="flex h-10 items-center gap-2 rounded-md px-2 text-body-small font-medium text-text-secondary hover:bg-disabled"
+          onClick={() => onChange([...items.map(asInput), { label: `${itemLabel} ${items.length + 1}` }])}
+          className={cn(field, "text-left text-placeholder")}
         >
-          <Plus className="size-4" />
           {addLabel}
         </button>
+        <span className="size-10 shrink-0" aria-hidden />
       </li>
     </ul>
   );

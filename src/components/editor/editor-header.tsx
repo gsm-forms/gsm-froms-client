@@ -1,98 +1,108 @@
 "use client";
 
-import { ArrowLeft, Check, CloudAlert, Loader2 } from "lucide-react";
+import { ArrowLeft, CloudAlert, CloudCheck, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { ShareBox } from "@/components/share-box";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { FORM_STATUS_LABEL, type FormStatus } from "@/lib/form-status";
+import type { FormStatus } from "@/lib/form-status";
 import { useMe } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 type Props = {
   formId: number;
-  active: "questions" | "results" | "settings";
+  /** 없으면 탭을 숨긴다(초안의 게시 설정 화면) */
+  active?: "questions" | "results" | "settings";
+  /** 뒤로 가기 주소. 기본은 홈 */
+  backHref?: string;
   title: string;
   status: FormStatus;
   saving: boolean;
   hasError: boolean;
+  /** 응답 탭 옆 숫자. 모르면 숨긴다 */
+  responseCount?: number;
 };
 
-const tab = "relative flex h-16 items-center px-4 text-body-small font-medium";
-
-/** 피그마 편집기 상단 바: 뒤로, 제목, 저장 상태, 질문/응답/설정 탭, 미리보기, 게시하기 */
-export function EditorHeader({ formId, active, title, status, saving, hasError }: Props) {
+/**
+ * 피그마 GSM/Editor header: 뒤로 · 제목과 저장 상태 | 질문/응답/설정 밑줄 탭(가운데) | 미리보기 · 공유하기 · 계정.
+ * 저장 상태는 구름 아이콘과 글자(저장됨·저장 중·저장 실패)로 보여 준다. 응답 화면과 초안 게시 설정(탭 없음)에서는 숨긴다 (피그마 V1, P1).
+ */
+export function EditorHeader({ formId, active, backHref = "/", title, status, saving, hasError, responseCount }: Props) {
   const { data: me } = useMe();
+  const sharing = status === "SCHEDULED" || status === "PUBLISHED" || status === "PAUSED";
   return (
-    <header className="sticky top-0 z-40 h-16 border-b border-border bg-surface">
-      <div className="mx-auto grid h-full max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center gap-4 px-6">
+    <header className="sticky top-0 z-40 h-16 border-b border-border bg-surface px-10">
+      <div className="relative mx-auto flex h-full max-w-[1200px] items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/" aria-label="홈으로" className="rounded-md p-2 hover:bg-disabled">
+          <Link href={backHref} aria-label="뒤로 가기" className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-disabled">
             <ArrowLeft className="size-5" />
           </Link>
-          <span className="truncate text-body-small font-semibold">{title}</span>
-          <span className="shrink-0 rounded-sm bg-disabled px-2 py-0.5 text-caption text-text-secondary">
-            {FORM_STATUS_LABEL[status]}
-          </span>
-          <span
-            className={cn("flex shrink-0 items-center gap-1 text-caption", hasError ? "text-error" : "text-muted")}
-            aria-live="polite"
-          >
-            {hasError ? (
-              <>
-                <CloudAlert className="size-4" /> 저장 실패
-              </>
-            ) : saving ? (
-              <>
-                <Loader2 className="size-4 animate-spin" /> 저장 중
-              </>
-            ) : (
-              <>
-                <Check className="size-4" /> 저장됨
-              </>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-label">{title}</span>
+            {(active === "questions" || active === "settings") && (
+              <span
+                className={cn("flex shrink-0 items-center gap-1.5 text-caption", hasError ? "text-error" : "text-muted")}
+                aria-live="polite"
+              >
+                {hasError ? (
+                  <>
+                    <CloudAlert className="size-5" /> 저장 실패
+                  </>
+                ) : saving ? (
+                  <>
+                    <Loader2 className="size-5 animate-spin" /> 저장 중
+                  </>
+                ) : (
+                  <>
+                    <CloudCheck className="size-5" aria-hidden /> 저장됨
+                  </>
+                )}
+              </span>
             )}
-          </span>
+          </div>
         </div>
 
-        <nav className="flex" aria-label="폼 메뉴">
-          {(
-            [
-              ["questions", "질문", `/forms/${formId}`],
-              ["results", "응답", `/forms/${formId}/results`],
-              ["settings", "설정", `/forms/${formId}/settings`],
-            ] as const
-          ).map(([key, label, href]) =>
-            href ? (
+        {active && (
+          <nav className="absolute bottom-[-1px] left-1/2 flex -translate-x-1/2 items-end gap-6" aria-label="폼 메뉴">
+            {(
+              [
+                ["questions", "질문", `/forms/${formId}`],
+                ["results", "응답", `/forms/${formId}/results`],
+                ["settings", "설정", `/forms/${formId}/settings`],
+              ] as const
+            ).map(([key, label, href]) => (
               <Link
                 key={key}
                 href={href}
                 aria-current={active === key ? "page" : undefined}
                 className={cn(
-                  tab,
+                  "flex h-12 min-w-10 items-center justify-center gap-1.5 border-b px-1 text-[14px] leading-5",
                   active === key
-                    ? "text-text after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-text"
-                    : "text-text-secondary hover:text-text",
+                    ? "border-text font-semibold text-text"
+                    : "border-transparent font-medium text-text-secondary hover:text-text",
                 )}
               >
                 {label}
+                {key === "results" && responseCount !== undefined && (
+                  <span className="text-caption font-medium text-text-secondary">{responseCount}</span>
+                )}
               </Link>
-            ) : (
-              // 응답(결과) 화면은 아직 없다
-              <span key={key} className={cn(tab, "cursor-not-allowed text-disabled-text")} title="준비 중">
-                {label}
-              </span>
-            ),
-          )}
-        </nav>
+            ))}
+          </nav>
+        )}
 
-        <div className="flex items-center justify-end gap-3">
-          <Button variant="secondary" size="sm" asChild>
-            <Link href={`/forms/${formId}/preview`}>미리보기</Link>
-          </Button>
-          {status === "SCHEDULED" || status === "PUBLISHED" || status === "PAUSED" ? (
+        <div className="flex shrink-0 items-center gap-2">
+          {active && (
+            <Button variant="secondary" size="sm" asChild>
+              <Link href={`/forms/${formId}/preview`}>미리보기</Link>
+            </Button>
+          )}
+          {sharing ? (
             <Dialog>
               <DialogTrigger asChild>
-                <Button size="sm">공유하기</Button>
+                <Button variant="secondary" size="sm">
+                  공유하기
+                </Button>
               </DialogTrigger>
               <DialogContent className="max-w-[560px]">
                 <div className="mb-6 space-y-2">
@@ -107,8 +117,10 @@ export function EditorHeader({ formId, active, title, status, saving, hasError }
               <Link href={`/forms/${formId}/settings`}>게시하기</Link>
             </Button>
           ) : null}
-          <span className="grid size-8 place-items-center rounded-full bg-disabled text-caption">
-            {me?.name?.[0] ?? "?"}
+          <span className="ml-1 grid size-10 place-items-center">
+            <span className="grid size-8 place-items-center rounded-full bg-neutral-bg text-caption text-text-secondary">
+              {me?.name?.[0] ?? "?"}
+            </span>
           </span>
         </div>
       </div>

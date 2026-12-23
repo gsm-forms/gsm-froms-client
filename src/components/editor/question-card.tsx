@@ -4,13 +4,15 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Copy, GripVertical, Plus, Trash2 } from "lucide-react";
+import { Copy, GripVertical, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { QuestionPreview } from "@/components/question-preview";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import type { FormEditor } from "@/lib/editor";
 import {
-  QUESTION_TYPES,
+  QUESTION_TYPE_GROUPS,
   QUESTION_TYPE_LABEL,
   typeChangeFields,
   usesOptions,
@@ -26,9 +28,12 @@ type Props = {
   editor: FormEditor;
   active: boolean;
   onActivate: () => void;
+  /** 더보기 메뉴의 "답변별로 다음 섹션 정하기" */
+  onOpenLogic: () => void;
 };
 
-const iconButton = "rounded-md p-2 text-text hover:bg-disabled";
+// 피그마 GSM/Icon button: 40×40, 아이콘 20
+const iconButton = "grid size-10 shrink-0 place-items-center rounded-md text-text hover:bg-disabled";
 
 function ScaleEditor({ question, editor }: { question: Question; editor: FormEditor }) {
   const v = question.validation ?? {};
@@ -39,22 +44,24 @@ function ScaleEditor({ question, editor }: { question: Question; editor: FormEdi
     for (const k of ["minLabel", "maxLabel"]) if (!next[k]) delete next[k];
     editor.updateQuestion(question.id, { validation: next });
   };
-  const select = "h-12 rounded-md border border-border-input bg-surface px-3 text-body";
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3 text-body">
-        <select className={select} value={min} onChange={(e) => save({ min: Number(e.target.value) })} aria-label="시작 값">
-          <option value={0}>0</option>
-          <option value={1}>1</option>
-        </select>
+        <Select
+          className="w-24"
+          aria-label="시작 값"
+          value={String(min)}
+          onValueChange={(x) => save({ min: Number(x) })}
+          options={[0, 1].map((n) => ({ value: String(n), label: n }))}
+        />
         부터
-        <select className={select} value={max} onChange={(e) => save({ max: Number(e.target.value) })} aria-label="끝 값">
-          {Array.from({ length: 9 }, (_, i) => i + 2).map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
+        <Select
+          className="w-24"
+          aria-label="끝 값"
+          value={String(max)}
+          onValueChange={(x) => save({ max: Number(x) })}
+          options={Array.from({ length: 9 }, (_, i) => i + 2).map((n) => ({ value: String(n), label: n }))}
+        />
         까지
       </div>
       {(["minLabel", "maxLabel"] as const).map((k, i) => (
@@ -73,30 +80,34 @@ function ScaleEditor({ question, editor }: { question: Question; editor: FormEdi
   );
 }
 
-export function QuestionCard({ question: q, editor, active, onActivate }: Props) {
+/**
+ * 피그마 GSM/Question card. 안쪽 40 × 32, 위에 1px 구분선(카드 안쪽 40px 들여)을 그린다.
+ * 선택되면 유형 · 제목 칸(연보라 테두리) · 설명 추가 · 선택지 · 아래 복제/삭제 | 필수/더보기.
+ */
+export function QuestionCard({ question: q, editor, active, onActivate, onOpenLogic }: Props) {
   const { editable } = editor;
   const sortable = useSortable({ id: q.id, disabled: !editable });
   const [showDescription, setShowDescription] = useState(false);
   const style = { transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition };
+  const otherSections = editor.sections.filter((x) => x.id !== q.sectionId);
 
-  const changeType = (type: QuestionType) =>
-    editor.updateQuestion(q.id, { type, ...typeChangeFields(type, q.type) });
+  const changeType = (type: QuestionType) => editor.updateQuestion(q.id, { type, ...typeChangeFields(type, q.type) });
 
   return (
     <div
       ref={sortable.setNodeRef}
       style={style}
       id={`question-${q.id}`}
-      className={cn("group relative scroll-mt-24 py-6", sortable.isDragging && "z-10 opacity-60")}
+      className={cn("group relative scroll-mt-24 bg-surface px-10 py-8", sortable.isDragging && "z-10 opacity-60")}
     >
+      <span className="absolute inset-x-10 top-0 h-px bg-border" aria-hidden />
       {editable && (
         <button
           type="button"
           aria-label="질문 순서 바꾸기"
           className={cn(
             "absolute top-1 left-1/2 -translate-x-1/2 cursor-grab touch-none rounded-md p-1 text-muted opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
-            active && "opacity-100",
-          )}
+        )}
           {...sortable.attributes}
           {...sortable.listeners}
         >
@@ -105,53 +116,54 @@ export function QuestionCard({ question: q, editor, active, onActivate }: Props)
       )}
 
       {active && editable ? (
-        <div className="space-y-4">
-          <select
-            value={q.type}
-            onChange={(e) => changeType(e.target.value as QuestionType)}
+        <div className="flex flex-col gap-4">
+          <Select
+            size="sm"
+            className="w-40"
             aria-label="질문 유형"
-            className="h-10 rounded-md border border-border-input bg-surface px-3 text-body-small font-medium"
-          >
-            {QUESTION_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {QUESTION_TYPE_LABEL[t]}
-              </option>
-            ))}
-          </select>
-
-          <CommitInput
-            required
-            value={q.title}
-            maxLength={500}
-            aria-label="질문 제목"
-            placeholder="질문"
-            autoFocus
-            className="h-12 rounded-md border border-border-input bg-surface px-4 text-body font-semibold focus:border-brand"
-            onCommit={(title) => editor.updateQuestion(q.id, { title })}
+            value={q.type}
+            onValueChange={(t) => changeType(t as QuestionType)}
+            groups={QUESTION_TYPE_GROUPS.map((g) => ({
+              label: g.label,
+              options: g.types.map((t) => ({ value: t, label: QUESTION_TYPE_LABEL[t] })),
+            }))}
           />
 
-          {q.description !== null || showDescription ? (
+          <div className="flex flex-col gap-1">
             <CommitInput
-              value={q.description ?? ""}
-              maxLength={5000}
-              aria-label="질문 설명"
-              placeholder="설명"
-              className="h-10 rounded-md border border-border-input bg-surface px-4 text-body-small focus:border-brand"
-              onCommit={(description) => editor.updateQuestion(q.id, { description: description || null })}
+              required
+              value={q.title}
+              maxLength={500}
+              aria-label="질문 제목"
+              placeholder="질문"
+              autoFocus
+              className="rounded-md border border-brand-subtle bg-surface px-4 py-3 text-body font-semibold focus:border-brand"
+              onCommit={(title) => editor.updateQuestion(q.id, { title })}
             />
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowDescription(true)}
-              className="flex items-center gap-2 text-body-small font-medium text-text-secondary"
-            >
-              <Plus className="size-4" />
-              설명 추가
-            </button>
-          )}
+            {q.description !== null || showDescription ? (
+              <CommitInput
+                value={q.description ?? ""}
+                maxLength={5000}
+                aria-label="질문 설명"
+                placeholder="설명"
+                autoFocus={showDescription}
+                className="mt-1 h-10 rounded-md border border-border-input bg-surface px-4 text-body-small hover:border-border-strong focus:border-brand"
+                onCommit={(description) => editor.updateQuestion(q.id, { description: description || null })}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowDescription(true)}
+                className="flex h-10 w-fit items-center gap-2 rounded-md pr-4 text-[14px] leading-5 font-medium text-text hover:bg-disabled"
+              >
+                <Plus className="size-4" />
+                설명 추가
+              </button>
+            )}
+          </div>
 
           {q.type === "GRID" ? (
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="flex flex-col gap-6">
               <div>
                 <p className="mb-3 text-label">행</p>
                 <OptionsEditor
@@ -190,35 +202,39 @@ export function QuestionCard({ question: q, editor, active, onActivate }: Props)
             <QuestionPreview question={q} />
           )}
 
-          <div className="flex items-center justify-end gap-1 pt-2">
-            {editor.sections.length > 1 && (
-              <select
-                aria-label="다른 섹션으로 이동"
-                value=""
-                className="mr-2 h-9 rounded-md border border-border bg-surface px-2 text-body-small"
-                onChange={(e) => e.target.value && editor.moveQuestion(q.id, Number(e.target.value))}
-              >
-                <option value="">섹션 이동</option>
-                {editor.sections
-                  .filter((x) => x.id !== q.sectionId)
-                  .map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.title}
-                    </option>
-                  ))}
-              </select>
-            )}
-            <button type="button" aria-label="질문 복제" className={iconButton} onClick={() => editor.duplicateQuestion(q.id)}>
+          <div className="flex items-center justify-end gap-2">
+            <button type="button" aria-label="질문 복제" title="복제" className={iconButton} onClick={() => editor.duplicateQuestion(q.id)}>
               <Copy className="size-5" />
             </button>
-            <button type="button" aria-label="질문 삭제" className={iconButton} onClick={() => editor.deleteQuestion(q.id)}>
+            <button type="button" aria-label="질문 삭제" title="삭제" className={iconButton} onClick={() => editor.deleteQuestion(q.id)}>
               <Trash2 className="size-5" />
             </button>
-            <span className="mx-2 h-6 w-px bg-border" />
-            <label className="flex items-center gap-2 text-body-small">
+            <span className="h-6 w-px bg-border" aria-hidden />
+            <label className="ml-1 flex h-10 cursor-pointer items-center gap-3 text-body-small">
               <Switch checked={q.required} onCheckedChange={(required) => editor.updateQuestion(q.id, { required })} />
               필수
             </label>
+            <DropdownMenu>
+              <DropdownMenuTrigger aria-label="질문 더보기" className={cn(iconButton, "data-[state=open]:bg-disabled")}>
+                <MoreVertical className="size-5" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={4} className="w-60">
+                <DropdownMenuItem className="px-6" onSelect={onOpenLogic}>
+                  답변별로 다음 섹션 정하기
+                </DropdownMenuItem>
+                {otherSections.length > 0 && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <p className="px-6 pt-1 pb-0.5 text-caption text-muted">다른 섹션으로 이동</p>
+                    {otherSections.map((x) => (
+                      <DropdownMenuItem key={x.id} className="px-6" onSelect={() => editor.moveQuestion(q.id, x.id)}>
+                        <span className="truncate">{x.title}</span>
+                      </DropdownMenuItem>
+                    ))}
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       ) : (
@@ -227,13 +243,15 @@ export function QuestionCard({ question: q, editor, active, onActivate }: Props)
           tabIndex={editable ? 0 : undefined}
           onClick={editable ? onActivate : undefined}
           onKeyDown={(e) => editable && (e.key === "Enter" || e.key === " ") && onActivate()}
-          className={cn("space-y-3 rounded-md", editable && "cursor-pointer")}
+          className={cn("flex flex-col gap-4 rounded-md", editable && "cursor-pointer")}
         >
-          <h3 className="text-body font-semibold">
-            {q.title}
-            {q.required && <span className="ml-1 text-error">*</span>}
-          </h3>
-          {q.description && <p className="text-body-small text-text-secondary">{q.description}</p>}
+          <div className="flex flex-col gap-1">
+            <h3 className="text-h3">
+              {q.title}
+              {q.required && <span className="ml-1 text-error">*</span>}
+            </h3>
+            {q.description && <p className="text-body-small text-text-secondary">{q.description}</p>}
+          </div>
           <QuestionPreview question={q} />
         </div>
       )}
