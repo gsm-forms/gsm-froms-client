@@ -9,9 +9,9 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import { FormLoadError } from "@/components/form-load-error";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useConfirm } from "@/components/confirm-provider";
 import { useState } from "react";
@@ -21,7 +21,6 @@ import { LogicDialog } from "@/components/editor/logic-dialog";
 import { CommitInput } from "@/components/editor/commit-input";
 import { QuestionCard } from "@/components/editor/question-card";
 import { Button } from "@/components/ui/button";
-import { ApiError } from "@/lib/api";
 import { useFormEditor, type FormEditor } from "@/lib/editor";
 import type { Section } from "@/lib/form-types";
 import { cn } from "@/lib/utils";
@@ -207,17 +206,7 @@ export default function EditorPage() {
 
   if (editor.isPending) return <div className="min-h-dvh" aria-busy="true" />;
   if (!form) {
-    const notFound = editor.loadError instanceof ApiError && editor.loadError.status === 404;
-    return (
-      <div className="grid min-h-dvh place-items-center px-6 text-center">
-        <div className="space-y-4">
-          <p className="text-h3">{notFound ? "폼을 찾을 수 없어요" : "폼을 불러오지 못했어요"}</p>
-          <Link href="/" className="text-label text-brand hover:text-brand-hover">
-            홈으로 돌아가기
-          </Link>
-        </div>
-      </div>
-    );
+    return <FormLoadError error={editor.loadError} what="편집 화면" />;
   }
 
   // 질문 추가·섹션 추가 줄은 선택한 질문이 있는 섹션 바로 아래(없으면 마지막 섹션 아래)에 붙는다

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { FormLoadError } from "@/components/form-load-error";
 import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { EditorHeader } from "@/components/editor/editor-header";
@@ -9,7 +9,6 @@ import { SubmissionsTab } from "@/components/results/submissions-tab";
 import { SummaryTab } from "@/components/results/summary-tab";
 import { Button } from "@/components/ui/button";
 import { PillTabsList, PillTabsTrigger, Tabs, TabsContent } from "@/components/ui/tabs";
-import { ApiError } from "@/lib/api";
 import { useFormEditor } from "@/lib/editor";
 import { formatDue } from "@/lib/format";
 import { exportUrl, useResultSummary, useSubmissions } from "@/lib/results";
@@ -27,17 +26,7 @@ export default function ResultsPage() {
 
   if (editor.isPending) return <div className="min-h-dvh" aria-busy="true" />;
   if (!form) {
-    const notFound = editor.loadError instanceof ApiError && editor.loadError.status === 404;
-    return (
-      <div className="grid min-h-dvh place-items-center px-6 text-center">
-        <div className="space-y-4">
-          <p className="text-h3">{notFound ? "폼을 찾을 수 없어요" : "폼을 불러오지 못했어요"}</p>
-          <Link href="/" className="text-label text-brand hover:text-brand-hover">
-            홈으로 돌아가기
-          </Link>
-        </div>
-      </div>
-    );
+    return <FormLoadError error={editor.loadError} what="결과" />;
   }
 
   const closeAt = form.settings.closeAt;
