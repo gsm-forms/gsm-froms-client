@@ -20,7 +20,7 @@ import { useFormEditor, type FormEditor, type StatusAction } from "@/lib/editor"
 import { FORM_STATUS_LABEL } from "@/lib/form-status";
 import type { Anonymity, Audience, FormDetail, ResultVisibility, Visibility } from "@/lib/form-types";
 import { formatDue, fromLocalInput, toLocalInput } from "@/lib/format";
-import { isAudienceComplete } from "@/lib/publishing";
+import { fetchAudiencePreview, isAudienceComplete } from "@/lib/publishing";
 import { useSubmissions } from "@/lib/results";
 
 /** 응답 대상 요약 (예: "1·2학년", "2학년 3반 외 2개 반") */
@@ -404,7 +404,26 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
       {(dirty || !canEdit) && (
         <PublishBar summary={canEdit ? "저장하지 않은 변경이 있어요." : "이 폼의 설정은 볼 수만 있어요."}>
           {canEdit && (
-            <Button disabled={busy} onClick={() => run()}>
+            <Button
+              disabled={busy}
+              onClick={async () => {
+                // 피그마 O12: 응답 대상을 바꿔 저장하면 누가 빠지고 새로 들어오는지 먼저 알려 준다
+                if (audienceDirty && isAudienceComplete(audience)) {
+                  const p = await fetchAudiencePreview(form.id, audience).catch(() => null);
+                  if (p) {
+                    const lines = [
+                      `응답 대상이 ${p.before}명에서 ${p.after}명이 돼요.`,
+                      p.removed > 0 ? `대상에서 빠지는 학생 ${p.removed}명` : null,
+                      p.alreadySubmittedRemoved ? `이미 제출한 ${p.alreadySubmittedRemoved}명은 답변을 고칠 수 없게 돼요.` : null,
+                      `새로 대상이 되는 학생 ${p.added}명`,
+                    ].filter(Boolean);
+                    const ok = await confirm({ title: "응답 대상을 바꿀까요?", description: lines.join("\n"), confirmLabel: "대상 바꾸기" });
+                    if (!ok) return;
+                  }
+                }
+                run();
+              }}
+            >
               설정 저장
             </Button>
           )}
