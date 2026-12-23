@@ -1,0 +1,101 @@
+import type { FormRole } from "./forms";
+import type { FormStatus } from "./form-status";
+
+export const QUESTION_TYPES = [
+  "SHORT_TEXT",
+  "LONG_TEXT",
+  "SINGLE_CHOICE",
+  "MULTI_CHOICE",
+  "DROPDOWN",
+  "NUMBER",
+  "DATE",
+  "TIME",
+  "SCALE",
+  "RANKING",
+  "GRID",
+  "FILE",
+] as const;
+export type QuestionType = (typeof QUESTION_TYPES)[number];
+
+export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = {
+  SHORT_TEXT: "단답형",
+  LONG_TEXT: "장문형",
+  SINGLE_CHOICE: "단일 선택",
+  MULTI_CHOICE: "복수 선택",
+  DROPDOWN: "드롭다운",
+  NUMBER: "숫자",
+  DATE: "날짜",
+  TIME: "시간",
+  SCALE: "선형 배율",
+  RANKING: "순위",
+  GRID: "그리드",
+  FILE: "파일 업로드",
+};
+
+export type Choice = { id: string; label: string };
+/** 서버로 보낼 때: 기존 선택지는 id를 유지하고, 새 선택지는 id 없이 보낸다 */
+export type ChoiceInput = { id?: string; label: string };
+
+export type Question = {
+  id: number;
+  sectionId: number;
+  type: QuestionType;
+  title: string;
+  description: string | null;
+  required: boolean;
+  options: Choice[];
+  rows: Choice[];
+  validation: Record<string, unknown> | null;
+  order: number;
+};
+
+export type Section = {
+  id: number;
+  title: string;
+  description: string | null;
+  order: number;
+};
+
+/** GET /forms/:id */
+export type FormDetail = {
+  id: number;
+  title: string;
+  description: string | null;
+  sections: Section[];
+  questions: Question[];
+  status: FormStatus;
+  role: FormRole;
+};
+
+const CHOICE_TYPES: QuestionType[] = [
+  "SINGLE_CHOICE",
+  "MULTI_CHOICE",
+  "DROPDOWN",
+  "RANKING",
+  "GRID",
+];
+export const usesOptions = (type: QuestionType) => CHOICE_TYPES.includes(type);
+
+const defaultOptions = (): ChoiceInput[] => [{ label: "옵션 1" }, { label: "옵션 2" }];
+const defaultRows = (): ChoiceInput[] => [{ label: "행 1" }];
+
+/**
+ * 유형을 바꿀 때 서버가 요구하는 값을 채운다.
+ * 선택형은 선택지가 2개 이상, GRID는 행이 1개 이상 있어야 하고,
+ * 서버는 새 유형이 쓰지 않는 값과 validation을 비운다.
+ */
+export function typeChangeFields(to: QuestionType, from?: QuestionType) {
+  const fields: {
+    options?: ChoiceInput[];
+    rows?: ChoiceInput[];
+    validation?: Record<string, unknown>;
+  } = {};
+  if (usesOptions(to) && !(from && usesOptions(from))) fields.options = defaultOptions();
+  if (to === "GRID" && from !== "GRID") fields.rows = defaultRows();
+  if (to === "SCALE") fields.validation = { min: 1, max: 5 };
+  return fields;
+}
+
+/** 초안과 일시정지 상태의 폼만 고칠 수 있다 */
+export const isEditableStatus = (status: FormStatus) =>
+  status === "DRAFT" || status === "PAUSED";
