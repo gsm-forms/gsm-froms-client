@@ -74,45 +74,50 @@ function VersionDialog({ formId, version, onClose }: { formId: number; version: 
 }
 
 /** 게시한 버전 목록과, 고른 버전에서 앞 버전과 달라진 질문 */
-export function HistorySection({ formId, responding }: { formId: number; responding: boolean }) {
+export function HistorySection({ id, formId, responding }: { id?: string; formId: number; responding: boolean }) {
   const { data: versions, error, isPending } = useVersions(formId, true);
   const [picked, setPicked] = useState<number | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
 
   const latest = versions?.[0]?.version ?? null;
-  const selected = picked ?? latest;
+  // 피그마 S1처럼 처음에는 목록만 보여 주고, 버전을 누르면 바뀐 내용을 펼친다
+  const selected = picked;
 
   return (
-    <SettingsSection title="게시 기록" description="게시하거나 다시 시작할 때 내용이 바뀌었으면 새 버전이 만들어져요">
+    <SettingsSection id={id} title="게시 기록">
       {isPending && <p className="text-body-small text-muted">불러오는 중…</p>}
       {error && <p className="text-body-small text-error">{errorMessage(error)}</p>}
       {versions?.length === 0 && <p className="text-body-small text-muted">아직 게시한 적이 없어요</p>}
       {versions && versions.length > 0 && (
-        <ul className="divide-y divide-border border-y border-border">
+        <ul>
           {versions.map((v) => (
-            <li key={v.version} className={cn("flex items-center justify-between gap-4 py-4", selected === v.version && "bg-canvas")}>
-              <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setPicked(v.version)}>
-                <p className="text-body-small font-semibold">
-                  버전 {v.version}
-                  {v.version === latest && responding && (
-                    <span className="ml-2 rounded-sm bg-accent px-2 py-0.5 text-caption font-medium text-brand">지금 응답 받는 버전</span>
-                  )}
-                </p>
-                <p className="mt-1 text-caption text-muted">
-                  {formatDateTime(v.publishedAt)} 게시{v.publishedBy?.name ? `, ${v.publishedBy.name}` : ""}
-                </p>
+            <li key={v.version} className="flex items-center justify-between gap-4 border-t border-border py-3">
+              <button
+                type="button"
+                aria-pressed={selected === v.version}
+                className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                onClick={() => setPicked(picked === v.version ? null : v.version)}
+              >
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className={cn("text-label", selected === v.version && "text-brand-pressed")}>버전 {v.version}</span>
+                  <span className="truncate text-caption text-text-secondary">
+                    {[formatDateTime(v.publishedAt), v.publishedBy?.name, `응답 ${v.responseCount}개`].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                {v.version === latest && responding && (
+                  <span className="flex h-7 shrink-0 items-center rounded-full bg-neutral-bg px-3 text-badge text-neutral">게시 중</span>
+                )}
               </button>
-              <span className="shrink-0 text-body-small text-text-secondary">응답 {v.responseCount}개</span>
               <Button type="button" size="sm" variant="secondary" onClick={() => setViewing(v.version)}>
-                질문 보기
+                이 버전 보기
               </Button>
             </li>
           ))}
         </ul>
       )}
       {selected !== null && (
-        <div className="pt-4">
-          <h3 className="mb-3 text-body font-semibold">버전 {selected}에서 바뀐 내용</h3>
+        <div className="border-t border-border pt-4">
+          <h3 className="mb-3 text-label">버전 {selected}에서 바뀐 내용</h3>
           <Changes formId={formId} version={selected} />
         </div>
       )}
