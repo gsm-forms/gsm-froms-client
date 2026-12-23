@@ -84,8 +84,8 @@ export function EditorHeader({ formId, active, title, status, saving, hasError }
         </nav>
 
         <div className="flex items-center justify-end gap-3">
-          <Button variant="secondary" size="sm" disabled title="준비 중">
-            미리보기
+          <Button variant="secondary" size="sm" asChild>
+            <Link href={`/forms/${formId}/preview`}>미리보기</Link>
           </Button>
           {active === "settings" ? null : (
             <Button size="sm" asChild>
