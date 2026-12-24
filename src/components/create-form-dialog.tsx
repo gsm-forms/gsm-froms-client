@@ -6,6 +6,8 @@ import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
+import { useCreateFromMyTemplate, useMyTemplates } from "@/lib/copy-form";
+import { formatDate } from "@/lib/format";
 import { FORM_TEMPLATES, type FormTemplate } from "@/lib/form-templates";
 import { useCreateForm, useCreateFromTemplate } from "@/lib/forms";
 
@@ -32,13 +34,25 @@ export function useStartBlankForm() {
   };
 }
 
-/** 피그마 O19 새 폼 만들기: 빈 폼 + 기본 템플릿 (내 템플릿은 서버 API가 생기면 붙인다) */
+/** 피그마 O19/H6 새 폼 만들기: 빈 폼 + 기본 템플릿 + 내 템플릿 (내 템플릿 API는 서버에 아직 없어서, 못 받으면 숨긴다) */
 export function CreateFormDialog({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const blank = useStartBlankForm();
   const fromTemplate = useCreateFromTemplate();
-  const busy = blank.pending || fromTemplate.isPending;
+  const mine = useMyTemplates(open);
+  const fromMine = useCreateFromMyTemplate();
+  const busy = blank.pending || fromTemplate.isPending || fromMine.isPending;
+
+  const pickMine = async (id: number) => {
+    try {
+      const form = await fromMine.mutateAsync(id);
+      setOpen(false);
+      router.push(`/forms/${form.id}`);
+    } catch (e) {
+      toast(message(e));
+    }
+  };
 
   const pickTemplate = async (template: FormTemplate) => {
     try {
@@ -91,6 +105,28 @@ export function CreateFormDialog({ children }: { children: ReactNode }) {
             </button>
           ))}
         </div>
+
+        {mine.data && mine.data.length > 0 && (
+          <>
+            <h3 className="mt-6 mb-3 text-label">내 템플릿</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {mine.data.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => pickMine(t.id)}
+                  className="flex flex-col gap-0.5 rounded-xl border border-border p-4 text-left hover:border-border-strong hover:bg-canvas disabled:opacity-60"
+                >
+                  <span className="truncate text-body font-semibold">{t.name}</span>
+                  <span className="text-body-small text-text-secondary">
+                    질문 {t.questionCount}개 · {formatDate(t.savedAt)} 저장
+                  </span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );
