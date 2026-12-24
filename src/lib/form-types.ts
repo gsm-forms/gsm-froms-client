@@ -115,6 +115,9 @@ export type FormDetail = {
   /** 설문(기본) 또는 신청. 신청은 한 사람이 한 번만 접수하고, 접수 번호가 있고, 마감 전에 취소·다시 신청할 수 있다. 서버가 안 주면 설문 */
   kind?: "SURVEY" | "APPLICATION";
   logic: LogicRule[];
+  /** 일시정지한 시각과 사람 (피그마 S1-1). 서버가 아직 안 주면 마감 안내만 보인다 */
+  pausedAt?: string | null;
+  pausedBy?: { name: string } | null;
   settings: FormSettings;
   status: FormStatus;
   role: FormRole;
