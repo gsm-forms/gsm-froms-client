@@ -106,8 +106,12 @@ export type FormDetail = {
   id: number;
   title: string;
   description: string | null;
+  /** 표지 이미지 주소. 서버가 아직 안 주면 비어 있다 */
+  coverUrl?: string | null;
   sections: Section[];
   questions: Question[];
+  /** 설문(기본) 또는 신청. 신청은 한 사람이 한 번만 접수하고, 접수 번호가 있고, 마감 전에 취소·다시 신청할 수 있다. 서버가 안 주면 설문 */
+  kind?: "SURVEY" | "APPLICATION";
   logic: LogicRule[];
   settings: FormSettings;
   status: FormStatus;
