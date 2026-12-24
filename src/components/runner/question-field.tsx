@@ -6,11 +6,11 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Check, Menu, Upload } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { DateField, TimeField } from "@/components/ui/date-time-field";
 import { Select } from "@/components/ui/select";
 import type { AnswerValue } from "@/lib/answers";
-import type { Question } from "@/lib/form-types";
+import { canShuffle, type Question } from "@/lib/form-types";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -295,7 +295,26 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
   }
 }
 
-export function QuestionField({ question: q, value, onChange, error, number }: Props) {
+/** 선택지 순서 섞기: 응답자가 화면을 여는 동안은 같은 순서를 유지한다 */
+function useShuffled(q: Question): Question {
+  const [order] = useState(() => {
+    const ids = q.options.map((o) => o.id);
+    for (let i = ids.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+    }
+    return ids;
+  });
+  if (!q.shuffleOptions || !canShuffle(q.type)) return q;
+  const byId = new Map(q.options.map((o) => [o.id, o]));
+  const shuffled = order.map((id) => byId.get(id)).filter((o): o is NonNullable<typeof o> => !!o);
+  // 섞은 뒤에 선택지가 늘었으면 뒤에 붙인다
+  const rest = q.options.filter((o) => !order.includes(o.id));
+  return { ...q, options: [...shuffled, ...rest] };
+}
+
+export function QuestionField({ question, value, onChange, error, number }: Props) {
+  const q = useShuffled(question);
   return (
     <div id={`q-${q.id}`} className="scroll-mt-24 py-8">
       <h3 className="flex gap-3 text-h3">

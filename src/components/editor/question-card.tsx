@@ -4,7 +4,7 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Copy, GripVertical, MoreVertical, Plus, Trash2 } from "lucide-react";
+import { Check, Copy, GripVertical, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { QuestionPreview } from "@/components/question-preview";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import type { FormEditor } from "@/lib/editor";
 import {
   QUESTION_TYPE_GROUPS,
+  canShuffle,
   QUESTION_TYPE_LABEL,
   typeChangeFields,
   usesOptions,
@@ -222,6 +223,12 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
                 <DropdownMenuItem className="px-6" onSelect={onOpenLogic}>
                   답변별로 다음 섹션 정하기
                 </DropdownMenuItem>
+                {canShuffle(q.type) && (
+                  <DropdownMenuItem className="gap-2 px-6" onSelect={() => editor.updateQuestion(q.id, { shuffleOptions: !q.shuffleOptions })}>
+                    선택지 순서 섞기
+                    {q.shuffleOptions && <Check className="ml-auto size-4 text-brand" aria-label="켜짐" />}
+                  </DropdownMenuItem>
+                )}
                 {otherSections.length > 0 && (
                   <>
                     <DropdownMenuSeparator />
