@@ -344,8 +344,8 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
                     </Button>
                   )}
                   {status === "PAUSED" && (
-                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => confirmThen("다시 시작할까요?", "고친 내용이 있으면 새 버전으로 게시돼요.\n이미 받은 응답은 그대로예요.", "다시 시작", "RESUME", "다시 시작했어요")}>
-                      다시 시작
+                    <Button size="sm" disabled={busy} onClick={() => confirmThen("다시 열까요?", "고친 내용이 있으면 새 버전으로 게시돼요.\n이미 받은 응답은 그대로예요.", "다시 열기", "RESUME", "다시 열었어요")}>
+                      다시 열기
                     </Button>
                   )}
                   {(status === "SCHEDULED" || status === "PUBLISHED" || status === "PAUSED") && (
