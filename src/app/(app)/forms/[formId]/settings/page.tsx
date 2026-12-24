@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/confirm-provider";
+import { CollaboratorSection } from "@/components/settings/collaborator-section";
 import { HistorySection } from "@/components/settings/history-section";
 import { ManageSection } from "@/components/settings/manage-section";
 import { ConflictDialog } from "@/components/editor/conflict-dialog";
@@ -295,6 +296,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
   const sections = [
     { id: "status", label: "게시 상태" },
     { id: "response", label: "응답 설정" },
+    ...(isOwner ? [{ id: "collaborators", label: "공동작업자" }] : []),
     ...(canEdit ? [{ id: "history", label: "게시 기록" }] : []),
     ...(isOwner ? [{ id: "manage", label: "폼 관리" }] : []),
   ];
@@ -400,6 +402,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
             </SettingsSection>
           </fieldset>
 
+          {isOwner && <CollaboratorSection id="collaborators" formId={form.id} />}
           {canEdit && <HistorySection id="history" formId={form.id} responding={status === "PUBLISHED"} />}
           {isOwner && <ManageSection id="manage" formId={form.id} title={form.title} />}
         </main>

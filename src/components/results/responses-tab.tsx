@@ -25,10 +25,11 @@ const CLASSES = [1, 2, 3, 4];
 /** 2412 → 2학년 4반 12번 */
 const describeStudent = (n: number) => `${Math.floor(n / 1000)}학년 ${Math.floor(n / 100) % 10}반 ${n % 100}번`;
 const nameOf = (row: ResponseRow) => row.respondent?.name ?? "익명";
-const statusOf = (row: ResponseRow) => (row.updatedAt ? "수정됨" : "제출");
+const statusOf = (row: ResponseRow, application?: boolean) =>
+  row.status === "CANCELLED" ? "취소됨" : application ? "접수됨" : row.updatedAt ? "수정됨" : "제출";
 
 /** 피그마 V2 결과 · 개별 응답 + V4 개별 응답 상세 */
-export function ResponsesTab({ editor, formId }: { editor: FormEditor; formId: number }) {
+export function ResponsesTab({ editor, formId, application, counts }: { editor: FormEditor; formId: number; application?: boolean; counts?: { active: number; cancelled: number } }) {
   const [page, setPage] = useState(1);
   const [keyword, setKeyword] = useState("");
   const [filter, setFilter] = useState<ResponseFilter>({ sort: "submittedAt" });
@@ -122,13 +123,15 @@ export function ResponsesTab({ editor, formId }: { editor: FormEditor; formId: n
             onValueChange={(v) => changeFilter({ status: v === "all" ? undefined : (v as ResponseFilter["status"]) })}
             options={[
               { value: "all", label: "상태 전체" },
-              { value: "SUBMITTED", label: "제출" },
-              { value: "EDITED", label: "수정됨" },
+              { value: "SUBMITTED", label: application ? "접수됨" : "제출" },
+              ...(application ? [{ value: "CANCELLED", label: "취소됨" }] : [{ value: "EDITED", label: "수정됨" }]),
             ]}
           />
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <span className="text-caption text-text-secondary">{total}명</span>
+          <span className="text-caption text-text-secondary">
+            {application && counts ? `접수 ${counts.active}명, 취소 ${counts.cancelled}명` : `${total}명`}
+          </span>
           <ColumnPicker questions={questions} value={columns} onChange={setColumns} anonymous={anonymous} />
         </div>
       </div>
@@ -180,7 +183,7 @@ export function ResponsesTab({ editor, formId }: { editor: FormEditor; formId: n
                   ))}
                   {col.status && (
 <td className="w-[140px] shrink-0">
-<Badge>{statusOf(row)}</Badge>
+<Badge>{statusOf(row, application)}</Badge>
 </td>
 )}
                   <td className="flex w-[100px] shrink-0 justify-end">

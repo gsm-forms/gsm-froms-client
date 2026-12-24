@@ -37,6 +37,8 @@ export type ResultSummary = {
   todayCount?: number;
   /** 응답 대상 인원. 모르면 null */
   targetCount: number | null;
+  /** 신청 폼에서만: 접수와 취소 수 */
+  applicationCounts?: { active: number; cancelled: number };
   questions: QuestionSummary[];
 };
 
@@ -45,6 +47,8 @@ export type ResponseRow = {
   submittedAt: string;
   /** 제출 뒤 고쳤으면 마지막으로 고친 시각 */
   updatedAt?: string | null;
+  /** 신청 폼에서만: 접수됨 / 취소됨. 서버가 안 주면 접수됨으로 본다 */
+  status?: "SUBMITTED" | "CANCELLED";
   /** 익명 폼이면 null */
   respondent: { name: string; studentNumber: number } | null;
   answers: Record<string, AnswerValue>;
@@ -88,7 +92,7 @@ export type ResponseFilter = {
   q?: string;
   grade?: number;
   classNum?: number;
-  status?: "SUBMITTED" | "EDITED";
+  status?: "SUBMITTED" | "EDITED" | "CANCELLED";
   sort?: "submittedAt" | "-submittedAt";
 };
 
