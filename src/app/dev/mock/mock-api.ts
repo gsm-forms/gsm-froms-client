@@ -96,7 +96,16 @@ const formList = [
 ];
 
 const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
-  [/^\/forms$/, () => formList, { page: 1, size: 100, totalCount: formList.length }],
+  [
+    /^\/forms$/,
+    (url) => {
+      // ?empty=1 은 폼이 하나도 없는 처음 사용 화면, keyword는 제목 검색
+      if (new URLSearchParams(window.location.search).get("empty")) return [];
+      const keyword = url.searchParams.get("keyword");
+      return keyword ? formList.filter((f) => f.title.includes(keyword)) : formList;
+    },
+    { page: 1, size: 100, totalCount: formList.length },
+  ],
   [/^\/users\/me$/, () => ({ id: 1, name: "김지민", studentNumber: 2307, grade: 2, classNum: 3, eligible: true, ineligibleReason: null, syncedAt: iso("2026-12-01"), discordLinked: true })],
   [/^\/notifications$/, () => []],
   [
@@ -181,6 +190,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     // /respond?state=closed 처럼 서버가 돌려주는 실패를 흉내 낸다
     const failure = { notfound: [404, "NOT_FOUND"], closed: [410, "FORM_CLOSED"], notopen: [423, "FORM_NOT_OPEN"], forbidden: [403, "NOT_ELIGIBLE"] }[new URLSearchParams(window.location.search).get("state") ?? ""];
     if (failure && /^\/forms\/\d+\/respond$/.test(path)) return json({ error: { code: failure[1], message: "mock" } }, failure[0] as number);
+    if (method === "DELETE" && /^\/forms\/\d+$/.test(path)) return new Response(null, { status: 204 });
     if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);
     const route = routes.find(([re]) => re.test(path));
     if (!route) return json({ error: { code: "NOT_FOUND", message: `목업에 없는 API: ${path}` } }, 404);
