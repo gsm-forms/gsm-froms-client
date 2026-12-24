@@ -82,6 +82,18 @@ export function useFormEditor(formId: number) {
   const [error, setError] = useState<string | null>(null);
   const retryRef = useRef<((m: "POST" | "PATCH" | "PUT" | "DELETE", p: string, b: unknown, a?: unknown) => unknown) | null>(null);
   const [conflict, setConflict] = useState<Conflict | null>(null);
+  // 실행 취소/다시 실행 (피그마 E1). 제목·설명·질문 고치기만 담는다. 지우기는 토스트의 "되돌리기"가 맡는다
+  type Step = { undo: () => Promise<unknown>; redo: () => Promise<unknown> };
+  const undoStack = useRef<Step[]>([]);
+  const redoStack = useRef<Step[]>([]);
+  const [historySize, setHistorySize] = useState({ undo: 0, redo: 0 });
+  const bumpHistory = () => setHistorySize({ undo: undoStack.current.length, redo: redoStack.current.length });
+  const record = (step: Step) => {
+    undoStack.current.push(step);
+    if (undoStack.current.length > 50) undoStack.current.shift();
+    redoStack.current = [];
+    bumpHistory();
+  };
 
   const refetch = useCallback(
     () => queryClient.refetchQueries({ queryKey: key }),
@@ -181,17 +193,50 @@ export function useFormEditor(formId: number) {
     dismissConflict: () => setConflict(null),
     reload: refetch,
 
-    updateInfo: (patch: { title?: string; description?: string | null }) =>
-      mutate<FormDetail>("PATCH", `/forms/${formId}`, patch, (data) => data),
+    history: {
+      canUndo: historySize.undo > 0,
+      canRedo: historySize.redo > 0,
+      undo: async () => {
+        const step = undoStack.current.pop();
+        if (!step) return;
+        bumpHistory();
+        await step.undo();
+        redoStack.current.push(step);
+        bumpHistory();
+      },
+      redo: async () => {
+        const step = redoStack.current.pop();
+        if (!step) return;
+        bumpHistory();
+        await step.redo();
+        undoStack.current.push(step);
+        bumpHistory();
+      },
+    },
+
+    updateInfo: async (patch: { title?: string; description?: string | null }) => {
+      const before = form && Object.fromEntries(Object.keys(patch).map((k) => [k, (form as Record<string, unknown>)[k]]));
+      const send = (p: object) => mutate<FormDetail>("PATCH", `/forms/${formId}`, p, (data) => data);
+      const res = await send(patch);
+      if (res && before) record({ undo: () => send(before), redo: () => send(patch) });
+      return res;
+    },
 
     addSection: (title: string) =>
       // 서버는 만든 항목의 id만 돌려준다. 폼을 다시 받아 화면을 맞춘다
       mutate<{ id: number }>("POST", `/forms/${formId}/sections`, { title, order: nextOrder(form?.sections ?? []) }),
-    updateSection: (id: number, patch: { title?: string; description?: string | null }) =>
-      mutate<Section>("PATCH", `/forms/${formId}/sections/${id}`, patch, (s, f) => ({
-        ...f,
-        sections: f.sections.map((x) => (x.id === id ? s : x)),
-      })),
+    updateSection: async (id: number, patch: { title?: string; description?: string | null }) => {
+      const cur = form?.sections.find((x) => x.id === id);
+      const before = cur && Object.fromEntries(Object.keys(patch).map((k) => [k, (cur as Record<string, unknown>)[k]]));
+      const send = (p: object) =>
+        mutate<Section>("PATCH", `/forms/${formId}/sections/${id}`, p, (s, f) => ({
+          ...f,
+          sections: f.sections.map((x) => (x.id === id ? s : x)),
+        }));
+      const res = await send(patch);
+      if (res && before) record({ undo: () => send(before), redo: () => send(patch) });
+      return res;
+    },
     deleteSection: (id: number) => mutate<void>("DELETE", `/forms/${formId}/sections/${id}`, undefined),
 
     addQuestion: (
@@ -204,11 +249,26 @@ export function useFormEditor(formId: number) {
         order: nextOrder(questionsOf(sectionId)),
         ...init,
       }),
-    updateQuestion: (id: number, patch: QuestionPatch) =>
-      mutate<Question>("PATCH", `/forms/${formId}/questions/${id}`, patch, (q, f) => ({
-        ...f,
-        questions: f.questions.map((x) => (x.id === id ? q : x)),
-      })),
+    updateQuestion: async (id: number, patch: QuestionPatch) => {
+      const cur = form?.questions.find((x) => x.id === id);
+      // 선택지와 행은 서버가 id를 붙여 돌려주므로 되돌릴 때는 글자만 보낸다
+      const before =
+        cur &&
+        Object.fromEntries(
+          Object.keys(patch).map((k) => {
+            const v = (cur as Record<string, unknown>)[k];
+            return [k, k === "options" || k === "rows" ? (v as { label: string }[]).map(({ label }) => ({ label })) : v];
+          }),
+        );
+      const send = (p: object) =>
+        mutate<Question>("PATCH", `/forms/${formId}/questions/${id}`, p, (q, f) => ({
+          ...f,
+          questions: f.questions.map((x) => (x.id === id ? q : x)),
+        }));
+      const res = await send(patch);
+      if (res && before) record({ undo: () => send(before), redo: () => send(patch) });
+      return res;
+    },
     /** 지우고 "되돌리기"를 띄운다. 되돌리면 같은 내용으로 다시 만든다 (분기 규칙은 따라오지 않는다) */
     deleteQuestion: async (id: number) => {
       const q = form?.questions.find((x) => x.id === id);
