@@ -62,7 +62,7 @@ export function AppHeader() {
                   <p className="font-semibold">{me.name ?? "이름 없음"}</p>
                   {me.grade && me.classNum && me.studentNumber && (
                     <p className="text-text-secondary">
-                      {me.grade}학년 {me.classNum}반 {me.studentNumber}번
+                      {me.grade}학년 {me.classNum}반 {me.studentNumber % 100}번
                     </p>
                   )}
                 </div>
