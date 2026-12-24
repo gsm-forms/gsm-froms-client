@@ -135,6 +135,13 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     }),
   ],
   [
+    /^\/users\/me\/discord$/,
+    () => {
+      const d = new URLSearchParams(window.location.search).get("discord");
+      return d === "linked" ? { status: "LINKED", username: "jimin_kim", dmEnabled: true } : d === "failed" ? { status: "FAILED", dmEnabled: false } : { status: "NONE", dmEnabled: false };
+    },
+  ],
+  [
     /^\/forms\/\d+\/collaborators$/,
     () => [
       { id: 1, name: "박서연", studentNumber: 2214, role: "EDITOR", status: "ACCEPTED" },
@@ -238,6 +245,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     const failure = { notfound: [404, "NOT_FOUND"], closed: [410, "FORM_CLOSED"], notopen: [423, "FORM_NOT_OPEN"], forbidden: [403, "NOT_ELIGIBLE"] }[new URLSearchParams(window.location.search).get("state") ?? ""];
     if (failure && /^\/forms\/\d+\/respond$/.test(path)) return json({ error: { code: failure[1], message: "mock" } }, failure[0] as number);
     if (method === "DELETE" && /^\/forms\/\d+$/.test(path)) return new Response(null, { status: 204 });
+    if (method === "DELETE" && path === "/users/me/discord") return new Response(null, { status: 204 });
     if (method === "POST" && /^\/forms\/\d+\/collaborators$/.test(path)) return json({ data: { id: 3 } }, 201);
     if (method === "DELETE" && /^\/forms\/\d+\/collaborators\/\d+$/.test(path)) return new Response(null, { status: 204 });
     if (method === "DELETE" && /^\/forms\/\d+\/responses\/me$/.test(path)) return new Response(null, { status: 204 });
