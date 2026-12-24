@@ -53,18 +53,27 @@ export default function MySubmissionPage() {
     ),
   );
 
+  const application = data.kind === "APPLICATION";
+  const cancelled = data.status === "CANCELLED";
+  // 신청 폼은 취소해도 기록이 남고, 마감 전에는 다시 신청할 수 있다 (피그마 R10, R11, O13)
+  const subtitle = cancelled
+    ? `${data.cancelledAt ? formatDateTime(data.cancelledAt) : ""}에 취소했어요. 마감 전까지 다시 신청할 수 있어요.`
+    : data.canEdit && data.editableUntil
+      ? `${application && data.receiptNumber !== undefined ? `접수 번호 ${data.receiptNumber}번. ` : ""}${formatDateTime(data.editableUntil)}까지 ${application ? "고치거나 취소할" : "수정할"} 수 있어요.`
+      : null;
+
   const remove = async () => {
     const ok = await confirm({
-      title: "제출을 취소할까요?",
-      description: "만든 사람에게 내 답변이 보이지 않게 돼요.\n마감 전까지 다시 제출할 수 있어요.",
+      title: application ? "신청을 취소할까요?" : "제출을 취소할까요?",
+      description: application ? "마감 전에는 다시 신청할 수 있어요." : "만든 사람에게 내 답변이 보이지 않게 돼요.\n마감 전까지 다시 제출할 수 있어요.",
       confirmLabel: "삭제하기",
       danger: true,
     });
     if (!ok) return;
     try {
       await cancel.mutateAsync();
-      toast("제출을 취소했어요");
-      router.replace("/");
+      toast(application ? "신청을 취소했어요" : "제출을 취소했어요");
+      router.replace(application ? `/forms/${formId}/submission` : "/");
     } catch (e) {
       toast(e instanceof ApiError ? e.message : "제출을 취소하지 못했어요");
     }
@@ -75,11 +84,9 @@ export default function MySubmissionPage() {
       <section className="rounded-2xl border border-border bg-surface px-10 py-8">
         <div className="flex items-center gap-3">
           <h1 className="text-h2">{data.title}</h1>
-          <span className="rounded-full bg-neutral-bg px-2.5 py-1 text-caption">제출됨</span>
+          <span className="rounded-full bg-neutral-bg px-2.5 py-1 text-caption">{cancelled ? "취소됨" : application ? "접수됨" : "제출됨"}</span>
         </div>
-        {data.canEdit && data.editableUntil && (
-          <p className="mt-2 text-body-small text-text-secondary">{formatDateTime(data.editableUntil)}까지 수정할 수 있어요.</p>
-        )}
+        {subtitle && <p className="mt-2 text-body-small text-text-secondary">{subtitle}</p>}
         <dl className="mt-6 divide-y divide-border border-y border-border">
           {shown.map((q) => (
             <div key={q.id} className="flex flex-col gap-1 py-5">
@@ -88,20 +95,28 @@ export default function MySubmissionPage() {
             </div>
           ))}
         </dl>
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <Button variant="secondary" className="text-error" disabled={cancel.isPending} onClick={remove}>
-            제출 취소
-          </Button>
+        <div className={`mt-6 flex flex-wrap items-center gap-3 ${cancelled ? "justify-start" : "justify-between"}`}>
+          {cancelled ? null : (
+            <Button variant="secondary" className="text-error" disabled={cancel.isPending} onClick={remove}>
+              {application ? "신청 취소" : "제출 취소"}
+            </Button>
+          )}
           <div className="flex gap-2">
             {data.resultsPublic && (
               <Button asChild variant="secondary">
                 <Link href={`/forms/${formId}/public-results`}>공개 결과 보기</Link>
               </Button>
             )}
-            {data.canEdit && (
+            {cancelled ? (
               <Button asChild>
-                <Link href={`/forms/${formId}/respond?edit=1`}>답변 수정</Link>
+                <Link href={`/forms/${formId}/respond`}>다시 신청</Link>
               </Button>
+            ) : (
+              data.canEdit && (
+                <Button asChild>
+                  <Link href={`/forms/${formId}/respond?edit=1`}>답변 수정</Link>
+                </Button>
+              )
             )}
           </div>
         </div>

@@ -6,6 +6,7 @@ import { FormRunner, StatusNotice } from "@/components/runner/form-runner";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/auth";
+import { formatDateTimeWeek } from "@/lib/format";
 import type { Answers } from "@/lib/answers";
 import { useMySubmission, useUpdateSubmission } from "@/lib/my-submission";
 import { INELIGIBLE_MESSAGE, useRefreshProfile, useRespondForm, useSubmitResponse } from "@/lib/respond";
@@ -81,6 +82,38 @@ export default function RespondPage() {
         doneNote="고친 답변은 만든 사람에게 바로 전달됐어요."
         submitError={update.error instanceof ApiError ? update.error.message : update.error ? "수정하지 못했어요. 잠시 뒤 다시 시도해 주세요" : null}
         onSubmit={(answers) => update.mutateAsync(answers)}
+      />
+    );
+  }
+
+  if (form.submitted && !submit.isSuccess && form.kind === "APPLICATION") {
+    // 피그마 R12: 신청은 한 번만 접수한다. 취소했다면 form.submitted가 false라서 여기 오지 않고 다시 신청할 수 있다
+    return (
+      <StatusNotice
+        headerTitle={form.title}
+        title="이미 접수한 신청이 있어요"
+        body="한 폼에는 한 번만 신청할 수 있어요."
+        extra={
+          form.mine ? (
+            <dl className="mt-6 space-y-3 rounded-lg bg-neutral-bg px-5 py-4 text-left">
+              <div className="flex justify-between gap-4">
+                <dt className="text-body-small text-text-secondary">폼</dt>
+                <dd className="text-body-small font-medium">{form.title}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-body-small text-text-secondary">내 접수</dt>
+                <dd className="text-body-small font-medium">
+                  {form.mine.receiptNumber}번, {formatDateTimeWeek(form.mine.submittedAt)}
+                </dd>
+              </div>
+            </dl>
+          ) : null
+        }
+        action={
+          <Button asChild>
+            <Link href={`/forms/${formId}/submission`}>내 신청 보기</Link>
+          </Button>
+        }
       />
     );
   }

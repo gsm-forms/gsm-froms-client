@@ -35,8 +35,14 @@ const TYPES_SAMPLE = {
 
 const status = (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("status")) || "PUBLISHED";
 
+// ?application=1 이면 신청 폼, &cancelled=1 이면 내 신청이 취소된 상태
+const qs = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
+const application = qs.get("application") === "1";
+const cancelled = qs.get("cancelled") === "1";
+
 export const MOCK_FORM: FormDetail = {
   id: 1,
+  ...(application && { kind: "APPLICATION" as const }),
   title: "학교 축제 프로그램 수요조사",
   description: "올해 축제에서 운영할 프로그램을 정하기 위한 설문이에요. 5분 정도 걸려요.",
   status: status as FormDetail["status"],
@@ -130,6 +136,7 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
       respondent: { name: "김지민", studentNumber: 2307 },
       anonymity: "NAMED",
       submitted: new URLSearchParams(window.location.search).get("state") === "submitted",
+      ...(application && { kind: "APPLICATION", mine: { receiptNumber: 42, submittedAt: iso("2026-12-06T10:12:00+09:00") } }),
       closeAt: iso("2026-12-25T18:00:00+09:00"),
     }),
   ],
@@ -138,6 +145,7 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     () => ({
       formId: 1,
       title: MOCK_FORM.title,
+      ...(application && { kind: "APPLICATION", receiptNumber: 42, status: cancelled ? "CANCELLED" : "SUBMITTED", cancelledAt: cancelled ? iso("2026-12-07T09:30:00+09:00") : null }),
       version: 1,
       submittedAt: iso("2026-12-05T16:00:00+09:00"),
       editableUntil: iso("2026-12-11T18:00:00+09:00"),
@@ -148,8 +156,9 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
       logic: [],
       answers: { 1: "c1", 2: 4, 3: "2026-12-11", 4: "GSM 사운드", 5: 4 },
       history: [
-        { at: iso("2026-12-06T09:20:00+09:00"), summary: "1개 문항 수정" },
-        { at: iso("2026-12-06T08:15:00+09:00"), summary: "처음 제출" },
+        ...(cancelled ? [{ at: iso("2026-12-07T09:30:00+09:00"), summary: "신청 취소" }] : []),
+        { at: iso("2026-12-06T09:20:00+09:00"), summary: application ? "신청 접수" : "1개 문항 수정" },
+        ...(application ? [] : [{ at: iso("2026-12-06T08:15:00+09:00"), summary: "처음 제출" }]),
       ],
     }),
   ],
