@@ -22,6 +22,17 @@ const q = (id: number, sectionId: number, order: number, patch: Partial<Question
   ...patch,
 });
 
+// /respond?types=1: 순위·표·긴 글 같은 질문 유형 화면 확인용
+const TYPES_SAMPLE = {
+  sections: [{ id: 4, title: "공연 준비", description: null, order: 1 }],
+  questions: [
+    q(7, 4, 1, { type: "RANKING", title: "하고 싶은 공연 순서", required: true, options: choices("오프닝 무대", "점심시간 버스킹", "폐막 무대") }),
+    q(8, 4, 2, { type: "GRID", title: "리허설 가능한 시간", required: true, rows: choices("12월 10일 (목) 방과후", "12월 11일 (금) 점심시간", "12월 11일 (금) 방과후"), options: choices("가능", "어려움") }),
+    q(9, 4, 3, { type: "LONG_TEXT", title: "공연 소개", validation: { maxLength: 300 } }),
+  ],
+  logic: [],
+};
+
 const status = (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("status")) || "PUBLISHED";
 
 export const MOCK_FORM: FormDetail = {
@@ -104,9 +115,7 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
       version: 1,
       title: MOCK_FORM.title,
       description: MOCK_FORM.description,
-      sections: MOCK_FORM.sections,
-      questions: MOCK_FORM.questions,
-      logic: MOCK_FORM.logic,
+      ...(new URLSearchParams(window.location.search).get("types") ? TYPES_SAMPLE : { sections: MOCK_FORM.sections, questions: MOCK_FORM.questions, logic: MOCK_FORM.logic }),
       respondent: { name: "김지민", studentNumber: 2307 },
       anonymity: "NAMED",
       submitted: new URLSearchParams(window.location.search).get("state") === "submitted",

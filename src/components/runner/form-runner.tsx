@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   collectAnswers,
   formatAnswer,
@@ -74,7 +74,16 @@ export function RunnerHeader({ title, topRight }: { title: string; topRight?: Re
               {whoLabel(me)}
               <ChevronDown className="size-4 transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-[240px]">
+              <div className="px-3 py-2">
+                <p className="text-label">{me.name ?? "이름 없음"}</p>
+                {me.grade && me.classNum && me.studentNumber && (
+                  <p className="mt-0.5 text-caption text-text-secondary">
+                    {me.grade}학년 {me.classNum}반 {me.studentNumber % 100}번
+                  </p>
+                )}
+              </div>
+              <DropdownMenuSeparator className="my-1" />
               <DropdownMenuItem asChild>
                 <Link href="/">홈으로</Link>
               </DropdownMenuItem>
