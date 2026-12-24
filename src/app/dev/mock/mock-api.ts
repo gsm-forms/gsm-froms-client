@@ -209,6 +209,8 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
       return json({ data: { coverUrl: file ? URL.createObjectURL(file) : "" } }, 201);
     }
     if (method === "DELETE" && /^\/forms\/\d+\/cover$/.test(path)) return new Response(null, { status: 204 });
+    // 복제(폼·섹션·질문 만들기)와 템플릿 저장은 성공한 것처럼 답한다
+    if (method === "POST" && (/^\/forms(\/\d+\/(sections|questions))?$/.test(path) || path === "/templates")) return json({ data: { id: 99 } }, 201);
     if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);
     const route = routes.find(([re]) => re.test(path));
     if (!route) return json({ error: { code: "NOT_FOUND", message: `목업에 없는 API: ${path}` } }, 404);
