@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
@@ -10,6 +10,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -50,27 +51,28 @@ export function AppHeader() {
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="계정 메뉴"
-              className="grid size-10 place-items-center rounded-full"
+              className="group grid size-10 place-items-center rounded-full"
             >
-              <span className="grid size-8 place-items-center rounded-full bg-neutral-bg text-label text-text-secondary">
+              <span className="grid size-8 place-items-center rounded-full bg-neutral-bg text-label text-text-secondary group-data-[state=open]:ring-2 group-data-[state=open]:ring-brand">
                 {me?.name?.[0] ?? "?"}
               </span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-60">
               {me && (
-                <div className="px-3 py-2 text-body-small">
-                  <p className="font-semibold">{me.name ?? "이름 없음"}</p>
-                  {me.grade && me.classNum && me.studentNumber && (
-                    <p className="text-text-secondary">
-                      {me.grade}학년 {me.classNum}반 {me.studentNumber % 100}번
-                    </p>
-                  )}
-                </div>
+                <>
+                  {/* 피그마 A1: 이름, 학년 반 번호, 구분선, 메뉴 */}
+                  <div className="flex flex-col gap-1 px-4 pt-3 pb-3">
+                    <p className="text-label">{me.name ?? "이름 없음"}</p>
+                    {me.grade && me.classNum && me.studentNumber && (
+                      <p className="text-caption text-text-secondary">
+                        {me.grade}학년 {me.classNum}반 {me.studentNumber % 100}번
+                      </p>
+                    )}
+                  </div>
+                  <DropdownMenuSeparator />
+                </>
               )}
-              <DropdownMenuItem className="gap-2" onSelect={() => logout.mutate()}>
-                <LogOut className="size-4" />
-                로그아웃
-              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => logout.mutate()}>로그아웃</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

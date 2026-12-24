@@ -34,11 +34,11 @@ function Item({ n, now, onClose }: { n: AppNotification; now: number; onClose: (
   const body = (
     <>
       <p className="text-body-small leading-5">{n.message}</p>
-      <p className="mt-1 text-caption text-muted">{ago(n.createdAt, now)}</p>
+      <p className="mt-1 text-caption text-text-secondary">{ago(n.createdAt, now)}</p>
     </>
   );
   return (
-    <li className="flex gap-3 px-4 py-4">
+    <li className="flex gap-3 px-4 py-3">
       <span className="grid size-8 shrink-0 place-items-center rounded-full bg-disabled">
         <Icon className="size-4" />
       </span>
@@ -92,16 +92,16 @@ export function NotificationMenu() {
       }}
     >
       <Popover.Trigger asChild>
-        <button type="button" aria-label={unread ? `알림 (안 읽음 ${unread})` : "알림"} className="relative rounded-full p-1.5 hover:bg-disabled data-[state=open]:bg-disabled">
+        <button type="button" aria-label={unread ? `알림 (안 읽음 ${unread})` : "알림"} className="relative grid size-10 place-items-center rounded-full hover:bg-disabled data-[state=open]:bg-disabled">
           <Bell className="size-6" />
-          {unread > 0 && <span className="absolute top-1 right-1 size-2 rounded-full bg-brand ring-2 ring-surface" />}
+          {unread > 0 && <span className="absolute top-2 right-2 size-2 rounded-full bg-brand ring-2 ring-surface" />}
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8} className="z-50 w-[380px] max-w-[calc(100vw-24px)] rounded-lg bg-surface shadow-popover">
+        <Popover.Content align="end" sideOffset={8} className="z-50 w-[380px] max-w-[calc(100vw-24px)] rounded-2xl bg-surface pb-2 shadow-popover">
           <div className="flex items-center justify-between px-4 pt-4">
-            <h2 className="text-body-small font-semibold">알림</h2>
-            <button type="button" disabled={unread === 0 || markRead.isPending} onClick={() => markRead.mutate(undefined)} className="text-caption font-medium disabled:text-disabled-text">
+            <h2 className="text-label">알림</h2>
+            <button type="button" disabled={unread === 0 || markRead.isPending} onClick={() => markRead.mutate(undefined)} className="text-caption text-text-secondary disabled:text-disabled-text">
               모두 읽음
             </button>
           </div>
@@ -118,7 +118,7 @@ export function NotificationMenu() {
                 role="tab"
                 aria-selected={filter === key}
                 onClick={() => setFilter(key)}
-                className={cn("h-8 rounded-full border px-3 text-caption font-medium", filter === key ? "border-text bg-text text-white" : "border-border")}
+                className={cn("h-10 rounded-full border px-4 text-body-small", filter === key ? "border-text bg-text text-white" : "border-border")}
               >
                 {label}
               </button>
@@ -130,7 +130,7 @@ export function NotificationMenu() {
             ) : error ? (
               <p className="py-10 text-center text-body-small text-muted">알림을 불러오지 못했어요</p>
             ) : shown && shown.length > 0 ? (
-              <ul className="divide-y divide-border">
+              <ul>
                 {shown.map((n) => (
                   <Item key={n.id} n={n} now={now} onClose={() => setOpen(false)} />
                 ))}
