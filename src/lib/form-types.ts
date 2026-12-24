@@ -106,6 +106,8 @@ export type FormDetail = {
   id: number;
   title: string;
   description: string | null;
+  /** 표지 이미지 주소. 서버가 아직 안 주면 비어 있다 */
+  coverUrl?: string | null;
   sections: Section[];
   questions: Question[];
   logic: LogicRule[];
