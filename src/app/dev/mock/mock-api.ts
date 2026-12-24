@@ -145,6 +145,10 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
         { id: 1, title: "참여하고 싶은 프로그램", answerCount: 137, bars: [{ label: "공연", percent: 47, mine: false }, { label: "체험 부스", percent: 35, mine: true }, { label: "스포츠", percent: 18, mine: false }] },
         { id: 2, title: "이번 축제 준비에 얼마나 만족하나요?", answerCount: 137, average: 3.8, bars: [{ label: "1 전혀 아니다", percent: 4, mine: false }, { label: "2", percent: 9, mine: false }, { label: "3", percent: 19, mine: false }, { label: "4", percent: 41, mine: true }, { label: "5 매우 그렇다", percent: 27, mine: false }] },
         { id: 6, title: "운영하고 싶은 부스 주제", answerCount: 3, hidden: "TOO_FEW" },
+      ],
+    }),
+  ],
+  [
     /^\/users\/me\/discord$/,
     () => {
       const d = new URLSearchParams(window.location.search).get("discord");
