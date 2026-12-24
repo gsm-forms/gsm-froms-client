@@ -61,30 +61,28 @@ export function AppHeader() {
                 {me?.name?.[0] ?? "?"}
               </span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60 rounded-xl p-0 pb-2">
+            <DropdownMenuContent align="end" className="flex w-60 flex-col gap-1 rounded-xl p-2">
               {me && (
                 <>
-                  {/* 피그마 A1: 이름, 학년 반 번호, 구분선, 메뉴 */}
-                  <div className="flex flex-col gap-0.5 px-6 pt-5 pb-3.5">
-                    <p className="text-body-small font-medium">{me.name ?? "이름 없음"}</p>
+                  {/* 피그마 A1: 이름(14 SemiBold), 학년 반 번호와 이메일(12, muted), 구분선, 알림 설정(보조 글자색), 로그아웃(빨강) */}
+                  <div className="flex flex-col gap-0.5 px-4 py-3">
+                    <p className="text-label">{me.name ?? "이름 없음"}</p>
                     {me.grade && me.classNum && me.studentNumber && (
-                      <p className="text-caption text-text-secondary">
+                      <p className="text-caption text-muted">
                         {me.grade}학년 {me.classNum}반 {me.studentNumber % 100}번
                       </p>
                     )}
-                    {me.email && <p className="text-caption text-text-secondary">{me.email}</p>}
+                    {me.email && <p className="text-caption text-muted">{me.email}</p>}
                   </div>
-                  <DropdownMenuSeparator className="mx-2 my-0" />
+                  <DropdownMenuSeparator className="my-0" />
                 </>
               )}
-              <div className="px-2 pt-0.5">
-                <DropdownMenuItem className="h-11 px-4" onSelect={() => setSettingsOpen(true)}>
-                  알림 설정
-                </DropdownMenuItem>
-                <DropdownMenuItem className="h-11 px-4" onSelect={() => logout.mutate()}>
-                  로그아웃
-                </DropdownMenuItem>
-              </div>
+              <DropdownMenuItem className="px-4 text-[14px] leading-5 font-medium text-text-secondary" onSelect={() => setSettingsOpen(true)}>
+                알림 설정
+              </DropdownMenuItem>
+              <DropdownMenuItem danger className="px-4 text-[14px] leading-5 font-medium" onSelect={() => logout.mutate()}>
+                로그아웃
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
