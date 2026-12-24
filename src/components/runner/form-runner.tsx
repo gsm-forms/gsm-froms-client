@@ -27,6 +27,7 @@ import { QuestionField } from "./question-field";
 export type RunnerForm = {
   formId?: number;
   title: string;
+  coverUrl?: string | null;
   description: string | null;
   sections: Section[];
   questions: Question[];
@@ -139,11 +140,14 @@ export function StatusNotice({
   headerTitle = "",
   title,
   body,
+  extra,
   action,
 }: {
   headerTitle?: string;
   title: string;
   body?: string;
+  /** 안내와 버튼 사이에 넣을 내용 (예: 폼 이름과 공개 시점) */
+  extra?: ReactNode;
   action?: ReactNode;
 }) {
   return (
@@ -154,6 +158,7 @@ export function StatusNotice({
           <Image src="/logo-mark.png" alt="" width={48} height={48} className="mx-auto" />
           <h1 className="mt-6 text-h1">{title}</h1>
           {body && <p className="mt-2 text-body-small text-text-secondary">{body}</p>}
+          {extra}
           <div className="mt-6 flex justify-center gap-2">
             {action ?? (
               <Button asChild>
@@ -300,7 +305,11 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
         ) : phase === "intro" ? (
           <>
             <Card>
-              <div className="h-28 rounded-lg bg-linear-to-br sm:h-40 from-tint to-[#ffe4d6]" aria-hidden />
+              <div
+                className="h-28 rounded-lg bg-linear-to-br bg-cover bg-center sm:h-40 from-tint to-[#ffe4d6]"
+                style={form.coverUrl ? { backgroundImage: `url("${form.coverUrl}")` } : undefined}
+                aria-hidden
+              />
               <p className="mt-8 text-caption text-text-secondary">
                 {mode === "preview" ? "미리보기" : `질문 ${questionCount}개`}
               </p>
