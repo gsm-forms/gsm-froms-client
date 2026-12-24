@@ -41,12 +41,14 @@ type Options = {
   query?: Record<string, string | number | boolean | undefined>;
   /** 수정 충돌 방지용. GET으로 받은 ETag 값 */
   ifMatch?: string;
+  /** 그 밖의 요청 헤더 (예: 응답 제출의 Idempotency-Key) */
+  headers?: Record<string, string>;
   signal?: AbortSignal;
 };
 
 export async function apiRaw<T, M = unknown>(
   path: string,
-  { method = "GET", body, query, ifMatch, signal }: Options = {},
+  { method = "GET", body, query, ifMatch, headers: extraHeaders, signal }: Options = {},
 ): Promise<{ data: T; meta?: M; headers: Headers }> {
   const url = new URL(`${BASE}${path}`, "http://local");
   for (const [key, value] of Object.entries(query ?? {})) {
@@ -55,6 +57,7 @@ export async function apiRaw<T, M = unknown>(
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (ifMatch) headers["If-Match"] = ifMatch;
+  Object.assign(headers, extraHeaders);
   if (method !== "GET") {
     const token = csrfToken();
     if (token) headers["X-CSRF-Token"] = token;
