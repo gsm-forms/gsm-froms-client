@@ -83,8 +83,8 @@ export default function MySubmissionPage() {
     <>
       <section className="rounded-2xl border border-border bg-surface px-5 sm:px-10 py-8">
         <div className="flex items-center gap-3">
-          <h1 className="text-h2">{data.title}</h1>
-          <span className="rounded-full bg-neutral-bg px-2.5 py-1 text-caption">{cancelled ? "취소됨" : application ? "접수됨" : "제출됨"}</span>
+          <h1 className="min-w-0 text-h2 break-keep">{data.title}</h1>
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-neutral-bg px-2.5 py-1 text-caption">{cancelled ? "취소됨" : application ? "접수됨" : "제출됨"}</span>
         </div>
         {subtitle && <p className="mt-2 text-body-small text-text-secondary">{subtitle}</p>}
         <dl className="mt-6 divide-y divide-border border-y border-border">
