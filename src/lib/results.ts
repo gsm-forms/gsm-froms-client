@@ -78,6 +78,18 @@ export type Submissions = {
   };
 };
 
+/**
+ * 대상 명단 새로 불러오기 (피그마 V3). 서버에 아직 없는 API다.
+ * POST /forms/:id/roster/refresh 를 가정하고 호출하며, 끝나면 결과 쿼리를 모두 다시 받는다.
+ */
+export const useRefreshRoster = (formId: number) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<unknown>(`/forms/${formId}/roster/refresh`, { method: "POST" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["results", formId] }),
+  });
+};
+
 export type SummaryFilter = { grade?: number; classNum?: number };
 
 export const useResultSummary = (formId: number, filter: SummaryFilter = {}) =>
