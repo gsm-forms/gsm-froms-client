@@ -39,3 +39,11 @@ export function toLocalInput(iso: string | null | undefined): string {
 export function fromLocalInput(value: string): string | null {
   return value ? new Date(value).toISOString() : null;
 }
+
+/** "12월 6일 (일) 08:15" */
+export function formatDateTimeWeek(iso: string): string {
+  const d = new Date(iso);
+  const parts = mdW.formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${get("month")} ${get("day")}일 (${get("weekday")}) ${hm.format(d)}`;
+}
