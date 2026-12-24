@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import type { FormEditor } from "@/lib/editor";
 import type { Question } from "@/lib/form-types";
-import { formatDateTime, formatDue } from "@/lib/format";
+import { formatDateTime, formatDateTimeWeek } from "@/lib/format";
 import { errorMessage } from "@/lib/publishing";
 import { useResultSummary, useSubmissions, type QuestionSummary, type SummaryFilter, type Submissions } from "@/lib/results";
 import { cn } from "@/lib/utils";
@@ -157,7 +157,7 @@ function Overview({
         ) : (
           <p className={stat}>{closeAt ? "마감" : "—"}</p>
         )}
-        <p className="text-body-small text-text-secondary">{closeAt ? formatDue(closeAt) : "마감 일정이 없어요"}</p>
+        <p className="text-body-small text-text-secondary">{closeAt ? formatDateTimeWeek(closeAt) : "마감 일정이 없어요"}</p>
       </div>
     </section>
   );
