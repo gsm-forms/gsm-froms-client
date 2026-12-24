@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import type { FormDetail } from "./form-types";
 
@@ -51,8 +51,32 @@ export function useDuplicateForm() {
 }
 
 export function useSaveTemplate() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ formId, name }: { formId: number; name: string }) =>
       api<{ id: number }>("/templates", { method: "POST", body: { formId, name } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["templates"] }),
+  });
+}
+
+/** 내 템플릿 한 개 (서버에 아직 없는 API: GET /templates 를 가정한다) */
+export type MyTemplate = { id: number; name: string; questionCount: number; savedAt: string };
+
+/** GET /templates. 서버에 경로가 없으면 오류가 나므로 화면에서는 목록이 없는 것으로 보고 숨긴다 */
+export function useMyTemplates(enabled: boolean) {
+  return useQuery({
+    queryKey: ["templates"],
+    queryFn: () => api<MyTemplate[]>("/templates"),
+    enabled,
+    retry: false,
+  });
+}
+
+/** 내 템플릿으로 새 폼 만들기 (서버에 아직 없는 API: POST /templates/:id/forms → { id } 를 가정한다) */
+export function useCreateFromMyTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (templateId: number) => api<{ id: number }>(`/templates/${templateId}/forms`, { method: "POST" }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["forms"] }),
   });
 }
