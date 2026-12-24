@@ -90,7 +90,7 @@
   --radius-full: 999px;
 
   --shadow-popover: 0 0 0 1px #1a1a330f, 0 8px 24px #1a1a331a;
-  --shadow-dialog: 0 0 0 1px #1a1a330f, 0 16px 40px #1a1a3324;
+  --shadow-dialog: none;
   --shadow-hover: 0 6px 16px -2px #6d63dd24, 0 1px 3px #17171c0f;
 }
 
