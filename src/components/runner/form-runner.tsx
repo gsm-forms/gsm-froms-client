@@ -22,6 +22,7 @@ import type { Anonymity, LogicRule, Question, Section } from "@/lib/form-types";
 import { QuestionField } from "./question-field";
 
 export type RunnerForm = {
+  formId?: number;
   title: string;
   description: string | null;
   sections: Section[];
@@ -42,6 +43,8 @@ type Props = {
   topRight?: ReactNode;
   /** 제출 뒤 화면에 보일 안내 */
   doneNote?: string;
+  /** 내 답변을 고칠 때 미리 채워 둘 값. 주면 소개 화면 없이 바로 질문부터 시작한다 */
+  initialAnswers?: Answers;
 };
 
 type Phase = "intro" | "fill" | "review" | "done";
@@ -161,15 +164,15 @@ export function StatusNotice({
   );
 }
 
-export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNote }: Props) {
+export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNote, initialAnswers }: Props) {
   const sections = useMemo(() => [...form.sections].sort((a, b) => a.order - b.order), [form.sections]);
   const { data: me } = useMe();
-  const [answers, setAnswers] = useState<Answers>({});
+  const [answers, setAnswers] = useState<Answers>(initialAnswers ?? {});
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [index, setIndex] = useState(0);
   const [history, setHistory] = useState<number[]>([]);
   const online = useOnline();
-  const [phase, setPhase] = useState<Phase>(mode === "preview" ? "fill" : "intro");
+  const [phase, setPhase] = useState<Phase>(mode === "preview" || initialAnswers ? "fill" : "intro");
   const [submitting, setSubmitting] = useState(false);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
 
@@ -429,9 +432,9 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
                     <Button asChild>
                       <Link href="/">홈으로</Link>
                     </Button>
-                    {form.allowEdit && (
-                      <Button variant="secondary" onClick={restart}>
-                        답변 수정
+                    {form.formId && (
+                      <Button asChild variant="secondary">
+                        <Link href={`/forms/${form.formId}/submission`}>내 제출 보기</Link>
                       </Button>
                     )}
                   </>
