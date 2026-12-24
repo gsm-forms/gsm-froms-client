@@ -135,6 +135,20 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     }),
   ],
   [
+    /^\/forms\/\d+\/collaborators$/,
+    () => [
+      { id: 1, name: "박서연", studentNumber: 2214, role: "EDITOR", status: "ACCEPTED" },
+      { id: 2, name: "이준호", studentNumber: 2311, role: "VIEWER", status: "PENDING" },
+    ],
+  ],
+  [
+    /^\/users\/search$/,
+    () => [
+      { id: 21, name: "박서연", studentNumber: 2214 },
+      { id: 22, name: "박서준", studentNumber: 2118 },
+    ],
+  ],
+  [
     /^\/forms\/\d+\/responses\/me$/,
     () => ({
       formId: 1,
@@ -224,6 +238,8 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     const failure = { notfound: [404, "NOT_FOUND"], closed: [410, "FORM_CLOSED"], notopen: [423, "FORM_NOT_OPEN"], forbidden: [403, "NOT_ELIGIBLE"] }[new URLSearchParams(window.location.search).get("state") ?? ""];
     if (failure && /^\/forms\/\d+\/respond$/.test(path)) return json({ error: { code: failure[1], message: "mock" } }, failure[0] as number);
     if (method === "DELETE" && /^\/forms\/\d+$/.test(path)) return new Response(null, { status: 204 });
+    if (method === "POST" && /^\/forms\/\d+\/collaborators$/.test(path)) return json({ data: { id: 3 } }, 201);
+    if (method === "DELETE" && /^\/forms\/\d+\/collaborators\/\d+$/.test(path)) return new Response(null, { status: 204 });
     if (method === "DELETE" && /^\/forms\/\d+\/responses\/me$/.test(path)) return new Response(null, { status: 204 });
     if (method === "PUT" && /^\/forms\/\d+\/responses\/me$/.test(path)) return json({ data: { submittedAt: new Date().toISOString() } });
     if (method === "POST" && /^\/forms\/\d+\/cover$/.test(path)) {
