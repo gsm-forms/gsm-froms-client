@@ -3,16 +3,26 @@
 import { Check, ChevronDown, LayoutGrid, List, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { AppHeader } from "@/components/app-header";
-import { CreateFormDialog } from "@/components/create-form-dialog";
+import { useConfirm } from "@/components/confirm-provider";
+import { CreateFormDialog, useStartBlankForm } from "@/components/create-form-dialog";
+import { EmptyState } from "@/components/empty-state";
 import { FormCard } from "@/components/form-card";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "@/components/ui/toast";
+import { ApiError } from "@/lib/api";
 import { FORM_STATUS_LABEL, type FormStatus } from "@/lib/form-status";
 import { formatDate, formatDateTime, formatDue } from "@/lib/format";
-import { FORM_ROLE_LABEL, useForms, type FormSummary } from "@/lib/forms";
+import { FORM_ROLE_LABEL, useDeleteForm, useForms, type FormSummary } from "@/lib/forms";
 import { cn } from "@/lib/utils";
 
 const formHref = (form: FormSummary) => `/forms/${form.id}`;
@@ -44,10 +54,45 @@ function cardNote(form: FormSummary) {
   return undefined;
 }
 
-function FormGrid({ forms, empty, view }: { forms: FormSummary[]; empty: string; view: "grid" | "list" }) {
-  if (forms.length === 0) {
-    return <p className="py-20 text-center text-body-small text-muted">{empty}</p>;
-  }
+/** 피그마 H7 폼 더보기 메뉴. 복제와 템플릿 저장은 서버 API가 없어서 눌러도 되지 않게 막아 둔다 */
+function FormMenu({ form }: { form: FormSummary }) {
+  const confirm = useConfirm();
+  const remove = useDeleteForm();
+  return (
+    <>
+      <DropdownMenuItem disabled title="아직 지원하지 않아요">
+        복제
+      </DropdownMenuItem>
+      <DropdownMenuItem disabled title="아직 지원하지 않아요">
+        템플릿으로 저장
+      </DropdownMenuItem>
+      <DropdownMenuSeparator className="my-1" />
+      <DropdownMenuItem
+        danger
+        onSelect={async () => {
+          const ok = await confirm({
+            title: "폼을 삭제할까요?",
+            description: `‘${form.title}’와 받은 응답이 모두 지워지고 되돌릴 수 없어요.`,
+            confirmLabel: "삭제",
+            danger: true,
+          });
+          if (!ok) return;
+          try {
+            await remove.mutateAsync(form.id);
+            toast("폼을 삭제했어요");
+          } catch (e) {
+            toast(e instanceof ApiError ? e.message : "폼을 삭제하지 못했어요");
+          }
+        }}
+      >
+        삭제
+      </DropdownMenuItem>
+    </>
+  );
+}
+
+function FormGrid({ forms, empty, view }: { forms: FormSummary[]; empty: ReactNode; view: "grid" | "list" }) {
+  if (forms.length === 0) return <>{empty}</>;
   if (view === "list") {
     return (
       <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
@@ -77,6 +122,7 @@ function FormGrid({ forms, empty, view }: { forms: FormSummary[]; empty: string;
           meta={cardMeta(form)}
           summary={cardSummary(form)}
           note={cardNote(form)}
+          menu={form.role === "OWNER" ? <FormMenu form={form} /> : undefined}
         />
       ))}
     </div>
@@ -172,19 +218,36 @@ export default function Home() {
   const { data, isPending, error, refetch } = useForms("all", keyword);
   const [status, setStatus] = useState<StatusFilter>("ALL");
   const [view, setView] = useState<"grid" | "list">("grid");
+  const blank = useStartBlankForm();
 
   const all = data?.items ?? [];
   const match = STATUS_FILTERS.find((f) => f.key === status)!.match;
   const visible = all.filter((f) => match(f.status));
   const owned = visible.filter((f) => f.role === "OWNER");
   const shared = visible.filter((f) => f.role !== "OWNER");
+  // 폼이 하나도 없으면 필터와 보기 전환은 숨기고, 새 폼 만들기를 보조 버튼으로 내린다 (피그마 H2)
+  const nothing = !isPending && all.length === 0;
+  const ownedEmpty =
+    status === "ALL" ? (
+      <EmptyState
+        className="pt-[224px]"
+        title="아직 만든 폼이 없어요"
+        body="빈 폼으로 시작해 보세요."
+        action={
+          <Button disabled={blank.pending} onClick={() => void blank.start()}>
+            빈 폼 만들기
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyState className="pt-40" title="조건에 맞는 폼이 없어요" body="다른 상태를 골라 보세요." />
+    );
 
   return (
     <>
       <AppHeader />
       <main className="flex w-full flex-1 justify-center px-10 pt-12 pb-20">
         <div className="w-full max-w-[1200px]">
-          {keyword && <h1 className="mb-8 text-h1">“{keyword}” 검색 결과</h1>}
           {error ? (
             <div className="py-20 text-center">
               <p className="text-body">폼 목록을 불러오지 못했어요</p>
@@ -192,6 +255,25 @@ export default function Home() {
                 다시 시도
               </button>
             </div>
+          ) : keyword ? (
+            <section>
+              <h1 className="text-h1">‘{keyword}’ 검색 결과</h1>
+              {isPending ? (
+                <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-2" aria-busy="true">
+                  {[0, 1].map((i) => (
+                    <div key={i} className="h-56 animate-pulse rounded-2xl bg-disabled" />
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-8">
+                  <FormGrid
+                    forms={all}
+                    view="grid"
+                    empty={<EmptyState className="pt-[275px]" title="일치하는 폼이 없어요" body="다른 단어로 검색해 보세요." />}
+                  />
+                </div>
+              )}
+            </section>
           ) : (
             <div className="flex flex-col gap-20 xl:flex-row">
               <Tabs defaultValue="owned" className="flex min-w-0 flex-1 flex-col gap-8">
@@ -202,8 +284,8 @@ export default function Home() {
                     <TabsTrigger value="shared">공유받은 폼</TabsTrigger>
                   </TabsList>
                   <div className="flex items-center gap-2">
-                    <StatusFilterMenu value={status} onChange={setStatus} forms={all} />
-                    <div className="relative flex rounded-md bg-neutral-bg" role="group" aria-label="보기 방식">
+                    {!nothing && <StatusFilterMenu value={status} onChange={setStatus} forms={all} />}
+                    <div className={cn("relative flex rounded-md bg-neutral-bg", nothing && "hidden")} role="group" aria-label="보기 방식">
                       <span
                         aria-hidden
                         className={cn(
@@ -233,7 +315,7 @@ export default function Home() {
                       ))}
                     </div>
                     <CreateFormDialog>
-                      <Button size="sm">
+                      <Button size="sm" variant={nothing ? "secondary" : "primary"}>
                         <Plus className="size-4" />새 폼 만들기
                       </Button>
                     </CreateFormDialog>
@@ -248,23 +330,19 @@ export default function Home() {
                 ) : (
                   <>
                     <TabsContent value="owned">
-                      <FormGrid
-                        forms={owned}
-                        view={view}
-                        empty={keyword ? "검색 결과가 없어요" : "아직 만든 폼이 없어요. 새 폼을 만들어 보세요"}
-                      />
+                      <FormGrid forms={owned} view={view} empty={ownedEmpty} />
                     </TabsContent>
                     <TabsContent value="joined">
                       {/* 서버에 내가 응답한 폼 목록 API가 아직 없다 */}
                       <p className="py-20 text-center text-body-small text-muted">참여한 폼 목록은 준비 중이에요</p>
                     </TabsContent>
                     <TabsContent value="shared">
-                      <FormGrid forms={shared} view={view} empty={keyword ? "검색 결과가 없어요" : "공유받은 폼이 없어요"} />
+                      <FormGrid forms={shared} view={view} empty={<EmptyState className="pt-40" title="공유받은 폼이 없어요" />} />
                     </TabsContent>
                   </>
                 )}
               </Tabs>
-              <ClosingSoon forms={all} />
+              {!nothing && <ClosingSoon forms={all} />}
             </div>
           )}
         </div>
