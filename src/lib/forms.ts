@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, apiRaw } from "./api";
 import type { FormStatus } from "./form-status";
+import type { FormTemplate } from "./form-templates";
 
 export type FormRole = "OWNER" | "EDITOR" | "RESULT_MANAGER" | "VIEWER";
 
@@ -50,5 +51,46 @@ export function useCreateForm() {
         { method: "POST", body },
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["forms"] }),
+  });
+}
+
+export function useDeleteForm() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (formId: number) => api<void>(`/forms/${formId}`, { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["forms"] }),
+  });
+}
+
+/**
+ * 템플릿으로 폼을 만든다. 서버에 템플릿 API가 없어서 폼 → 섹션 → 질문 순서로 채운다.
+ * 도중에 실패하면 만들다 만 폼이 목록에 남는다(그래서 onSettled에서 목록을 다시 받는다).
+ */
+export function useCreateFromTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (template: FormTemplate) => {
+      const form = await api<{ id: number }>("/forms", { method: "POST", body: { title: template.title } });
+      const section = await api<{ id: number }>(`/forms/${form.id}/sections`, {
+        method: "POST",
+        body: { title: template.sectionTitle, order: 1 },
+      });
+      for (const [i, q] of template.questions.entries()) {
+        await api(`/forms/${form.id}/questions`, {
+          method: "POST",
+          body: {
+            sectionId: section.id,
+            order: i + 1,
+            type: q.type,
+            title: q.title,
+            required: q.required ?? false,
+            ...(q.options && { options: q.options.map((label) => ({ label })) }),
+            ...(q.validation && { validation: q.validation }),
+          },
+        });
+      }
+      return form;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["forms"] }),
   });
 }
