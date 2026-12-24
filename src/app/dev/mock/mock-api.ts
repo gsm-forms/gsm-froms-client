@@ -153,6 +153,20 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
       ],
     }),
   ],
+  [
+    /^\/forms\/\d+\/results\/public$/,
+    () => ({
+      formId: 1,
+      title: MOCK_FORM.title,
+      closeAt: iso("2026-12-11T18:00:00+09:00"),
+      responseCount: 137,
+      questions: [
+        { id: 1, title: "참여하고 싶은 프로그램", answerCount: 137, bars: [{ label: "공연", percent: 47, mine: false }, { label: "체험 부스", percent: 35, mine: true }, { label: "스포츠", percent: 18, mine: false }] },
+        { id: 2, title: "이번 축제 준비에 얼마나 만족하나요?", answerCount: 137, average: 3.8, bars: [{ label: "1 전혀 아니다", percent: 4, mine: false }, { label: "2", percent: 9, mine: false }, { label: "3", percent: 19, mine: false }, { label: "4", percent: 41, mine: true }, { label: "5 매우 그렇다", percent: 27, mine: false }] },
+        { id: 6, title: "운영하고 싶은 부스 주제", answerCount: 3, hidden: "TOO_FEW" },
+      ],
+    }),
+  ],
   [/^\/forms\/\d+$/, () => MOCK_FORM],
   [/^\/forms\/\d+\/share$/, () => ({ url: "http://localhost:3000/forms/1/respond", qrCodeUrl: "" })],
   [/^\/forms\/\d+\/versions$/, () => [{ version: 1, publishedAt: iso("2026-12-04T09:00:00+09:00"), publishedBy: { id: 1, name: "김선생" }, responseCount: 137 }]],
@@ -218,6 +232,9 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     if (method === "DELETE" && /^\/forms\/\d+\/questions\/\d+$/.test(path)) return new Response(null, { status: 204, headers: { ETag: '"1"' } });
     if (method === "POST" && /^\/forms\/\d+\/responses$/.test(path)) {
       return json({ data: { responseId: "mock", submittedAt: new Date().toISOString(), receipt: "MOCK" } }, 201);
+    }
+    if (/^\/forms\/\d+\/results\/public$/.test(path) && new URLSearchParams(window.location.search).get("state") === "locked") {
+      return json({ error: { code: "RESULTS_NOT_PUBLIC", message: "아직 공개 전이에요", details: { publicAt: iso("2026-12-11T18:00:00+09:00"), title: MOCK_FORM.title } } }, 423);
     }
     // /respond?state=closed 처럼 서버가 돌려주는 실패를 흉내 낸다
     const failure = { notfound: [404, "NOT_FOUND"], closed: [410, "FORM_CLOSED"], notopen: [423, "FORM_NOT_OPEN"], forbidden: [403, "NOT_ELIGIBLE"] }[new URLSearchParams(window.location.search).get("state") ?? ""];
