@@ -1,9 +1,10 @@
 "use client";
 
 import * as Popover from "@radix-ui/react-popover";
-import { Bell, CalendarClock, CheckCircle2, ClipboardList, Send, UserPlus } from "lucide-react";
+import { Bell, CalendarClock, CheckCircle2, ClipboardList, Send, Settings, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { NotificationSettingsDialog } from "@/components/notification-settings-dialog";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import { useAnswerInvitation, useMarkRead, useNotifications, type AppNotification, type NotificationType } from "@/lib/notifications";
@@ -75,6 +76,7 @@ function Item({ n, now, onClose }: { n: AppNotification; now: number; onClose: (
 export function NotificationMenu() {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   // 열 때마다 새로 잡는다. 렌더 중에 Date.now()를 부르지 않기 위해 상태로 둔다
   const [now, setNow] = useState(() => Date.now());
   const { data, error, isPending } = useNotifications();
@@ -84,6 +86,8 @@ export function NotificationMenu() {
   const shown = filter === "unread" ? data?.filter((n) => !n.read) : data;
 
   return (
+    <>
+    <NotificationSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     <Popover.Root
       open={open}
       onOpenChange={(next) => {
@@ -101,9 +105,22 @@ export function NotificationMenu() {
         <Popover.Content align="end" sideOffset={8} className="z-50 w-[380px] max-w-[calc(100vw-24px)] rounded-2xl bg-surface pb-2 shadow-popover">
           <div className="flex items-center justify-between px-4 pt-4">
             <h2 className="text-label">알림</h2>
-            <button type="button" disabled={unread === 0 || markRead.isPending} onClick={() => markRead.mutate(undefined)} className="text-caption text-text-secondary disabled:text-disabled-text">
-              모두 읽음
-            </button>
+            <div className="flex items-center gap-3">
+              <button type="button" disabled={unread === 0 || markRead.isPending} onClick={() => markRead.mutate(undefined)} className="text-caption text-text-secondary disabled:text-disabled-text">
+                모두 읽음
+              </button>
+              <button
+                type="button"
+                aria-label="알림 설정"
+                onClick={() => {
+                  setOpen(false);
+                  setSettingsOpen(true);
+                }}
+                className="grid size-8 place-items-center rounded-full hover:bg-disabled"
+              >
+                <Settings className="size-5" />
+              </button>
+            </div>
           </div>
           <div className="flex gap-2 px-4 pt-3" role="tablist">
             {(
@@ -142,5 +159,6 @@ export function NotificationMenu() {
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+    </>
   );
 }
