@@ -95,8 +95,22 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     },
     { page: 1, size: 100, totalCount: formList.length },
   ],
-  [/^\/users\/me$/, () => ({ id: 1, name: "김선생", studentNumber: null, grade: null, classNum: null, eligible: true, ineligibleReason: null, syncedAt: iso("2026-12-01"), discordLinked: true })],
+  [/^\/users\/me$/, () => ({ id: 1, name: "김지민", studentNumber: 2307, grade: 2, classNum: 3, eligible: true, ineligibleReason: null, syncedAt: iso("2026-12-01"), discordLinked: true })],
   [/^\/notifications$/, () => []],
+  [
+    /^\/forms\/\d+\/respond$/,
+    () => ({
+      id: 1,
+      title: MOCK_FORM.title,
+      description: MOCK_FORM.description,
+      sections: MOCK_FORM.sections,
+      questions: MOCK_FORM.questions,
+      logic: MOCK_FORM.logic,
+      anonymity: "NAMED",
+      allowEdit: true,
+      submittedAt: null,
+    }),
+  ],
   [/^\/forms\/\d+$/, () => MOCK_FORM],
   [/^\/forms\/\d+\/share$/, () => ({ url: "http://localhost:3000/forms/1/respond", qrCodeUrl: "" })],
   [/^\/forms\/\d+\/versions$/, () => [{ version: 1, publishedAt: iso("2026-12-04T09:00:00+09:00"), publishedBy: { id: 1, name: "김선생" }, responseCount: 137 }]],
@@ -159,6 +173,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     const method = init?.method ?? "GET";
     const json = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ETag: '"1"' } });
+    if (method === "POST" && /^\/forms\/\d+\/responses$/.test(path)) return json({ data: null }, 201);
     if (method === "DELETE" && /^\/forms\/\d+$/.test(path)) return new Response(null, { status: 204 });
     if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);
     const route = routes.find(([re]) => re.test(path));
