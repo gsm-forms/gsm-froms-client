@@ -96,7 +96,11 @@ function Field({
   );
 }
 
-function Calendar({ selected, onSelect }: { selected?: Date; onSelect: (d: Date | undefined) => void }) {
+type Range = { from?: Date; to?: Date };
+
+function Calendar({ selected, onSelect, range }: { selected?: Date; onSelect: (d: Date | undefined) => void; range?: Range }) {
+  // 시작과 마감이 둘 다 있고 서로 다른 날일 때만 기간 띠를 그린다
+  const band = range?.from && range?.to && range.from < range.to ? { from: range.from, to: range.to } : undefined;
   return (
     <DayPicker
       mode="single"
@@ -105,6 +109,16 @@ function Calendar({ selected, onSelect }: { selected?: Date; onSelect: (d: Date 
       onSelect={onSelect}
       defaultMonth={selected}
       showOutsideDays
+      modifiers={
+        band
+          ? { rangeStart: band.from, rangeEnd: band.to, rangeMiddle: { after: band.from, before: band.to } }
+          : undefined
+      }
+      modifiersClassNames={{
+        rangeStart: "bg-linear-to-r from-transparent from-50% to-tint to-50% [&>button]:bg-brand [&>button]:!text-white [&>button]:font-semibold",
+        rangeEnd: "bg-linear-to-l from-transparent from-50% to-tint to-50% [&>button]:bg-brand [&>button]:!text-white [&>button]:font-semibold",
+        rangeMiddle: "bg-tint first:rounded-l-md last:rounded-r-md [&>button]:text-brand [&>button]:hover:bg-accent",
+      }}
       components={{
         Chevron: ({ orientation }) =>
           orientation === "left" ? <ChevronLeft className="size-5" /> : <ChevronRight className="size-5" />,
@@ -163,9 +177,14 @@ export function DateTimeField({
   onChange,
   placeholder = "날짜와 시간을 골라 주세요",
   defaultTime = "18:00",
+  rangeFrom = "",
+  rangeTo = "",
   ...rest
-}: FieldProps & { defaultTime?: string }) {
+}: FieldProps & { defaultTime?: string; rangeFrom?: string; rangeTo?: string }) {
   const [open, setOpen] = useState(false);
+  const range: Range = { from: parseDate(rangeFrom.split("T")[0]), to: parseDate(rangeTo.split("T")[0]) };
+  const hasBand = !!range.from && !!range.to && range.from < range.to;
+  const days = hasBand ? Math.round((range.to!.getTime() - range.from!.getTime()) / 86400000) : 0;
   const [date, time] = value ? value.split("T") : ["", ""];
   const day = parseDate(date);
   const text = day ? `${formatDay(day, day.getFullYear() !== new Date().getFullYear())} ${time}` : "";
@@ -179,7 +198,12 @@ export function DateTimeField({
       onOpenChange={setOpen}
       icon={<CalendarDays className="size-5 shrink-0 text-text" aria-hidden />}
     >
-      <Calendar selected={day} onSelect={(d) => d && onChange(`${toDateString(d)}T${time || defaultTime}`)} />
+      <Calendar selected={day} range={range} onSelect={(d) => d && onChange(`${toDateString(d)}T${time || defaultTime}`)} />
+      {hasBand && (
+        <p className="mt-2 rounded-md bg-tint px-3 py-2 text-caption text-brand">
+          {formatDay(range.from!, false)} ~ {formatDay(range.to!, false)} · {days}일 동안 받아요
+        </p>
+      )}
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
         <span className="text-label">시간</span>
         <TimeSelects value={time} onChange={(t) => onChange(`${date || toDateString(new Date())}T${t}`)} />
