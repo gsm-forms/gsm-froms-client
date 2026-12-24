@@ -55,7 +55,9 @@ export async function apiRaw<T, M = unknown>(
     if (value !== undefined) url.searchParams.set(key, String(value));
   }
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // FormData(파일 올리기)는 브라우저가 경계값이 든 Content-Type을 직접 붙인다
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (ifMatch) headers["If-Match"] = ifMatch;
   Object.assign(headers, extraHeaders);
   if (method !== "GET") {
@@ -66,7 +68,7 @@ export async function apiRaw<T, M = unknown>(
   const res = await fetch(`${url.pathname}${url.search}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
     credentials: "same-origin",
     signal,
   });

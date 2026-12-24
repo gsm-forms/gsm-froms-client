@@ -1,0 +1,60 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AnswerValue } from "./answers";
+import { api } from "./api";
+import type { LogicRule, Question, Section } from "./form-types";
+
+/**
+ * 내 제출 보기·수정·취소 (피그마 R6, O3).
+ * 서버에 아직 없는 API를 가정한다:
+ *   GET    /forms/:id/responses/me → MySubmission (제출한 적 없으면 404)
+ *   PUT    /forms/:id/responses/me   body { version, answers: [{ questionId, value }] } → { submittedAt }
+ *   DELETE /forms/:id/responses/me → 204
+ */
+export type MySubmission = {
+  formId: number;
+  title: string;
+  version: number;
+  submittedAt: string;
+  /** 수정할 수 있는 마지막 시각. 수정을 막은 폼이면 null이고 canEdit도 false */
+  editableUntil: string | null;
+  canEdit: boolean;
+  /** 마감 뒤 결과를 공개하는 폼이고 공개돼 있으면 true */
+  resultsPublic: boolean;
+  sections: Section[];
+  questions: Question[];
+  logic: LogicRule[];
+  answers: Record<string, AnswerValue>;
+  history: { at: string; summary: string }[];
+};
+
+export function useMySubmission(formId: number, enabled = true) {
+  return useQuery({
+    queryKey: ["my-submission", formId],
+    queryFn: () => api<MySubmission>(`/forms/${formId}/responses/me`),
+    enabled,
+    retry: false,
+  });
+}
+
+export function useUpdateSubmission(formId: number, version: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (answers: Record<string, AnswerValue>) =>
+      api<{ submittedAt?: string }>(`/forms/${formId}/responses/me`, {
+        method: "PUT",
+        body: { version, answers: Object.entries(answers).map(([questionId, value]) => ({ questionId: Number(questionId), value })) },
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-submission", formId], refetchType: "none" }),
+  });
+}
+
+export function useCancelSubmission(formId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>(`/forms/${formId}/responses/me`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ["my-submission", formId] });
+      return queryClient.invalidateQueries({ queryKey: ["respond", formId] });
+    },
+  });
+}
