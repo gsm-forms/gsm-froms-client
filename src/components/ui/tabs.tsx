@@ -26,7 +26,7 @@ export function TabsTrigger({
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "-mb-px flex h-12 min-w-10 items-center justify-center gap-1.5 border-b border-transparent px-1 text-[14px] leading-5 font-medium text-text-secondary hover:text-text data-[state=active]:border-text data-[state=active]:font-semibold data-[state=active]:text-text",
+        "-mb-px flex h-12 min-w-10 shrink-0 items-center whitespace-nowrap justify-center gap-1.5 border-b border-transparent px-1 text-[14px] leading-5 font-medium text-text-secondary hover:text-text data-[state=active]:border-text data-[state=active]:font-semibold data-[state=active]:text-text",
         className,
       )}
       {...props}

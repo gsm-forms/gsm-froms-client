@@ -359,7 +359,7 @@ function ResponseDetail({
         <p className="py-16 text-center text-body-small text-muted">불러오는 중…</p>
       ) : (
         <div className="flex items-start gap-6">
-          <section className="min-w-0 flex-1 rounded-2xl border border-border bg-surface px-10 py-8">
+          <section className="min-w-0 flex-1 rounded-2xl border border-border bg-surface px-5 py-8 sm:px-10">
             <h2 className="border-b border-border pb-3 text-h3">답변</h2>
             <dl>
               {questions.map((q) => {

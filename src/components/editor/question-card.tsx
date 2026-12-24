@@ -99,7 +99,7 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
       ref={sortable.setNodeRef}
       style={style}
       id={`question-${q.id}`}
-      className={cn("group relative scroll-mt-24 bg-surface px-10 py-8", sortable.isDragging && "z-10 opacity-60")}
+      className={cn("group relative scroll-mt-24 bg-surface px-5 sm:px-10 py-8", sortable.isDragging && "z-10 opacity-60")}
     >
       <span className="absolute inset-x-10 top-0 h-px bg-border" aria-hidden />
       {editable && (

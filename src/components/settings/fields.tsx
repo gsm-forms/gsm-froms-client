@@ -24,7 +24,7 @@ export function SettingsSection({
     <section
       id={id}
       hidden={hidden}
-      className={cn("flex scroll-mt-24 flex-col gap-4 rounded-2xl border border-border bg-surface px-10 py-8", className)}
+      className={cn("flex scroll-mt-24 flex-col gap-4 rounded-2xl border border-border bg-surface px-5 sm:px-10 py-8", className)}
     >
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-3">
