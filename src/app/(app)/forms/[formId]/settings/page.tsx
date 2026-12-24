@@ -1,7 +1,7 @@
 "use client";
 
+import { FormLoadError } from "@/components/form-load-error";
 import { useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,6 @@ import { toast } from "@/components/ui/toast";
 import { RadioCard, SettingsGroup, SettingsRow, SettingsSection, StatusDot, ToggleRow } from "@/components/settings/fields";
 import { Button } from "@/components/ui/button";
 import { DateTimeField } from "@/components/ui/date-time-field";
-import { ApiError } from "@/lib/api";
 import { useFormEditor, type FormEditor, type StatusAction } from "@/lib/editor";
 import { FORM_STATUS_LABEL } from "@/lib/form-status";
 import type { Anonymity, Audience, FormDetail, ResultVisibility, Visibility } from "@/lib/form-types";
@@ -509,17 +508,7 @@ export default function SettingsPage() {
 
   if (editor.isPending) return <div className="min-h-dvh" aria-busy="true" />;
   if (!form) {
-    const notFound = editor.loadError instanceof ApiError && editor.loadError.status === 404;
-    return (
-      <div className="grid min-h-dvh place-items-center px-6 text-center">
-        <div className="space-y-4">
-          <p className="text-h3">{notFound ? "폼을 찾을 수 없어요" : "폼을 불러오지 못했어요"}</p>
-          <Link href="/" className="text-label text-brand hover:text-brand-hover">
-            홈으로 돌아가기
-          </Link>
-        </div>
-      </div>
-    );
+    return <FormLoadError error={editor.loadError} what="설정" />;
   }
 
   return (
