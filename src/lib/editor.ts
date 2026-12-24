@@ -207,11 +207,34 @@ export function useFormEditor(formId: number) {
         ...f,
         questions: f.questions.map((x) => (x.id === id ? q : x)),
       })),
-    deleteQuestion: (id: number) =>
-      mutate<void>("DELETE", `/forms/${formId}/questions/${id}`, undefined, (_, f) => ({
-        ...f,
-        questions: f.questions.filter((x) => x.id !== id),
-      })),
+    /** 지우고 "되돌리기"를 띄운다. 되돌리면 같은 내용으로 다시 만든다 (분기 규칙은 따라오지 않는다) */
+    deleteQuestion: async (id: number) => {
+      const q = form?.questions.find((x) => x.id === id);
+      let deleted = false;
+      await mutate<void>("DELETE", `/forms/${formId}/questions/${id}`, undefined, (_, f) => {
+        deleted = true;
+        return { ...f, questions: f.questions.filter((x) => x.id !== id) };
+      });
+      if (!deleted || !q) return;
+      toast("질문을 삭제했어요.", {
+        action: {
+          label: "되돌리기",
+          onClick: () => {
+            void mutate<{ id: number }>("POST", `/forms/${formId}/questions`, {
+              sectionId: q.sectionId,
+              order: q.order,
+              type: q.type,
+              title: q.title,
+              description: q.description,
+              required: q.required,
+              options: q.options.map(({ label }) => ({ label })),
+              rows: q.rows.map(({ label }) => ({ label })),
+              validation: q.validation,
+            });
+          },
+        },
+      });
+    },
     duplicateQuestion: (id: number) =>
       mutate<{ id: number }>("POST", `/forms/${formId}/questions/${id}/duplicate`, undefined),
 
