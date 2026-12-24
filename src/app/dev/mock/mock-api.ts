@@ -267,6 +267,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     if (method === "DELETE" && /^\/forms\/\d+\/collaborators\/\d+$/.test(path)) return new Response(null, { status: 204 });
     if (method === "DELETE" && /^\/forms\/\d+\/responses\/me$/.test(path)) return new Response(null, { status: 204 });
     if (method === "PUT" && /^\/forms\/\d+\/responses\/me$/.test(path)) return json({ data: { submittedAt: new Date().toISOString() } });
+    if (method === "POST" && /^\/forms\/\d+\/reports$/.test(path)) return new Response(null, { status: 204 });
     if (method === "POST" && /^\/forms\/\d+\/cover$/.test(path)) {
       const file = init?.body instanceof FormData ? (init.body.get("file") as File | null) : null;
       return json({ data: { coverUrl: file ? URL.createObjectURL(file) : "" } }, 201);
