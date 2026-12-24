@@ -11,7 +11,7 @@ import { useResultSummary, useSubmissions, type QuestionSummary, type SummaryFil
 import { cn } from "@/lib/utils";
 import { useSendReminder } from "./submissions-tab";
 
-const card = "rounded-2xl border border-border bg-surface px-10 py-8";
+const card = "rounded-2xl border border-border bg-surface px-5 sm:px-10 py-8";
 const stat = "text-[28px] leading-9 font-bold tracking-[-0.02em]";
 const TEXT_PREVIEW = 4;
 const GRADES = [1, 2, 3];
