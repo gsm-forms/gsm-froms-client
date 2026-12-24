@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CloudAlert, CloudCheck, Loader2 } from "lucide-react";
+import { ArrowLeft, CloudAlert, CloudCheck, Loader2, Redo2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { ShareBox } from "@/components/share-box";
 import { Button } from "@/components/ui/button";
@@ -23,13 +23,15 @@ type Props = {
   responseCount?: number;
   /** 조회자 보기: 탭, 미리보기, 공유하기를 숨긴다 */
   viewer?: boolean;
+  /** 질문 편집 화면의 실행 취소/다시 실행 (피그마 E1) */
+  history?: { canUndo: boolean; canRedo: boolean; undo: () => void; redo: () => void };
 };
 
 /**
  * 피그마 GSM/Editor header: 뒤로 · 제목과 저장 상태 | 질문/응답/설정 밑줄 탭(가운데) | 미리보기 · 공유하기 · 계정.
  * 저장 상태는 구름 아이콘과 글자(저장됨·저장 중·저장 실패)로 보여 준다. 응답 화면과 초안 게시 설정(탭 없음)에서는 숨긴다 (피그마 V1, P1).
  */
-export function EditorHeader({ formId, active, backHref = "/", title, status, saving, hasError, responseCount, viewer }: Props) {
+export function EditorHeader({ formId, active, backHref = "/", title, status, saving, hasError, responseCount, viewer, history }: Props) {
   const { data: me } = useMe();
   // 조회자는 질문/설정으로 갈 수 없어서 탭, 미리보기, 공유하기를 숨긴다 (피그마 V5)
   const tabs = !!active && !viewer;
@@ -63,6 +65,30 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
                   </>
                 )}
               </span>
+            )}
+            {history && active === "questions" && (
+              <div className="ml-1 hidden shrink-0 items-center xl:flex">
+                <button
+                  type="button"
+                  aria-label="실행 취소"
+                  title="실행 취소"
+                  disabled={!history.canUndo}
+                  onClick={history.undo}
+                  className="grid size-10 place-items-center rounded-md hover:bg-disabled disabled:opacity-30 disabled:hover:bg-transparent"
+                >
+                  <Undo2 className="size-5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="다시 실행"
+                  title="다시 실행"
+                  disabled={!history.canRedo}
+                  onClick={history.redo}
+                  className="grid size-10 place-items-center rounded-md hover:bg-disabled disabled:opacity-30 disabled:hover:bg-transparent"
+                >
+                  <Redo2 className="size-5" />
+                </button>
+              </div>
             )}
           </div>
         </div>
