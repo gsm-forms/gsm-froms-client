@@ -265,7 +265,18 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
           {isOwner && (
             <Button
               disabled={busy}
-              onClick={() => run(publishMode === "schedule" ? "SCHEDULE" : "PUBLISH", publishMode === "schedule" ? "게시를 예약했어요" : "게시했어요")}
+              onClick={async () => {
+                // 피그마 O1: 게시 전에 한 번 더 확인한다. 첫 응답이 오면 익명 수준을 못 바꾼다
+                const scheduling = publishMode === "schedule";
+                const close = fromLocalInput(closeAt);
+                const who = audienceDirty ? describeAudience(audience) : targetCount !== undefined ? `${targetCount}명` : "응답 대상";
+                const ok = await confirm({
+                  title: scheduling ? "이대로 예약할까요?" : "이대로 게시할까요?",
+                  description: `${who}이 ${close ? `${formatDue(close)}까지 응답해요.` : "마감 없이 응답을 받아요."}\n첫 응답 후에는 익명 수준을 바꿀 수 없어요.`,
+                  confirmLabel: scheduling ? "예약하기" : "게시하기",
+                });
+                if (ok) run(scheduling ? "SCHEDULE" : "PUBLISH", scheduling ? "게시를 예약했어요" : "게시했어요");
+              }}
             >
               {publishMode === "schedule" ? "예약 게시" : "게시하기"}
             </Button>
@@ -328,7 +339,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
                     </Button>
                   )}
                   {(status === "SCHEDULED" || status === "PUBLISHED") && (
-                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => confirmThen("일시정지할까요?", "다시 시작할 때까지 응답을 받지 않아요.", "일시정지", "PAUSE", "일시정지했어요")}>
+                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => confirmThen("응답을 잠시 멈출까요?", "새 응답과 답변 수정을 받지 않아요. 이미 받은 응답은 그대로예요.", "일시정지", "PAUSE", "일시정지했어요")}>
                       일시정지
                     </Button>
                   )}
@@ -343,7 +354,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
                     </Button>
                   )}
                   {status === "CLOSED" && (
-                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => confirmThen("이 폼을 보관할까요?", "보관한 폼은 목록에서 따로 모아 봐요.", "보관", "ARCHIVE", "보관했어요")}>
+                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => confirmThen("이 폼을 보관할까요?", "응답과 결과는 그대로 남아요.", "보관", "ARCHIVE", "보관했어요")}>
                       보관
                     </Button>
                   )}
