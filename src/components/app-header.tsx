@@ -1,10 +1,12 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { NotificationMenu } from "@/components/notification-menu";
+import { NotificationSettingsDialog } from "@/components/notification-settings-dialog";
 import { useLogout, useMe } from "@/lib/auth";
 import {
   DropdownMenu,
@@ -18,6 +20,7 @@ import {
 export function AppHeader() {
   const { data: me } = useMe();
   const logout = useLogout();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const router = useRouter();
   const keyword = useSearchParams().get("keyword") ?? "";
 
@@ -48,6 +51,7 @@ export function AppHeader() {
         </form>
         <div className="flex h-10 shrink-0 items-center justify-end gap-1 sm:gap-3 md:w-[240px]">
           <NotificationMenu />
+          <NotificationSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label="계정 메뉴"
@@ -57,22 +61,29 @@ export function AppHeader() {
                 {me?.name?.[0] ?? "?"}
               </span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-60">
+            <DropdownMenuContent align="end" className="w-60 p-0 pb-2">
               {me && (
                 <>
                   {/* 피그마 A1: 이름, 학년 반 번호, 구분선, 메뉴 */}
-                  <div className="flex flex-col gap-1 px-4 pt-3 pb-3">
-                    <p className="text-label">{me.name ?? "이름 없음"}</p>
+                  <div className="flex flex-col gap-1 px-6 pt-5 pb-4">
+                    <p className="text-body-small font-medium">{me.name ?? "이름 없음"}</p>
                     {me.grade && me.classNum && me.studentNumber && (
                       <p className="text-caption text-text-secondary">
                         {me.grade}학년 {me.classNum}반 {me.studentNumber % 100}번
                       </p>
                     )}
                   </div>
-                  <DropdownMenuSeparator />
+                  <DropdownMenuSeparator className="mx-2 my-0" />
                 </>
               )}
-              <DropdownMenuItem onSelect={() => logout.mutate()}>로그아웃</DropdownMenuItem>
+              <div className="p-2 pb-0">
+                <DropdownMenuItem className="px-4" onSelect={() => setSettingsOpen(true)}>
+                  알림 설정
+                </DropdownMenuItem>
+                <DropdownMenuItem className="px-4" onSelect={() => logout.mutate()}>
+                  로그아웃
+                </DropdownMenuItem>
+              </div>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
