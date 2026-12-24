@@ -7,26 +7,31 @@ import type { AnswerValue } from "./answers";
 import type { Anonymity, LogicRule, Question, Section } from "./form-types";
 
 /**
- * 응답자 API.
- * 서버에 아직 응답 API가 없어서 아래 계약은 프론트가 가정한 것이다.
- * 서버가 정해지면 이 파일만 고치면 된다.
+ * 응답자 API (서버 responses.controller 기준).
  *
- *   GET  /forms/:id/respond   → RespondForm (응답할 수 있는 사람에게만, 게시된 최신 버전)
- *   POST /forms/:id/responses → body { answers: { [questionId]: AnswerValue } }, 201
- *     실패: 403 응답 대상 아님, 409 이미 응답함 / 마감됨
+ *   GET  /forms/:id/respond   → RespondForm. 게시된 최신 버전의 내용과 내 정보
+ *     실패: 404 없는 폼(게시한 적 없는 폼 포함), 410 FORM_CLOSED 마감, 423 FORM_NOT_OPEN 아직 안 받음(예약·일시정지),
+ *           403 NOT_ELIGIBLE 응답 대상 아님
+ *   POST /forms/:id/responses → 헤더 Idempotency-Key(UUID), body { version, answers: [{ questionId, value }] }
+ *     → { responseId, submittedAt, receipt }. 실패: 409 ALREADY_SUBMITTED 이미 제출, 410·423·403은 위와 같다
  */
 export type RespondForm = {
-  id: number;
+  formId: number;
+  /** 응답이 가리키는 게시 버전. 제출할 때 그대로 보낸다 */
+  version: number;
   title: string;
   description: string | null;
   sections: Section[];
   questions: Question[];
   logic: LogicRule[];
+  respondent: { name: string | null; studentNumber: number | null };
   anonymity: Anonymity;
-  allowEdit: boolean;
-  /** 이미 낸 응답의 제출 시각. 없으면 null */
-  submittedAt: string | null;
+  /** 이미 제출했는지. 서버는 한 사람이 한 번만 제출하게 한다 */
+  submitted: boolean;
+  closeAt: string | null;
 };
+
+export type SubmitReceipt = { responseId: string; submittedAt: string; receipt: string };
 
 export const INELIGIBLE_MESSAGE: Record<IneligibleReason, string> = {
   NOT_STUDENT: "학생 계정만 응답할 수 있어요",
@@ -46,12 +51,18 @@ export function useRespondForm(formId: number, enabled: boolean) {
   });
 }
 
-export function useSubmitResponse(formId: number) {
+export function useSubmitResponse(formId: number, version: number) {
   const queryClient = useQueryClient();
   return useMutation({
+    // 키는 제출할 때마다 새로 만든다. 같은 키로 다른 내용을 보내면 서버가 409로 막는다
     mutationFn: (answers: Record<string, AnswerValue>) =>
-      api<void>(`/forms/${formId}/responses`, { method: "POST", body: { answers } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["respond", formId] }),
+      api<SubmitReceipt>(`/forms/${formId}/responses`, {
+        method: "POST",
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+        body: { version, answers: Object.entries(answers).map(([questionId, value]) => ({ questionId: Number(questionId), value })) },
+      }),
+    // 지금 보는 화면은 다시 받지 않는다(제출 완료 화면이 사라진다). 다음에 열 때 "이미 제출함"을 알 수 있게 오래된 것으로만 표시한다
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["respond", formId], refetchType: "none" }),
   });
 }
 
