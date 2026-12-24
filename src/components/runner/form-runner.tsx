@@ -19,12 +19,16 @@ import {
 import { useLogout, useMe, type Profile } from "@/lib/auth";
 import { formatDateTimeWeek, formatDue } from "@/lib/format";
 import type { Anonymity, LogicRule, Question, Section } from "@/lib/form-types";
+import { ReportDialog } from "@/components/report-dialog";
+import { useConfirm } from "@/components/confirm-provider";
+import { clearDraft, draftKey, loadDraft, saveDraft } from "@/lib/draft";
 import { QuestionField } from "./question-field";
 
 export type RunnerForm = {
   formId?: number;
   kind?: "SURVEY" | "APPLICATION";
   title: string;
+  coverUrl?: string | null;
   description: string | null;
   sections: Section[];
   questions: Question[];
@@ -178,6 +182,13 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   const [history, setHistory] = useState<number[]>([]);
   const online = useOnline();
   const [phase, setPhase] = useState<Phase>(mode === "preview" || initialAnswers ? "fill" : "intro");
+  const confirm = useConfirm();
+  const [reportOpen, setReportOpen] = useState(false);
+  // 임시 저장: 응답할 때만, 이 브라우저에만 (src/lib/draft.ts). 지우면 화면을 다시 그리도록 숫자를 올린다
+  const [draftTick, setDraftTick] = useState(0);
+  const key = mode === "respond" && form.formId && me?.studentNumber && !initialAnswers ? draftKey(form.formId, me.studentNumber) : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const draft = useMemo(() => (key ? loadDraft(key) : null), [key, phase, draftTick]);
   const [submitting, setSubmitting] = useState(false);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
   const [receiptInfo, setReceiptInfo] = useState<{ receiptNumber?: number; editableUntil?: string | null }>({});
@@ -195,7 +206,9 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   const questionCount = form.questions.length;
 
   const setAnswer = (q: Question, value: AnswerValue | undefined) => {
-    setAnswers((a) => ({ ...a, [q.id]: value }));
+    const nextAnswers = { ...answers, [q.id]: value };
+    setAnswers(nextAnswers);
+    if (key) saveDraft(key, nextAnswers);
     setErrors((e) => {
       if (!(q.id in e)) return e;
       const rest = { ...e };
@@ -248,6 +261,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
     setSubmitting(true);
     try {
       const receipt = await onSubmit?.(collectAnswers(visible, answers));
+      if (key) clearDraft(key);
       setSubmittedAt((receipt && receipt.submittedAt) || new Date().toISOString());
       if (receipt) setReceiptInfo({ receiptNumber: receipt.receiptNumber, editableUntil: receipt.editableUntil });
       setPhase("done");
@@ -295,7 +309,11 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
         ) : phase === "intro" ? (
           <>
             <Card>
-              <div className="h-28 rounded-lg bg-linear-to-br sm:h-40 from-tint to-[#ffe4d6]" aria-hidden />
+              <div
+                className="h-28 rounded-lg bg-linear-to-br bg-cover bg-center sm:h-40 from-tint to-[#ffe4d6]"
+                style={form.coverUrl ? { backgroundImage: `url("${form.coverUrl}")` } : undefined}
+                aria-hidden
+              />
               <p className="mt-8 text-caption text-text-secondary">
                 {mode === "preview" ? "미리보기" : `질문 ${questionCount}개`}
               </p>
@@ -324,11 +342,56 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
                 </>
               )}
             </Card>
-            <div className="mt-4 flex justify-end">
-              <Button size="lg" onClick={() => setPhase("fill")}>
-                시작하기
-              </Button>
-            </div>
+            {draft && key && (
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-border bg-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-label">작성하던 답변이 있어요</p>
+                  <p className="text-body-small text-text-secondary">{formatDateTimeWeek(draft.savedAt).replace(/ \([^)]\)/, "")}에 저장됐어요.</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="secondary"
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: "작성하던 답변을 지울까요?",
+                        description: "저장된 답변이 지워지고 되돌릴 수 없어요.",
+                        confirmLabel: "삭제하기",
+                        danger: true,
+                      });
+                      if (!ok) return;
+                      clearDraft(key);
+                      setDraftTick((n) => n + 1);
+                      setPhase("fill");
+                    }}
+                  >
+                    처음부터 다시
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      setAnswers(draft.answers);
+                      setPhase("fill");
+                    }}
+                  >
+                    이어서 작성
+                  </Button>
+                </div>
+              </div>
+            )}
+            {!draft && (
+              <div className="mt-4 flex justify-end">
+                <Button size="lg" onClick={() => setPhase("fill")}>
+                  시작하기
+                </Button>
+              </div>
+            )}
+            {mode === "respond" && form.formId && (
+              <div className="mt-4 flex justify-center">
+                <Button variant="secondary" size="sm" onClick={() => setReportOpen(true)}>
+                  이 폼 신고하기
+                </Button>
+                <ReportDialog formId={form.formId} open={reportOpen} onOpenChange={setReportOpen} />
+              </div>
+            )}
           </>
         ) : phase === "fill" ? (
           <Card>

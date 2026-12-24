@@ -20,6 +20,8 @@ export type RespondForm = {
   /** 응답이 가리키는 게시 버전. 제출할 때 그대로 보낸다 */
   version: number;
   title: string;
+  /** 표지 이미지 주소. 서버가 아직 안 주면 비어 있다 */
+  coverUrl?: string | null;
   description: string | null;
   /** 설문(기본) 또는 신청. 서버가 안 주면 설문 */
   kind?: "SURVEY" | "APPLICATION";
