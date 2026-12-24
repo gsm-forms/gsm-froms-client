@@ -152,7 +152,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [index, setIndex] = useState(0);
   const [history, setHistory] = useState<number[]>([]);
-  const [phase, setPhase] = useState<Phase>("intro");
+  const [phase, setPhase] = useState<Phase>(mode === "preview" ? "fill" : "intro");
   const [submitting, setSubmitting] = useState(false);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
 
@@ -248,7 +248,18 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
 
   return (
     <div className="min-h-dvh bg-canvas pb-28">
-      <RunnerHeader title={form.title} topRight={topRight} />
+      {mode === "preview" ? (
+        // 피그마 T1: 회색 띠. 미리보기라는 것과 테스트 응답이 결과에 안 들어간다는 것을 알린다
+        <header className="bg-neutral-bg">
+          <div className="mx-auto flex h-16 max-w-[1248px] items-center gap-3 px-6">
+            <span className="text-label">미리보기</span>
+            <span className="min-w-0 flex-1 truncate text-body-small text-text-secondary">테스트 응답은 결과에 들어가지 않아요.</span>
+            {topRight}
+          </div>
+        </header>
+      ) : (
+        <RunnerHeader title={form.title} topRight={topRight} />
+      )}
 
       <main className="mx-auto mt-4 max-w-[752px] px-4 sm:mt-6">
         {!section ? (
