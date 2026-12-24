@@ -3,7 +3,7 @@
 import { ChevronDown, LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -54,6 +54,22 @@ function anonymityNote(anonymity: Anonymity | undefined, me: Profile | undefined
   if (anonymity === "CREATOR_ANONYMOUS") return "제작자에게는 응답자가 보이지 않아요.";
   if (anonymity === "UNLINKED") return "응답과 계정은 연결되지 않아요.";
   return "이름과 학번이 만든 사람에게 보여요.";
+}
+
+/** 브라우저가 네트워크에 붙어 있는지. 서버 렌더에서는 붙어 있다고 본다 */
+function useOnline() {
+  return useSyncExternalStore(
+    (notify) => {
+      window.addEventListener("online", notify);
+      window.addEventListener("offline", notify);
+      return () => {
+        window.removeEventListener("online", notify);
+        window.removeEventListener("offline", notify);
+      };
+    },
+    () => navigator.onLine,
+    () => true,
+  );
 }
 
 /** 피그마 R1~R5 상단: 로고 | 폼 제목 ........ 학번 이름 ▾ */
@@ -152,6 +168,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [index, setIndex] = useState(0);
   const [history, setHistory] = useState<number[]>([]);
+  const online = useOnline();
   const [phase, setPhase] = useState<Phase>(mode === "preview" ? "fill" : "intro");
   const [submitting, setSubmitting] = useState(false);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
@@ -310,6 +327,13 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
             <h2 className="mt-2 text-h2">{section.title}</h2>
             {section.description && <p className="mt-2 text-body-small text-text-secondary">{section.description}</p>}
             <hr className="mt-8 border-border" />
+            {!online && (
+              // 피그마 R7. 자동 저장은 하지 않으므로 "다시 제출"로 안내한다
+              <div role="status" className="mt-6 rounded-lg bg-warning-bg px-4 py-4 text-body-small text-warning">
+                <p className="font-semibold">네트워크 연결이 끊어졌어요.</p>
+                <p>연결되면 다시 제출할 수 있어요.</p>
+              </div>
+            )}
             <div>
               {shown.map((q, i) => (
                 <QuestionField key={q.id} question={q} number={numberOffset + i + 1} value={answers[q.id]} error={errors[q.id]} onChange={(v) => setAnswer(q, v)} />
