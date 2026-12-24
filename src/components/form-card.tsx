@@ -1,5 +1,7 @@
 import { MoreVertical } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FORM_STATUS_LABEL, type FormStatus } from "@/lib/form-status";
 import { cn } from "@/lib/utils";
 
@@ -16,11 +18,12 @@ type Props = {
   targetCount?: number;
   /** 카드 아래 오른쪽 문구. 예: "12월 15일 09:00 게시" */
   note?: string;
-  onMenu?: () => void;
+  /** 오른쪽 위 ⋮ 메뉴 안에 넣을 DropdownMenuItem들. 없으면 ⋮ 버튼을 그리지 않는다 */
+  menu?: ReactNode;
 };
 
 /** 피그마 GSM/Form card: 높이 224, 모서리 16, 안쪽 24. 마감·보관된 폼은 회색 바탕 */
-export function FormCard({ href, status, title, meta, summary, responseCount, targetCount, note, onMenu }: Props) {
+export function FormCard({ href, status, title, meta, summary, responseCount, targetCount, note, menu }: Props) {
   const closed = status === "CLOSED" || status === "ARCHIVED";
   const showProgress = status !== "DRAFT";
   const percent = targetCount ? Math.min(100, Math.round(((responseCount ?? 0) / targetCount) * 100)) : 0;
@@ -52,14 +55,19 @@ export function FormCard({ href, status, title, meta, summary, responseCount, ta
         <span className={cn("font-medium", closed ? "text-text-secondary" : "text-text")}>{left}</span>
         {note && <span className="font-semibold">{note}</span>}
       </div>
-      <button
-        type="button"
-        aria-label="더보기"
-        onClick={onMenu}
-        className="absolute top-[11px] right-[11px] grid size-10 place-items-center rounded-md text-text hover:bg-disabled"
-      >
-        <MoreVertical className="size-5" />
-      </button>
+      {menu && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label="더보기"
+            className="absolute top-[11px] right-[11px] grid size-10 place-items-center rounded-md text-text outline-none hover:bg-disabled data-[state=open]:bg-disabled"
+          >
+            <MoreVertical className="size-5" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" sideOffset={8} className="w-[242px]">
+            {menu}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   );
 }
