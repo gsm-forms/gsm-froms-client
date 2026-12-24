@@ -76,7 +76,7 @@ export function ResponsesTab({ editor, formId, application, counts }: { editor: 
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           {!anonymous && (
             <>
@@ -358,7 +358,7 @@ function ResponseDetail({
       {!row ? (
         <p className="py-16 text-center text-body-small text-muted">불러오는 중…</p>
       ) : (
-        <div className="flex items-start gap-6">
+        <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-start">
           <section className="min-w-0 flex-1 rounded-2xl border border-border bg-surface px-5 py-8 sm:px-10">
             <h2 className="border-b border-border pb-3 text-h3">답변</h2>
             <dl>
@@ -376,7 +376,7 @@ function ResponseDetail({
             </dl>
           </section>
 
-          <aside className="sticky top-24 flex w-[336px] shrink-0 flex-col rounded-2xl border border-border bg-surface px-10 py-8">
+          <aside className="flex w-full shrink-0 lg:sticky lg:top-24 lg:w-[336px] flex-col rounded-2xl border border-border bg-surface px-5 py-8 sm:px-10">
             <div className="flex items-center gap-3 border-b border-border pb-4">
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-neutral-bg text-caption text-text-secondary">
                 {nameOf(row).slice(0, 1)}
