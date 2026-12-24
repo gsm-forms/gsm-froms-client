@@ -8,11 +8,16 @@ import type { LogicRule, Question, Section } from "./form-types";
  * 서버에 아직 없는 API를 가정한다:
  *   GET    /forms/:id/responses/me → MySubmission (제출한 적 없으면 404)
  *   PUT    /forms/:id/responses/me   body { version, answers: [{ questionId, value }] } → { submittedAt }
- *   DELETE /forms/:id/responses/me → 204
+ *   DELETE /forms/:id/responses/me → 204 (신청 폼은 취소: 기록은 남고 status가 CANCELLED가 되며, 마감 전에는 POST /forms/:id/responses로 다시 신청할 수 있다)
  */
 export type MySubmission = {
   formId: number;
   title: string;
+  /** 신청 폼이면 접수 번호·접수/취소 상태가 붙는다. 서버가 안 주면 설문 */
+  kind?: "SURVEY" | "APPLICATION";
+  receiptNumber?: number;
+  status?: "SUBMITTED" | "CANCELLED";
+  cancelledAt?: string | null;
   version: number;
   submittedAt: string;
   /** 수정할 수 있는 마지막 시각. 수정을 막은 폼이면 null이고 canEdit도 false */
