@@ -140,6 +140,8 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
       const d = new URLSearchParams(window.location.search).get("discord");
       return d === "linked" ? { status: "LINKED", username: "jimin_kim", dmEnabled: true } : d === "failed" ? { status: "FAILED", dmEnabled: false } : { status: "NONE", dmEnabled: false };
     },
+  ],
+  [
     /^\/forms\/\d+\/collaborators$/,
     () => [
       { id: 1, name: "박서연", studentNumber: 2214, role: "EDITOR", status: "ACCEPTED" },
