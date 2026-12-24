@@ -31,9 +31,10 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
   const { data: me } = useMe();
   const sharing = status === "SCHEDULED" || status === "PUBLISHED" || status === "PAUSED";
   return (
-    <header className="sticky top-0 z-40 h-16 border-b border-border bg-surface px-10">
-      <div className="relative mx-auto flex h-full max-w-[1200px] items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface px-3 sm:px-10 md:h-16">
+      {/* 좁은 화면에서는 탭이 두 번째 줄로 내려간다 */}
+      <div className="relative mx-auto flex min-h-14 max-w-[1200px] flex-wrap items-center justify-between gap-x-4 md:h-full md:flex-nowrap">
+        <div className="flex min-w-0 flex-1 items-center gap-3 md:flex-none">
           <Link href={backHref} aria-label="뒤로 가기" className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-disabled">
             <ArrowLeft className="size-5" />
           </Link>
@@ -63,7 +64,7 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
         </div>
 
         {active && (
-          <nav className="absolute bottom-[-1px] left-1/2 flex -translate-x-1/2 items-end gap-6" aria-label="폼 메뉴">
+          <nav className="order-last flex w-full items-end justify-center gap-6 md:absolute md:bottom-[-1px] md:left-1/2 md:order-none md:w-auto md:-translate-x-1/2" aria-label="폼 메뉴">
             {(
               [
                 ["questions", "질문", `/forms/${formId}`],
@@ -117,7 +118,7 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
               <Link href={`/forms/${formId}/settings`}>게시하기</Link>
             </Button>
           ) : null}
-          <span className="ml-1 grid size-10 place-items-center">
+          <span className="ml-1 hidden size-10 place-items-center sm:grid">
             <span className="grid size-8 place-items-center rounded-full bg-neutral-bg text-caption text-text-secondary">
               {me?.name?.[0] ?? "?"}
             </span>

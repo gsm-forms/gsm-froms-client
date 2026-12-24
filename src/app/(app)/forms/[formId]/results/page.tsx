@@ -43,7 +43,7 @@ export default function ResultsPage() {
   return (
     <div className="min-h-dvh bg-canvas">
       <EditorHeader formId={form.id} active="results" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} responseCount={summary?.responseCount} />
-      <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-10 pt-6 pb-20">
+      <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-5 sm:px-10 pt-6 pb-20">
         <div className="flex min-h-10 items-center justify-between gap-4">
           <p className="text-body-small text-text-secondary">{subtitle}</p>
           <Button

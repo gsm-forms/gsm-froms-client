@@ -238,7 +238,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
       <>
         <main className="mx-auto flex w-full max-w-[640px] flex-col gap-6 pb-32">
           <h1 className="text-h1">게시 설정</h1>
-          <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-8 rounded-2xl border border-border bg-surface px-10 py-8">
+          <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-8 rounded-2xl border border-border bg-surface px-5 sm:px-10 py-8">
             <DraftGroup title="응답 대상">{audienceField}</DraftGroup>
             <DraftGroup title="익명 수준" description="게시한 뒤에는 익명성을 낮출 수 없어요.">
               <div>{anonymityField}</div>
@@ -458,7 +458,7 @@ function DraftGroup({ title, description, children }: { title: string; descripti
 /** 피그마 Publish bar: 화면 아래 고정, 높이 80, 640 너비 안에 요약과 버튼 */
 function PublishBar({ summary, children }: { summary: string; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 flex h-20 justify-center border-t border-border bg-surface px-10">
+    <div className="fixed inset-x-0 bottom-0 z-30 flex h-20 justify-center border-t border-border bg-surface px-5 sm:px-10">
       <div className="flex w-full max-w-[640px] items-center justify-between gap-4">
         <p className="min-w-0 truncate text-body-small">{summary}</p>
         <div className="flex shrink-0 gap-2">{children}</div>
@@ -528,7 +528,7 @@ export default function SettingsPage() {
         hasError={!!editor.error}
       />
       <ConflictDialog editor={editor} />
-      <div className="px-10 pt-8">
+      <div className="px-5 sm:px-10 pt-8">
         <SettingsView editor={editor} form={form} />
       </div>
     </div>

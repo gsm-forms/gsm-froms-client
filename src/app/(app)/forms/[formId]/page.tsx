@@ -96,7 +96,7 @@ function SectionCard({
   return (
     <section id={`section-${section.id}`} className="group/section flex scroll-mt-24 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       {index === 0 && (
-        <div className="flex flex-col gap-2 px-10 pt-8 pb-6">
+        <div className="flex flex-col gap-2 px-5 sm:px-10 pt-8 pb-6">
           <CoverField formId={form.id} coverUrl={form.coverUrl} editable={editor.editable} />
           {editor.editable ? (
             <>
@@ -127,7 +127,7 @@ function SectionCard({
         </div>
       )}
 
-      <div className={cn("flex items-start gap-4 px-10 pb-6", index === 0 ? "pt-2" : "pt-8")}>
+      <div className={cn("flex items-start gap-4 px-5 sm:px-10 pb-6", index === 0 ? "pt-2" : "pt-8")}>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <p className="text-caption text-text-secondary">
             섹션 {index + 1} / {total}
@@ -175,7 +175,7 @@ function SectionCard({
       </div>
 
       {questions.length === 0 && (
-        <div className="relative px-10 py-10 text-center text-body-small text-muted">
+        <div className="relative px-5 sm:px-10 py-10 text-center text-body-small text-muted">
           <span className="absolute inset-x-10 top-0 h-px bg-border" aria-hidden />
           아직 질문이 없어요
         </div>
@@ -252,7 +252,7 @@ export default function EditorPage() {
         </div>
       )}
       {/* 피그마 E1: 목차 220 · 캔버스 640 · 오른쪽 균형 칸 220 */}
-      <div className="flex justify-center px-10 pt-8 pb-20">
+      <div className="flex justify-center px-3 pt-8 pb-20 sm:px-10">
         <div className="flex w-full max-w-[1200px] items-start justify-between gap-6">
           <Toc editor={editor} activeId={activeId} />
           <main className="flex w-full max-w-[640px] min-w-0 flex-col gap-4">
@@ -272,7 +272,7 @@ export default function EditorPage() {
             ))}
 
             {editor.sections.length === 0 && (
-              <div className="flex flex-col gap-2 rounded-2xl border border-border bg-surface px-10 pt-8 pb-10">
+              <div className="flex flex-col gap-2 rounded-2xl border border-border bg-surface px-5 sm:px-10 pt-8 pb-10">
                 {editor.editable ? (
                   <CommitInput required value={form.title} maxLength={120} aria-label="폼 제목" className="text-h1" onCommit={(title) => editor.updateInfo({ title })} />
                 ) : (

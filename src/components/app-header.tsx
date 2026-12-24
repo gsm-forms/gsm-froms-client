@@ -23,8 +23,8 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-border bg-surface">
-      <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-6 px-10">
-        <Link href="/" aria-label="GSM Forms 홈" className="flex h-10 w-[240px] shrink-0 items-center">
+      <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:gap-6 sm:px-10">
+        <Link href="/" aria-label="GSM Forms 홈" className="flex h-10 shrink-0 items-center md:w-[240px]">
           <Logo />
         </Link>
         <form
@@ -34,7 +34,7 @@ export function AppHeader() {
             const q = String(new FormData(e.currentTarget).get("keyword") ?? "").trim();
             router.push(q ? `/?keyword=${encodeURIComponent(q)}` : "/");
           }}
-          className="flex h-10 min-w-[240px] flex-1 items-center gap-2 rounded-md border border-border-input bg-surface pl-3 focus-within:border-brand max-w-[600px]"
+          className="flex h-10 min-w-0 flex-1 sm:min-w-[240px] items-center gap-2 rounded-md border border-border-input bg-surface pl-3 focus-within:border-brand max-w-[600px]"
         >
           <Search className="size-5 text-text" />
           <input
@@ -46,7 +46,7 @@ export function AppHeader() {
             className="w-full bg-transparent text-body-small outline-none placeholder:text-text-secondary"
           />
         </form>
-        <div className="flex h-10 w-[240px] shrink-0 items-center justify-end gap-3">
+        <div className="flex h-10 shrink-0 items-center justify-end gap-1 sm:gap-3 md:w-[240px]">
           <NotificationMenu />
           <DropdownMenu>
             <DropdownMenuTrigger

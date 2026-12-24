@@ -45,7 +45,7 @@ export function useSendReminder(formId: number) {
 /** 피그마 GSM/Badge (Dot 스타일, 점 없이 글자만) */
 const Badge = ({ children }: { children: string }) => <span className="flex h-7 items-center text-badge text-neutral">{children}</span>;
 
-const card = "rounded-2xl border border-border bg-surface px-10 py-8";
+const card = "rounded-2xl border border-border bg-surface px-5 sm:px-10 py-8";
 
 /** 피그마 V3 결과 · 제출 현황 */
 export function SubmissionsTab({ formId }: { formId: number }) {
