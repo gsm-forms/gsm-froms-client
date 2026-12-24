@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/confirm-provider";
@@ -20,7 +20,7 @@ import { useFormEditor, type FormEditor, type StatusAction } from "@/lib/editor"
 import { FORM_STATUS_LABEL } from "@/lib/form-status";
 import type { Anonymity, Audience, FormDetail, ResultVisibility, Visibility } from "@/lib/form-types";
 import { formatDue, fromLocalInput, toLocalInput } from "@/lib/format";
-import { isAudienceComplete } from "@/lib/publishing";
+import { fetchAudiencePreview, isAudienceComplete } from "@/lib/publishing";
 import { useSubmissions } from "@/lib/results";
 
 /** 응답 대상 요약 (예: "1·2학년", "2학년 3반 외 2개 반") */
@@ -60,6 +60,7 @@ const sameTime = (a: string | null, b: string | null) =>
 
 function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }) {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const confirm = useConfirm();
   const saved = form.settings;
   const canEdit = form.role === "OWNER" || form.role === "EDITOR";
@@ -143,6 +144,11 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
       const body = scheduling ? { action, publishAt: fromLocalInput(publishAt)! } : { action };
       if (!(await editor.changeStatus(body))) return;
       await queryClient.invalidateQueries({ queryKey: ["share", form.id] });
+      // 게시(예약 포함)하면 피그마 P3 게시 완료 화면으로 보낸다
+      if (action === "PUBLISH" || action === "SCHEDULE") {
+        router.push(`/forms/${form.id}/published`);
+        return;
+      }
     }
     toast(label);
   };
@@ -265,7 +271,18 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
           {isOwner && (
             <Button
               disabled={busy}
-              onClick={() => run(publishMode === "schedule" ? "SCHEDULE" : "PUBLISH", publishMode === "schedule" ? "게시를 예약했어요" : "게시했어요")}
+              onClick={async () => {
+                // 피그마 O1: 게시 전에 한 번 더 확인한다. 첫 응답이 오면 익명 수준을 못 바꾼다
+                const scheduling = publishMode === "schedule";
+                const close = fromLocalInput(closeAt);
+                const who = audienceDirty ? describeAudience(audience) : targetCount !== undefined ? `${targetCount}명` : "응답 대상";
+                const ok = await confirm({
+                  title: scheduling ? "이대로 예약할까요?" : "이대로 게시할까요?",
+                  description: `${who}이 ${close ? `${formatDue(close)}까지 응답해요.` : "마감 없이 응답을 받아요."}\n첫 응답 후에는 익명 수준을 바꿀 수 없어요.`,
+                  confirmLabel: scheduling ? "예약하기" : "게시하기",
+                });
+                if (ok) run(scheduling ? "SCHEDULE" : "PUBLISH", scheduling ? "게시를 예약했어요" : "게시했어요");
+              }}
             >
               {publishMode === "schedule" ? "예약 게시" : "게시하기"}
             </Button>
@@ -328,13 +345,13 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
                     </Button>
                   )}
                   {(status === "SCHEDULED" || status === "PUBLISHED") && (
-                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => confirmThen("일시정지할까요?", "다시 시작할 때까지 응답을 받지 않아요.", "일시정지", "PAUSE", "일시정지했어요")}>
+                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => confirmThen("응답을 잠시 멈출까요?", "새 응답과 답변 수정을 받지 않아요. 이미 받은 응답은 그대로예요.", "일시정지", "PAUSE", "일시정지했어요")}>
                       일시정지
                     </Button>
                   )}
                   {status === "PAUSED" && (
-                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => run("RESUME", "다시 시작했어요")}>
-                      다시 시작
+                    <Button size="sm" disabled={busy} onClick={() => confirmThen("다시 열까요?", "고친 내용이 있으면 새 버전으로 게시돼요.\n이미 받은 응답은 그대로예요.", "다시 열기", "RESUME", "다시 열었어요")}>
+                      다시 열기
                     </Button>
                   )}
                   {(status === "SCHEDULED" || status === "PUBLISHED" || status === "PAUSED") && (
@@ -343,7 +360,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
                     </Button>
                   )}
                   {status === "CLOSED" && (
-                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => confirmThen("이 폼을 보관할까요?", "보관한 폼은 목록에서 따로 모아 봐요.", "보관", "ARCHIVE", "보관했어요")}>
+                    <Button variant="secondary" size="sm" disabled={busy} onClick={() => confirmThen("이 폼을 보관할까요?", "응답과 결과는 그대로 남아요.", "보관", "ARCHIVE", "보관했어요")}>
                       보관
                     </Button>
                   )}
@@ -393,7 +410,26 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
       {(dirty || !canEdit) && (
         <PublishBar summary={canEdit ? "저장하지 않은 변경이 있어요." : "이 폼의 설정은 볼 수만 있어요."}>
           {canEdit && (
-            <Button disabled={busy} onClick={() => run()}>
+            <Button
+              disabled={busy}
+              onClick={async () => {
+                // 피그마 O12: 응답 대상을 바꿔 저장하면 누가 빠지고 새로 들어오는지 먼저 알려 준다
+                if (audienceDirty && isAudienceComplete(audience)) {
+                  const p = await fetchAudiencePreview(form.id, audience).catch(() => null);
+                  if (p) {
+                    const lines = [
+                      `응답 대상이 ${p.before}명에서 ${p.after}명이 돼요.`,
+                      p.removed > 0 ? `대상에서 빠지는 학생 ${p.removed}명` : null,
+                      p.alreadySubmittedRemoved ? `이미 제출한 ${p.alreadySubmittedRemoved}명은 답변을 고칠 수 없게 돼요.` : null,
+                      `새로 대상이 되는 학생 ${p.added}명`,
+                    ].filter(Boolean);
+                    const ok = await confirm({ title: "응답 대상을 바꿀까요?", description: lines.join("\n"), confirmLabel: "대상 바꾸기" });
+                    if (!ok) return;
+                  }
+                }
+                run();
+              }}
+            >
               설정 저장
             </Button>
           )}
