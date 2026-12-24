@@ -122,7 +122,7 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     },
     { page: 1, size: 100, totalCount: formList.length },
   ],
-  [/^\/users\/me$/, () => ({ id: 1, name: "김지민", studentNumber: 2307, grade: 2, classNum: 3, eligible: true, ineligibleReason: null, syncedAt: iso("2026-12-01"), discordLinked: true })],
+  [/^\/users\/me$/, () => ({ id: 1, name: "김지민", email: "s2307@gsm.hs.kr", studentNumber: 2307, grade: 2, classNum: 3, eligible: true, ineligibleReason: null, syncedAt: iso("2026-12-01"), discordLinked: true })],
   [
     /^\/notifications$/,
     () => {

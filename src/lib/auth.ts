@@ -22,6 +22,8 @@ export type Profile = {
   ineligibleReason: IneligibleReason | null;
   syncedAt: string;
   discordLinked: boolean;
+  /** 서버가 아직 주지 않는 값이다. 있으면 계정 메뉴에 보여 준다 (피그마 A1) */
+  email?: string | null;
 };
 
 export const ME_KEY = ["me"] as const;
