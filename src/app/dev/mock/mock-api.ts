@@ -195,6 +195,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     const method = init?.method ?? "GET";
     const json = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ETag: '"1"' } });
+    if (method === "DELETE" && /^\/forms\/\d+\/questions\/\d+$/.test(path)) return new Response(null, { status: 204, headers: { ETag: '"1"' } });
     if (method === "POST" && /^\/forms\/\d+\/responses$/.test(path)) {
       return json({ data: { responseId: "mock", submittedAt: new Date().toISOString(), receipt: "MOCK" } }, 201);
     }
