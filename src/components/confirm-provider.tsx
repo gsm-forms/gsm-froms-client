@@ -50,15 +50,15 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <DialogContent>
           {options && (
             <>
-              <div className="space-y-2">
-                <DialogTitle>{options.title}</DialogTitle>
-                {options.description && <DialogDescription>{options.description}</DialogDescription>}
+              <div>
+                <DialogTitle className="h-10 pr-12 leading-10">{options.title}</DialogTitle>
+                {options.description && <DialogDescription className="whitespace-pre-line">{options.description}</DialogDescription>}
               </div>
               <DialogFooter>
-                <Button type="button" variant="secondary" onClick={() => close(false)}>
+                <Button type="button" variant="secondary" size="sm" onClick={() => close(false)}>
                   취소
                 </Button>
-                <Button type="button" variant={options.danger ? "danger" : "primary"} autoFocus onClick={() => close(true)}>
+                <Button type="button" variant={options.danger ? "danger" : "primary"} size="sm" autoFocus onClick={() => close(true)}>
                   {options.confirmLabel ?? "확인"}
                 </Button>
               </DialogFooter>

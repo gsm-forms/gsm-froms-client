@@ -40,18 +40,24 @@ const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order;
  * 서버는 If-Match(ETag)가 최신일 때만 고치고 매번 새 ETag를 주므로,
  * 모든 쓰기를 한 줄(큐)로 세워 직전 응답의 ETag를 다음 요청에 쓴다.
  */
-export type Conflict = { changes: [string, string][]; retry: () => void };
+/** changes: [필드 이름, 보여 줄 이름, 내 값] */
+export type Conflict = { changes: [string, string, string][]; path: string; retry: () => void };
 
 const FIELD_LABEL: Record<string, string> = { title: "제목", description: "설명", required: "필수 여부", anonymity: "익명 수준", visibility: "공개 범위", resultVisibility: "결과 공개", closeAt: "마감 시각", openAt: "시작 시각" };
 
 const VALUE_LABEL: Record<string, string> = { NAMED: "실명", CREATOR_ANONYMOUS: "제작자 익명", UNLINKED: "비연결 익명", PRIVATE: "제작자만", AFTER_CLOSE: "마감 후 공개", PUBLIC: "바로 공개", LINK: "링크로만", LISTED: "목록에 표시" };
 
+/** 화면에 보여 줄 값 */
+export function displayValue(v: unknown): string {
+  return v === null || v === undefined || v === "" ? "(비어 있음)" : typeof v === "boolean" ? (v ? "켬" : "끔") : (VALUE_LABEL[String(v)] ?? String(v));
+}
+
 /** 충돌로 못 보낸 요청 본문에서 사람이 읽을 수 있는 값만 뽑는다 */
-function summarize(body: unknown): [string, string][] {
+export function summarize(body: unknown): [string, string, string][] {
   if (!body || typeof body !== "object" || Array.isArray(body)) return [];
   return Object.entries(body as Record<string, unknown>)
     .filter(([, v]) => v === null || ["string", "number", "boolean"].includes(typeof v))
-    .map(([k, v]) => [FIELD_LABEL[k] ?? k, v === null || v === "" ? "(비어 있음)" : typeof v === "boolean" ? (v ? "켬" : "끔") : (VALUE_LABEL[String(v)] ?? String(v))]);
+    .map(([k, v]) => [k, FIELD_LABEL[k] ?? k, displayValue(v)]);
 }
 
 export function useFormEditor(formId: number) {
@@ -111,7 +117,7 @@ export function useFormEditor(formId: number) {
           return res.data;
         } catch (e) {
           const conflict = e instanceof ApiError && (e.status === 409 || e.status === 412 || e.status === 428);
-          if (conflict) setConflict({ changes: summarize(body), retry: () => void retryRef.current?.(method, path, body, apply) });
+          if (conflict) setConflict({ changes: summarize(body), path, retry: () => void retryRef.current?.(method, path, body, apply) });
           const message = conflict
             ? "다른 곳에서 폼이 바뀌어서 최신 내용으로 다시 불러왔어요"
             : e instanceof ApiError
@@ -201,11 +207,34 @@ export function useFormEditor(formId: number) {
         ...f,
         questions: f.questions.map((x) => (x.id === id ? q : x)),
       })),
-    deleteQuestion: (id: number) =>
-      mutate<void>("DELETE", `/forms/${formId}/questions/${id}`, undefined, (_, f) => ({
-        ...f,
-        questions: f.questions.filter((x) => x.id !== id),
-      })),
+    /** 지우고 "되돌리기"를 띄운다. 되돌리면 같은 내용으로 다시 만든다 (분기 규칙은 따라오지 않는다) */
+    deleteQuestion: async (id: number) => {
+      const q = form?.questions.find((x) => x.id === id);
+      let deleted = false;
+      await mutate<void>("DELETE", `/forms/${formId}/questions/${id}`, undefined, (_, f) => {
+        deleted = true;
+        return { ...f, questions: f.questions.filter((x) => x.id !== id) };
+      });
+      if (!deleted || !q) return;
+      toast("질문을 삭제했어요.", {
+        action: {
+          label: "되돌리기",
+          onClick: () => {
+            void mutate<{ id: number }>("POST", `/forms/${formId}/questions`, {
+              sectionId: q.sectionId,
+              order: q.order,
+              type: q.type,
+              title: q.title,
+              description: q.description,
+              required: q.required,
+              options: q.options.map(({ label }) => ({ label })),
+              rows: q.rows.map(({ label }) => ({ label })),
+              validation: q.validation,
+            });
+          },
+        },
+      });
+    },
     duplicateQuestion: (id: number) =>
       mutate<{ id: number }>("POST", `/forms/${formId}/questions/${id}/duplicate`, undefined),
 

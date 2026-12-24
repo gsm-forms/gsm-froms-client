@@ -84,44 +84,44 @@ export function HistorySection({ id, formId, responding }: { id?: string; formId
   const selected = picked;
 
   return (
-    <SettingsSection id={id} title="게시 기록">
-      {isPending && <p className="text-body-small text-muted">불러오는 중…</p>}
-      {error && <p className="text-body-small text-error">{errorMessage(error)}</p>}
-      {versions?.length === 0 && <p className="text-body-small text-muted">아직 게시한 적이 없어요</p>}
-      {versions && versions.length > 0 && (
-        <ul>
-          {versions.map((v) => (
-            <li key={v.version} className="flex items-center justify-between gap-4 border-t border-border py-3">
-              <button
-                type="button"
-                aria-pressed={selected === v.version}
-                className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                onClick={() => setPicked(picked === v.version ? null : v.version)}
-              >
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className={cn("text-label", selected === v.version && "text-brand-pressed")}>버전 {v.version}</span>
-                  <span className="truncate text-caption text-text-secondary">
-                    {[formatDateTime(v.publishedAt), v.publishedBy?.name, `응답 ${v.responseCount}개`].filter(Boolean).join(" · ")}
+    <>
+      <SettingsSection id={id} title="게시 기록">
+        {isPending && <p className="text-body-small text-muted">불러오는 중…</p>}
+        {error && <p className="text-body-small text-error">{errorMessage(error)}</p>}
+        {versions?.length === 0 && <p className="text-body-small text-muted">아직 게시한 적이 없어요</p>}
+        {versions && versions.length > 0 && (
+          <ul>
+            {versions.map((v) => (
+              <li key={v.version} className="flex items-center justify-between gap-4 border-t border-border py-4">
+                <button
+                  type="button"
+                  aria-pressed={selected === v.version}
+                  className="flex min-w-0 flex-1 flex-col gap-1 text-left"
+                  onClick={() => setPicked(picked === v.version ? null : v.version)}
+                >
+                  <span className="flex items-baseline gap-2">
+                    <span className={cn("text-label", selected === v.version && "text-brand-pressed")}>버전 {v.version}</span>
+                    {v.version === latest && responding && <span className="text-caption text-text-secondary">지금 응답 받는 버전</span>}
                   </span>
-                </span>
-                {v.version === latest && responding && (
-                  <span className="flex h-7 shrink-0 items-center rounded-full bg-neutral-bg px-3 text-badge text-neutral">게시 중</span>
-                )}
-              </button>
-              <Button type="button" size="sm" variant="secondary" onClick={() => setViewing(v.version)}>
-                이 버전 보기
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+                  <span className="truncate text-caption text-text-secondary">
+                    {[`${formatDateTime(v.publishedAt)} 게시`, v.publishedBy?.name].filter(Boolean).join(", ")}
+                  </span>
+                </button>
+                <span className="shrink-0 text-body-small text-text-secondary">응답 {v.responseCount}개</span>
+                <Button type="button" size="sm" variant="secondary" onClick={() => setViewing(v.version)}>
+                  질문 보기
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SettingsSection>
       {selected !== null && (
-        <div className="border-t border-border pt-4">
-          <h3 className="mb-3 text-label">버전 {selected}에서 바뀐 내용</h3>
+        <SettingsSection title={`버전 ${selected}에서 바뀐 내용`}>
           <Changes formId={formId} version={selected} />
-        </div>
+        </SettingsSection>
       )}
       <VersionDialog formId={formId} version={viewing} onClose={() => setViewing(null)} />
-    </SettingsSection>
+    </>
   );
 }
