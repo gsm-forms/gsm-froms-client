@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/confirm-provider";
@@ -60,6 +60,7 @@ const sameTime = (a: string | null, b: string | null) =>
 
 function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }) {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const confirm = useConfirm();
   const saved = form.settings;
   const canEdit = form.role === "OWNER" || form.role === "EDITOR";
@@ -143,6 +144,11 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
       const body = scheduling ? { action, publishAt: fromLocalInput(publishAt)! } : { action };
       if (!(await editor.changeStatus(body))) return;
       await queryClient.invalidateQueries({ queryKey: ["share", form.id] });
+      // 게시(예약 포함)하면 피그마 P3 게시 완료 화면으로 보낸다
+      if (action === "PUBLISH" || action === "SCHEDULE") {
+        router.push(`/forms/${form.id}/published`);
+        return;
+      }
     }
     toast(label);
   };
