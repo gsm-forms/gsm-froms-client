@@ -133,6 +133,20 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
       closeAt: iso("2026-12-25T18:00:00+09:00"),
     }),
   ],
+  [
+    /^\/forms\/\d+\/collaborators$/,
+    () => [
+      { id: 1, name: "박서연", studentNumber: 2214, role: "EDITOR", status: "ACCEPTED" },
+      { id: 2, name: "이준호", studentNumber: 2311, role: "VIEWER", status: "PENDING" },
+    ],
+  ],
+  [
+    /^\/users\/search$/,
+    () => [
+      { id: 21, name: "박서연", studentNumber: 2214 },
+      { id: 22, name: "박서준", studentNumber: 2118 },
+    ],
+  ],
   [/^\/forms\/\d+$/, () => MOCK_FORM],
   [/^\/forms\/\d+\/share$/, () => ({ url: "http://localhost:3000/forms/1/respond", qrCodeUrl: "" })],
   [/^\/forms\/\d+\/versions$/, () => [{ version: 1, publishedAt: iso("2026-12-04T09:00:00+09:00"), publishedBy: { id: 1, name: "김선생" }, responseCount: 137 }]],
@@ -203,6 +217,8 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     const failure = { notfound: [404, "NOT_FOUND"], closed: [410, "FORM_CLOSED"], notopen: [423, "FORM_NOT_OPEN"], forbidden: [403, "NOT_ELIGIBLE"] }[new URLSearchParams(window.location.search).get("state") ?? ""];
     if (failure && /^\/forms\/\d+\/respond$/.test(path)) return json({ error: { code: failure[1], message: "mock" } }, failure[0] as number);
     if (method === "DELETE" && /^\/forms\/\d+$/.test(path)) return new Response(null, { status: 204 });
+    if (method === "POST" && /^\/forms\/\d+\/collaborators$/.test(path)) return json({ data: { id: 3 } }, 201);
+    if (method === "DELETE" && /^\/forms\/\d+\/collaborators\/\d+$/.test(path)) return new Response(null, { status: 204 });
     if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);
     const route = routes.find(([re]) => re.test(path));
     if (!route) return json({ error: { code: "NOT_FOUND", message: `목업에 없는 API: ${path}` } }, 404);
