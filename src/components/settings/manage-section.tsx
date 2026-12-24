@@ -19,8 +19,8 @@ export function ManageSection({ id, formId, title }: { id?: string; formId: numb
   const remove = async () => {
     const ok = await confirm({
       title: "이 폼을 삭제할까요?",
-      description: `“${title}”과 응답이 모두 지워지고 되돌릴 수 없어요.`,
-      confirmLabel: "삭제",
+      description: `“${title}”과 받은 응답이 지워져요.\n되돌릴 수 없어요.`,
+      confirmLabel: "삭제하기",
       danger: true,
     });
     if (!ok) return;

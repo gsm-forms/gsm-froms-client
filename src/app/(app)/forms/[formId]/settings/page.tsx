@@ -192,7 +192,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
       <label className="text-label" htmlFor="close-at">
         마감
       </label>
-      <DateTimeField id="close-at" placeholder="마감 없음" value={closeAt} onChange={setCloseAt} />
+      <DateTimeField id="close-at" placeholder="마감 없음" value={closeAt} onChange={setCloseAt} rangeFrom={publishAt} rangeTo={closeAt} />
     </div>
   );
   const startField = (
@@ -200,7 +200,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
       <label className="text-label" htmlFor="publish-at">
         시작
       </label>
-      <DateTimeField id="publish-at" placeholder="바로 게시" defaultTime="09:00" value={publishAt} onChange={setPublishAt} />
+      <DateTimeField id="publish-at" placeholder="바로 게시" defaultTime="09:00" value={publishAt} onChange={setPublishAt} rangeFrom={publishAt} rangeTo={closeAt} />
     </div>
   );
   const afterSubmitField = (
