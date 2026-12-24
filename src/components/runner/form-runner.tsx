@@ -24,6 +24,7 @@ import { QuestionField } from "./question-field";
 export type RunnerForm = {
   formId?: number;
   title: string;
+  coverUrl?: string | null;
   description: string | null;
   sections: Section[];
   questions: Question[];
@@ -287,7 +288,11 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
         ) : phase === "intro" ? (
           <>
             <Card>
-              <div className="h-28 rounded-lg bg-linear-to-br sm:h-40 from-tint to-[#ffe4d6]" aria-hidden />
+              <div
+                className="h-28 rounded-lg bg-linear-to-br bg-cover bg-center sm:h-40 from-tint to-[#ffe4d6]"
+                style={form.coverUrl ? { backgroundImage: `url("${form.coverUrl}")` } : undefined}
+                aria-hidden
+              />
               <p className="mt-8 text-caption text-text-secondary">
                 {mode === "preview" ? "미리보기" : `질문 ${questionCount}개`}
               </p>

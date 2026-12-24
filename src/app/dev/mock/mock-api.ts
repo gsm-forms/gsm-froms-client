@@ -39,6 +39,7 @@ export const MOCK_FORM: FormDetail = {
   id: 1,
   title: "학교 축제 프로그램 수요조사",
   description: "올해 축제에서 운영할 프로그램을 정하기 위한 설문이에요. 5분 정도 걸려요.",
+  coverUrl: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cover") ? "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="558" height="140"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e0fb"/><stop offset="1" stop-color="#ffe4d6"/></linearGradient></defs><rect width="558" height="140" fill="url(#g)"/></svg>') : null,
   status: status as FormDetail["status"],
   role: "OWNER",
   sections: [
@@ -225,6 +226,13 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     if (method === "DELETE" && /^\/forms\/\d+$/.test(path)) return new Response(null, { status: 204 });
     if (method === "DELETE" && /^\/forms\/\d+\/responses\/me$/.test(path)) return new Response(null, { status: 204 });
     if (method === "PUT" && /^\/forms\/\d+\/responses\/me$/.test(path)) return json({ data: { submittedAt: new Date().toISOString() } });
+    if (method === "POST" && /^\/forms\/\d+\/cover$/.test(path)) {
+      const file = init?.body instanceof FormData ? (init.body.get("file") as File | null) : null;
+      return json({ data: { coverUrl: file ? URL.createObjectURL(file) : "" } }, 201);
+    }
+    if (method === "DELETE" && /^\/forms\/\d+\/cover$/.test(path)) return new Response(null, { status: 204 });
+    // 복제(폼·섹션·질문 만들기)와 템플릿 저장은 성공한 것처럼 답한다
+    if (method === "POST" && (/^\/forms(\/\d+\/(sections|questions))?$/.test(path) || path === "/templates")) return json({ data: { id: 99 } }, 201);
     if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);
     const route = routes.find(([re]) => re.test(path));
     if (!route) return json({ error: { code: "NOT_FOUND", message: `목업에 없는 API: ${path}` } }, 404);
