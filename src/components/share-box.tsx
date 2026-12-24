@@ -1,25 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast";
 import { useShare } from "@/lib/publishing";
+import { useSubmissions } from "@/lib/results";
 
-/** 응답 링크와 QR. 게시(예약 포함) 중인 폼에서만 쓴다 */
+/** 피그마 O16 공유하기: 응답 링크, QR 코드, 제출할 수 있는 사람. 게시(예약 포함) 중인 폼에서만 쓴다 */
 export function ShareBox({ formId }: { formId: number }) {
   const { data, error } = useShare(formId, true);
+  const targetCount = useSubmissions(formId).data?.targetCount;
   const [copied, setCopied] = useState(false);
   if (error) return <p className="text-body-small text-muted">공유 링크를 만들지 못했어요</p>;
   if (!data) return <p className="text-body-small text-muted">링크를 만드는 중…</p>;
   return (
-    <div className="flex flex-col gap-6 sm:flex-row">
-      {/* eslint-disable-next-line @next/next/no-img-element -- 서버가 만든 data: URL이라 최적화할 필요가 없다 */}
-      <img src={data.qrCodeUrl} alt="응답 링크 QR 코드" className="size-40 rounded-md border border-border" />
-      <div className="min-w-0 flex-1 space-y-3">
-        <p className="text-body-small text-text-secondary">이 링크로 응답을 받아요</p>
-        <div className="flex gap-2">
-          <Input readOnly value={data.url} aria-label="응답 링크" onFocus={(e) => e.currentTarget.select()} />
+    <div className="flex flex-col gap-6">
+      <section>
+        <h3 className="text-label">응답 링크</h3>
+        <div className="mt-2 flex gap-2">
+          <input
+            readOnly
+            value={data.url}
+            aria-label="응답 링크"
+            onFocus={(e) => e.currentTarget.select()}
+            className="h-12 min-w-0 flex-1 rounded-md border border-border-input bg-neutral-bg px-4 text-body outline-none"
+          />
           <Button
             type="button"
             variant="secondary"
@@ -35,10 +40,34 @@ export function ShareBox({ formId }: { formId: number }) {
               }
             }}
           >
-            {copied ? "복사됨" : "복사"}
+            {copied ? "복사됨" : "링크 복사"}
           </Button>
         </div>
-      </div>
+      </section>
+
+      <section className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+        {/* eslint-disable-next-line @next/next/no-img-element -- 서버가 만든 data: URL이라 최적화할 필요가 없다 */}
+        <img src={data.qrCodeUrl} alt="응답 링크 QR 코드" className="size-48 shrink-0 rounded-xl border border-border bg-surface p-2" />
+        <div>
+          <h3 className="text-label">QR 코드</h3>
+          <p className="mt-1 text-body-small text-text-secondary">휴대폰 카메라로 찍으면 바로 열려요.</p>
+          <Button asChild variant="secondary" size="sm" className="mt-4">
+            <a href={data.qrCodeUrl} download={`gsm-forms-${formId}-qr.png`}>
+              QR 이미지 저장
+            </a>
+          </Button>
+        </div>
+      </section>
+
+      {targetCount !== undefined && (
+        <section className="flex items-center justify-between gap-4 border-t border-border pt-6">
+          <div>
+            <h3 className="text-label">제출할 수 있는 사람</h3>
+            <p className="mt-0.5 text-body-small text-text-secondary">링크를 받아도 응답 대상만 제출할 수 있어요.</p>
+          </div>
+          <span className="shrink-0 text-label">{targetCount}명</span>
+        </section>
+      )}
     </div>
   );
 }

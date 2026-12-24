@@ -104,10 +104,10 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
                   공유하기
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-[560px]">
-                <div className="mb-6 space-y-2">
+              <DialogContent className="max-w-[600px]">
+                <div className="mb-6 pr-12">
                   <DialogTitle>공유하기</DialogTitle>
-                  <DialogDescription>링크나 QR을 응답 대상 학생에게 알려 주세요.</DialogDescription>
+                  <DialogDescription className="truncate">{title}</DialogDescription>
                 </div>
                 <ShareBox formId={formId} />
               </DialogContent>
