@@ -11,7 +11,7 @@ export const FORM_ROLE_LABEL: Record<FormRole, string> = {
   OWNER: "내가 만든 폼",
   EDITOR: "편집자",
   RESULT_MANAGER: "결과 관리자",
-  VIEWER: "보기 전용",
+  VIEWER: "조회자",
 };
 
 /** GET /forms 항목 */
@@ -21,6 +21,15 @@ export type FormSummary = {
   status: FormStatus;
   role: FormRole;
   responseCount: number;
+  /** 아래 네 가지는 서버가 아직 안 줄 수 있다. 없으면 카드에서 그 줄을 뺀다 */
+  /** 응답 대상 인원 (진행 바와 "응답 N / M명") */
+  targetCount?: number | null;
+  /** 응답 대상 이름. 예: "전교생", "2학년", "1, 2학년" */
+  audienceLabel?: string | null;
+  /** 폼을 만든 사람. 내가 만든 폼이 아닐 때 "조회자 · 박서연 소유"로 보인다 */
+  owner?: { name: string } | null;
+  /** 지금 DM을 보낼 수 있는 미제출자 수 ("곧 마감되는 폼"의 알림 보내기 버튼) */
+  sendableCount?: number | null;
   openAt: string | null;
   closeAt: string | null;
   updatedAt: string;

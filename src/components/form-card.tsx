@@ -11,6 +11,8 @@ type Props = {
   title: string;
   /** 예: "2학년 대상 · 12월 11일 마감" */
   meta: string;
+  /** 메타 아래 작은 글씨. 예: "조회자 · 박서연 소유" */
+  roleLine?: string;
   /** 카드 아래 왼쪽 문구. 예: "응답 137 / 203명", "2분 전 저장" */
   summary?: string;
   /** 응답 수와 대상 수. 대상이 없으면 진행 바를 비워 둔다 */
@@ -23,7 +25,7 @@ type Props = {
 };
 
 /** 피그마 GSM/Form card: 높이 224, 모서리 16, 안쪽 24. 마감·보관된 폼은 회색 바탕 */
-export function FormCard({ href, status, title, meta, summary, responseCount, targetCount, note, menu }: Props) {
+export function FormCard({ href, status, title, meta, roleLine, summary, responseCount, targetCount, note, menu }: Props) {
   const closed = status === "CLOSED" || status === "ARCHIVED";
   const showProgress = status !== "DRAFT";
   const percent = targetCount ? Math.min(100, Math.round(((responseCount ?? 0) / targetCount) * 100)) : 0;
@@ -42,9 +44,10 @@ export function FormCard({ href, status, title, meta, summary, responseCount, ta
         <span className="text-caption text-text-secondary">{FORM_STATUS_LABEL[status]}</span>
         <h3 className="truncate text-body font-semibold">{title}</h3>
         <p className="text-body-small text-text-secondary">{meta}</p>
+        {roleLine && <p className="text-caption text-text-secondary">{roleLine}</p>}
       </div>
       <div className="flex-1" />
-      <div className="h-1">
+      <div className="h-1 shrink-0">
         {showProgress && (
           <div className={cn("h-full overflow-hidden rounded-full", closed ? "bg-border-input" : "bg-neutral-bg")}>
             <div className="h-full rounded-full bg-muted" style={{ width: `${percent}%` }} />

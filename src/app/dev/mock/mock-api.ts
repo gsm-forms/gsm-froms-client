@@ -47,6 +47,7 @@ export const MOCK_FORM: FormDetail = {
   description: "올해 축제에서 운영할 프로그램을 정하기 위한 설문이에요. 5분 정도 걸려요.",
   coverUrl: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cover") ? "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="558" height="140"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e0fb"/><stop offset="1" stop-color="#ffe4d6"/></linearGradient></defs><rect width="558" height="140" fill="url(#g)"/></svg>') : null,
   status: status as FormDetail["status"],
+  ...(status === "PAUSED" && { pausedAt: iso("2026-12-08T15:00:00+09:00"), pausedBy: { name: "김지민" } }),
   role: "OWNER",
   sections: [
     { id: 1, title: "기본 정보", description: null, order: 1 },
@@ -94,12 +95,18 @@ const notSubmitted = [
 ].map(([name, studentNumber, grade, classNum, discordLinked], i) => ({ id: i + 1, name, studentNumber, grade, classNum, discordLinked }));
 
 const formList = [
-  { id: 1, title: "학교 축제 프로그램 수요조사", status: "PUBLISHED", role: "OWNER", responseCount: 137, openAt: iso("2026-12-04T09:00:00+09:00"), closeAt: iso("2026-12-25T18:00:00+09:00"), updatedAt: iso("2026-12-20T10:00:00+09:00") },
-  { id: 2, title: "2학년 진로 상담 신청", status: "PUBLISHED", role: "OWNER", responseCount: 54, openAt: iso("2026-12-10T09:00:00+09:00"), closeAt: iso("2026-12-24T18:00:00+09:00"), updatedAt: iso("2026-12-21T10:00:00+09:00") },
+  { id: 1, title: "학교 축제 프로그램 수요조사", status: "PUBLISHED", role: "OWNER", responseCount: 137, targetCount: 203, audienceLabel: "2학년", sendableCount: 66, openAt: iso("2026-12-04T09:00:00+09:00"), closeAt: iso("2026-12-25T18:00:00+09:00"), updatedAt: iso("2026-12-20T10:00:00+09:00") },
+  { id: 2, title: "2학년 진로 상담 신청", status: "PUBLISHED", role: "OWNER", responseCount: 54, targetCount: 38, audienceLabel: "1, 2학년", sendableCount: 7, openAt: iso("2026-12-10T09:00:00+09:00"), closeAt: iso("2026-12-24T18:00:00+09:00"), updatedAt: iso("2026-12-21T10:00:00+09:00") },
   { id: 3, title: "동아리 박람회 부스 배치", status: "SCHEDULED", role: "OWNER", responseCount: 0, openAt: iso("2026-12-28T09:00:00+09:00"), closeAt: iso("2027-01-05T18:00:00+09:00"), updatedAt: iso("2026-12-22T10:00:00+09:00") },
-  { id: 4, title: "기숙사 만족도 조사", status: "DRAFT", role: "OWNER", responseCount: 0, openAt: null, closeAt: null, updatedAt: iso("2026-12-22T15:00:00+09:00") },
+  { id: 4, title: "기숙사 만족도 조사", status: "DRAFT", role: "OWNER", responseCount: 0, audienceLabel: null, openAt: null, closeAt: null, updatedAt: iso("2026-12-22T15:00:00+09:00") },
   { id: 5, title: "1학기 급식 설문", status: "CLOSED", role: "OWNER", responseCount: 312, openAt: iso("2026-06-01T09:00:00+09:00"), closeAt: iso("2026-06-14T18:00:00+09:00"), updatedAt: iso("2026-06-14T18:00:00+09:00") },
   { id: 6, title: "체육대회 종목 투표", status: "PAUSED", role: "OWNER", responseCount: 88, openAt: iso("2026-12-01T09:00:00+09:00"), closeAt: iso("2026-12-30T18:00:00+09:00"), updatedAt: iso("2026-12-19T10:00:00+09:00") },
+];
+
+// 공유받은 폼 탭(scope=shared)
+const sharedList = [
+  { id: 11, title: "학생회 공약 의견 수렴", status: "PUBLISHED", role: "VIEWER", owner: { name: "박서연" }, responseCount: 287, targetCount: 392, audienceLabel: "전교생", openAt: iso("2026-12-04T09:00:00+09:00"), closeAt: iso("2026-12-12T18:00:00+09:00"), updatedAt: iso("2026-12-10T10:00:00+09:00") },
+  { id: 12, title: "코딩 캠프 참가 신청", status: "DRAFT", role: "EDITOR", owner: { name: "이준호" }, responseCount: 0, audienceLabel: null, openAt: null, closeAt: null, updatedAt: iso("2026-12-23T14:00:00+09:00") },
 ];
 
 const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
@@ -108,8 +115,10 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     (url) => {
       // ?empty=1 은 폼이 하나도 없는 처음 사용 화면, keyword는 제목 검색
       if (new URLSearchParams(window.location.search).get("empty")) return [];
+      if (url.searchParams.get("scope") === "shared") return sharedList;
       const keyword = url.searchParams.get("keyword");
-      return keyword ? formList.filter((f) => f.title.includes(keyword)) : formList;
+      const all = [...formList, ...sharedList];
+      return keyword ? all.filter((f) => f.title.includes(keyword)) : all;
     },
     { page: 1, size: 100, totalCount: formList.length },
   ],
