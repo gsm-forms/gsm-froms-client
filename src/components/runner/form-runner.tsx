@@ -137,11 +137,14 @@ export function StatusNotice({
   headerTitle = "",
   title,
   body,
+  extra,
   action,
 }: {
   headerTitle?: string;
   title: string;
   body?: string;
+  /** 안내와 버튼 사이에 넣을 내용 (예: 폼 이름과 공개 시점) */
+  extra?: ReactNode;
   action?: ReactNode;
 }) {
   return (
@@ -152,6 +155,7 @@ export function StatusNotice({
           <Image src="/logo-mark.png" alt="" width={48} height={48} className="mx-auto" />
           <h1 className="mt-6 text-h1">{title}</h1>
           {body && <p className="mt-2 text-body-small text-text-secondary">{body}</p>}
+          {extra}
           <div className="mt-6 flex justify-center gap-2">
             {action ?? (
               <Button asChild>
