@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
+import { ApiError } from "@/lib/api";
+import { useFormEditor } from "@/lib/editor";
 import { useShare } from "@/lib/publishing";
 import { useSubmissions } from "@/lib/results";
 
@@ -10,6 +13,9 @@ import { useSubmissions } from "@/lib/results";
 export function ShareBox({ formId }: { formId: number }) {
   const { data, error } = useShare(formId, true);
   const targetCount = useSubmissions(formId).data?.targetCount;
+  // 홈 검색에 보이기 = 공개 범위(목록에 표시). 설정 화면의 "공개 범위"와 같은 값이다
+  const editor = useFormEditor(formId);
+  const listed = editor.form?.settings.visibility === "LISTED";
   const [copied, setCopied] = useState(false);
   if (error) return <p className="text-body-small text-muted">공유 링크를 만들지 못했어요</p>;
   if (!data) return <p className="text-body-small text-muted">링크를 만드는 중…</p>;
@@ -59,8 +65,29 @@ export function ShareBox({ formId }: { formId: number }) {
         </div>
       </section>
 
-      {targetCount !== undefined && (
+      {editor.form && (
         <section className="flex items-center justify-between gap-4 border-t border-border pt-6">
+          <div>
+            <h3 className="text-label">홈 검색에 보이기</h3>
+            <p className="mt-0.5 text-body-small text-text-secondary">끄면 링크를 받은 사람만 열 수 있어요.</p>
+          </div>
+          <Switch
+            aria-label="홈 검색에 보이기"
+            checked={listed}
+            disabled={editor.form.role !== "OWNER" && editor.form.role !== "EDITOR"}
+            onCheckedChange={async (on) => {
+              try {
+                await editor.updateSettings({ visibility: on ? "LISTED" : "LINK" });
+              } catch (e) {
+                toast(e instanceof ApiError ? e.message : "공개 범위를 바꾸지 못했어요");
+              }
+            }}
+          />
+        </section>
+      )}
+
+      {targetCount !== undefined && (
+        <section className={editor.form ? "flex items-center justify-between gap-4" : "flex items-center justify-between gap-4 border-t border-border pt-6"}>
           <div>
             <h3 className="text-label">제출할 수 있는 사람</h3>
             <p className="mt-0.5 text-body-small text-text-secondary">링크를 받아도 응답 대상만 제출할 수 있어요.</p>
