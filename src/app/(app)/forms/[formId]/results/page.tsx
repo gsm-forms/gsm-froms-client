@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { useConfirm } from "@/components/confirm-provider";
 import { EditorHeader } from "@/components/editor/editor-header";
 import { ResponsesTab } from "@/components/results/responses-tab";
 import { SubmissionsTab } from "@/components/results/submissions-tab";
@@ -18,6 +19,7 @@ export default function ResultsPage() {
   const params = useParams<{ formId: string }>();
   const formId = Number(params.formId);
   const editor = useFormEditor(formId);
+  const confirm = useConfirm();
   const { form } = editor;
   const initialTab = useSearchParams().get("tab");
   const [tab, setTab] = useState(initialTab === "summary" || initialTab === "responses" ? initialTab : "submissions");
@@ -55,10 +57,25 @@ export default function ResultsPage() {
       <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-10 pt-6 pb-20">
         <div className="flex min-h-10 items-center justify-between gap-4">
           <p className="text-body-small text-text-secondary">{subtitle}</p>
-          <Button asChild variant="secondary" size="sm">
-            <a href={exportUrl(form.id)} download>
-              내보내기
-            </a>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={async () => {
+              // 피그마 O5: 내려받기 전에 확인한다. 서버는 CSV 파일을 준다
+              const count = summary?.responseCount;
+              const ok = await confirm({
+                title: "응답을 내보낼까요?",
+                description: `${count !== undefined ? `응답 ${count}개를` : "응답을"} CSV 파일로 내려받아요.\n다운로드 기록이 남아요.`,
+                confirmLabel: "내려받기",
+              });
+              if (!ok) return;
+              const a = document.createElement("a");
+              a.href = exportUrl(form.id);
+              a.download = "";
+              a.click();
+            }}
+          >
+            내보내기
           </Button>
         </div>
 

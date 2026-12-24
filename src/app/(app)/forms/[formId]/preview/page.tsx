@@ -30,12 +30,9 @@ export default function PreviewPage() {
       mode="preview"
       form={form}
       topRight={
-        <>
-          <span className="rounded-sm bg-accent px-2 py-1 text-caption font-medium text-brand">미리보기</span>
-          <Button asChild size="sm" variant="secondary">
-            <Link href={`/forms/${form.id}`}>편집으로</Link>
-          </Button>
-        </>
+        <Button asChild size="sm" variant="secondary">
+          <Link href={`/forms/${form.id}`}>편집으로 돌아가기</Link>
+        </Button>
       }
     />
   );
