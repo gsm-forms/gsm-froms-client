@@ -35,8 +35,14 @@ const TYPES_SAMPLE = {
 
 const status = (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("status")) || "PUBLISHED";
 
+// ?application=1 이면 신청 폼, &cancelled=1 이면 내 신청이 취소된 상태
+const qs = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
+const application = qs.get("application") === "1";
+const cancelled = qs.get("cancelled") === "1";
+
 export const MOCK_FORM: FormDetail = {
   id: 1,
+  ...(application && { kind: "APPLICATION" as const }),
   title: "학교 축제 프로그램 수요조사",
   description: "올해 축제에서 운영할 프로그램을 정하기 위한 설문이에요. 5분 정도 걸려요.",
   coverUrl: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cover") ? "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="558" height="140"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e0fb"/><stop offset="1" stop-color="#ffe4d6"/></linearGradient></defs><rect width="558" height="140" fill="url(#g)"/></svg>') : null,
@@ -131,6 +137,7 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
       respondent: { name: "김지민", studentNumber: 2307 },
       anonymity: "NAMED",
       submitted: new URLSearchParams(window.location.search).get("state") === "submitted",
+      ...(application && { kind: "APPLICATION", mine: { receiptNumber: 42, submittedAt: iso("2026-12-06T10:12:00+09:00") } }),
       closeAt: iso("2026-12-25T18:00:00+09:00"),
     }),
   ],
@@ -174,6 +181,7 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     () => ({
       formId: 1,
       title: MOCK_FORM.title,
+      ...(application && { kind: "APPLICATION", receiptNumber: 42, status: cancelled ? "CANCELLED" : "SUBMITTED", cancelledAt: cancelled ? iso("2026-12-07T09:30:00+09:00") : null }),
       version: 1,
       submittedAt: iso("2026-12-05T16:00:00+09:00"),
       editableUntil: iso("2026-12-11T18:00:00+09:00"),
@@ -184,6 +192,23 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
       logic: [],
       answers: { 1: "c1", 2: 4, 3: "2026-12-11", 4: "GSM 사운드", 5: 4 },
       history: [
+        ...(cancelled ? [{ at: iso("2026-12-07T09:30:00+09:00"), summary: "신청 취소" }] : []),
+        { at: iso("2026-12-06T09:20:00+09:00"), summary: application ? "신청 접수" : "1개 문항 수정" },
+        ...(application ? [] : [{ at: iso("2026-12-06T08:15:00+09:00"), summary: "처음 제출" }]),
+      ],
+    }),
+  ],
+  [
+    /^\/forms\/\d+\/results\/public$/,
+    () => ({
+      formId: 1,
+      title: MOCK_FORM.title,
+      closeAt: iso("2026-12-11T18:00:00+09:00"),
+      responseCount: 137,
+      questions: [
+        { id: 1, title: "참여하고 싶은 프로그램", answerCount: 137, bars: [{ label: "공연", percent: 47, mine: false }, { label: "체험 부스", percent: 35, mine: true }, { label: "스포츠", percent: 18, mine: false }] },
+        { id: 2, title: "이번 축제 준비에 얼마나 만족하나요?", answerCount: 137, average: 3.8, bars: [{ label: "1 전혀 아니다", percent: 4, mine: false }, { label: "2", percent: 9, mine: false }, { label: "3", percent: 19, mine: false }, { label: "4", percent: 41, mine: true }, { label: "5 매우 그렇다", percent: 27, mine: false }] },
+        { id: 6, title: "운영하고 싶은 부스 주제", answerCount: 3, hidden: "TOO_FEW" },
         { at: iso("2026-12-06T09:20:00+09:00"), summary: "1개 문항 수정" },
         { at: iso("2026-12-06T08:15:00+09:00"), summary: "처음 제출" },
       ],
