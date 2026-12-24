@@ -21,15 +21,19 @@ type Props = {
   hasError: boolean;
   /** 응답 탭 옆 숫자. 모르면 숨긴다 */
   responseCount?: number;
+  /** 조회자 보기: 탭, 미리보기, 공유하기를 숨긴다 */
+  viewer?: boolean;
 };
 
 /**
  * 피그마 GSM/Editor header: 뒤로 · 제목과 저장 상태 | 질문/응답/설정 밑줄 탭(가운데) | 미리보기 · 공유하기 · 계정.
  * 저장 상태는 구름 아이콘과 글자(저장됨·저장 중·저장 실패)로 보여 준다. 응답 화면과 초안 게시 설정(탭 없음)에서는 숨긴다 (피그마 V1, P1).
  */
-export function EditorHeader({ formId, active, backHref = "/", title, status, saving, hasError, responseCount }: Props) {
+export function EditorHeader({ formId, active, backHref = "/", title, status, saving, hasError, responseCount, viewer }: Props) {
   const { data: me } = useMe();
-  const sharing = status === "SCHEDULED" || status === "PUBLISHED" || status === "PAUSED";
+  // 조회자는 질문/설정으로 갈 수 없어서 탭, 미리보기, 공유하기를 숨긴다 (피그마 V5)
+  const tabs = !!active && !viewer;
+  const sharing = !viewer && (status === "SCHEDULED" || status === "PUBLISHED" || status === "PAUSED");
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-surface px-3 sm:px-10 md:h-16">
       {/* 좁은 화면에서는 탭이 두 번째 줄로 내려간다 */}
@@ -63,7 +67,7 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
           </div>
         </div>
 
-        {active && (
+        {tabs && (
           <nav className="order-last flex w-full items-end justify-center gap-6 md:absolute md:bottom-[-1px] md:left-1/2 md:order-none md:w-auto md:-translate-x-1/2" aria-label="폼 메뉴">
             {(
               [
@@ -93,7 +97,7 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
         )}
 
         <div className="flex shrink-0 items-center gap-2">
-          {active && (
+          {tabs && (
             <Button variant="secondary" size="sm" asChild>
               <Link href={`/forms/${formId}/preview`}>미리보기</Link>
             </Button>
@@ -113,7 +117,7 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
                 <ShareBox formId={formId} />
               </DialogContent>
             </Dialog>
-          ) : status === "DRAFT" && active === "questions" ? (
+          ) : !viewer && status === "DRAFT" && active === "questions" ? (
             <Button size="sm" asChild>
               <Link href={`/forms/${formId}/settings`}>게시하기</Link>
             </Button>

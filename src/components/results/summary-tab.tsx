@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -22,7 +23,8 @@ const field = "w-auto px-4 text-body font-normal";
 const LARGE_TITLE = new Set(["SCALE", "SHORT_TEXT", "LONG_TEXT"]);
 
 /** 피그마 V1 결과 · 요약 */
-export function SummaryTab({ editor, formId, onShowSubmissions }: { editor: FormEditor; formId: number; onShowSubmissions: () => void }) {
+/** viewer: 조회자 보기. 알림을 보낼 수 없고, 글 답변은 가린다 (피그마 V5) */
+export function SummaryTab({ editor, formId, onShowSubmissions, viewer = false }: { editor: FormEditor; formId: number; onShowSubmissions: () => void; viewer?: boolean }) {
   const [filter, setFilter] = useState<SummaryFilter>({});
   const { data, error, isPending, dataUpdatedAt } = useResultSummary(formId, filter);
   // 명단이 없는 폼(예: 링크 공개)은 제출 현황이 없다. 없으면 응답 수만 보여 준다
@@ -64,13 +66,14 @@ export function SummaryTab({ editor, formId, onShowSubmissions }: { editor: Form
         todayCount={data.todayCount}
         targetCount={filtered ? data.targetCount : (submissions?.targetCount ?? data.targetCount)}
         submissions={filtered ? undefined : submissions}
+        viewer={viewer}
         closeAt={editor.form?.settings.closeAt ?? null}
       />
-      {!filtered && submissions && submissions.notSubmitted.length > 0 && <ClassBreakdown submissions={submissions} onShowSubmissions={onShowSubmissions} />}
+      {!filtered && submissions && submissions.notSubmitted.length > 0 && <ClassBreakdown submissions={submissions} onShowSubmissions={viewer ? undefined : onShowSubmissions} />}
       {data.responseCount === 0 ? (
         <p className={cn(card, "text-center text-body-small text-muted")}>아직 응답이 없어요</p>
       ) : (
-        questions.map((q) => <QuestionChart key={q.id} question={q} summary={byId.get(q.id)} />)
+        questions.map((q) => <QuestionChart key={q.id} question={q} summary={byId.get(q.id)} viewer={viewer} />)
       )}
     </div>
   );
@@ -83,6 +86,7 @@ function Overview({
   targetCount,
   submissions,
   closeAt,
+  viewer,
 }: {
   formId: number;
   responseCount: number;
@@ -90,6 +94,7 @@ function Overview({
   targetCount: number | null;
   submissions: Submissions | undefined;
   closeAt: string | null;
+  viewer: boolean;
 }) {
   const reminder = useSendReminder(formId);
   const [now] = useState(() => Date.now());
@@ -130,8 +135,10 @@ function Overview({
               <span className={stat}>{submissions.notSubmitted.length}</span>
               <span className="text-body font-semibold">명</span>
             </p>
-            <p className="text-body-small text-text-secondary">Discord로 {submissions.notification.sendable}명에게 보낼 수 있어요</p>
-            {submissions.notification.sendable > 0 && (
+            <p className="text-body-small text-text-secondary">
+              {viewer ? "알림은 편집자만 보낼 수 있어요" : `Discord로 ${submissions.notification.sendable}명에게 보낼 수 있어요`}
+            </p>
+            {!viewer && submissions.notification.sendable > 0 && (
               <Button size="sm" disabled={reminder.pending} onClick={() => reminder.run(submissions.notification.sendable)}>
                 {reminder.pending ? "보내는 중…" : "미제출 DM 보내기"}
               </Button>
@@ -157,7 +164,7 @@ function Overview({
 }
 
 /** 반별 미제출. 반 전체 인원은 API에 없어서 미제출 수만 막대로 비교한다 */
-function ClassBreakdown({ submissions, onShowSubmissions }: { submissions: Submissions; onShowSubmissions: () => void }) {
+function ClassBreakdown({ submissions, onShowSubmissions }: { submissions: Submissions; onShowSubmissions?: () => void }) {
   const counts = new Map<string, { label: string; count: number }>();
   for (const s of submissions.notSubmitted) {
     const key = `${s.grade}-${s.classNum}`;
@@ -175,9 +182,11 @@ function ClassBreakdown({ submissions, onShowSubmissions }: { submissions: Submi
           <h2 className="text-body font-semibold">반별 미제출</h2>
           <p className="text-body-small text-text-secondary">미제출이 많은 반부터 보여요</p>
         </div>
-        <Button variant="ghost" size="sm" onClick={onShowSubmissions}>
-          제출 현황 보기
-        </Button>
+        {onShowSubmissions && (
+          <Button variant="ghost" size="sm" onClick={onShowSubmissions}>
+            제출 현황 보기
+          </Button>
+        )}
       </div>
       <ul className="flex flex-col gap-2">
         {rows.map((r, i) => (
@@ -195,14 +204,15 @@ function ClassBreakdown({ submissions, onShowSubmissions }: { submissions: Submi
 }
 
 /** 피그마 GSM/Result chart: 선택지별 막대. 가장 많은 답만 진하게 칠한다 */
-function QuestionChart({ question: q, summary: sum }: { question: Question; summary: QuestionSummary | undefined }) {
+function QuestionChart({ question: q, summary: sum, viewer }: { question: Question; summary: QuestionSummary | undefined; viewer: boolean }) {
   const [allTexts, setAllTexts] = useState(false);
   const answered = sum?.answered ?? 0;
   const meta = [`${answered}명 응답`, sum?.average !== undefined ? `평균 ${sum.average.toFixed(1)}점` : null].filter(Boolean).join(", ");
   const total = sum?.choices?.reduce((n, c) => n + c.count, 0) ?? 0;
   const top = Math.max(0, ...(sum?.choices?.map((c) => c.count) ?? []));
   const hasData = !!(sum?.choices?.length || sum?.texts?.length || sum?.average !== undefined);
-  const texts = sum?.texts ?? [];
+  const locked = viewer && (q.type === "SHORT_TEXT" || q.type === "LONG_TEXT");
+  const texts = locked ? [] : (sum?.texts ?? []);
 
   return (
     <section className={cn(card, "flex flex-col gap-4")}>
@@ -247,7 +257,13 @@ function QuestionChart({ question: q, summary: sum }: { question: Question; summ
         </>
       )}
 
-      {!hasData && (
+      {locked && (
+        <p className="flex items-center gap-2 rounded-md bg-canvas px-4 py-4 text-body-small text-text-secondary">
+          <Lock className="size-4 shrink-0" aria-hidden /> 글 답변은 결과 관리자만 볼 수 있어요.
+        </p>
+      )}
+
+      {!hasData && !locked && (
         <div className="grid h-28 place-items-center rounded-md bg-canvas text-body-small text-text-secondary">
           {answered > 0 && answered < 5 ? "응답이 5명 미만이라 숨겼어요." : "보여 줄 집계가 없어요."}
         </div>
