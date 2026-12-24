@@ -72,7 +72,7 @@ export default function ResultsPage() {
           <PillTabsList>
             <PillTabsTrigger value="summary">요약</PillTabsTrigger>
             <PillTabsTrigger value="responses" count={summary?.responseCount}>
-              개별 응답
+              {form.kind === "APPLICATION" ? "신청 명단" : "개별 응답"}
             </PillTabsTrigger>
             <PillTabsTrigger value="submissions" count={submissions?.notSubmitted.length}>
               제출 현황
@@ -82,7 +82,7 @@ export default function ResultsPage() {
             <SummaryTab editor={editor} formId={form.id} onShowSubmissions={() => setTab("submissions")} />
           </TabsContent>
           <TabsContent value="responses">
-            <ResponsesTab editor={editor} formId={form.id} />
+            <ResponsesTab editor={editor} formId={form.id} application={form.kind === "APPLICATION"} counts={summary?.applicationCounts} />
           </TabsContent>
           <TabsContent value="submissions">
             <SubmissionsTab formId={form.id} />
