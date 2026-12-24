@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { formatDateTime, formatDue } from "@/lib/format";
 import { errorMessage } from "@/lib/publishing";
-import { useAutoNotification, useSendNotification, useSubmissions } from "@/lib/results";
+import { useAutoNotification, useRefreshRoster, useSendNotification, useSubmissions } from "@/lib/results";
 
 const PREVIEW_ROWS = 5;
 
@@ -52,6 +52,7 @@ export function SubmissionsTab({ formId }: { formId: number }) {
   const { data, error, isPending } = useSubmissions(formId);
   const reminder = useSendReminder(formId);
   const auto = useAutoNotification(formId);
+  const refreshRoster = useRefreshRoster(formId);
   const [all, setAll] = useState(false);
 
   if (isPending) return <p className="py-16 text-center text-body-small text-muted">불러오는 중…</p>;
@@ -75,6 +76,21 @@ export function SubmissionsTab({ formId }: { formId: number }) {
             {roster.count}명
           </p>
         </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={refreshRoster.isPending}
+          onClick={async () => {
+            try {
+              await refreshRoster.mutateAsync();
+              toast("명단을 새로 불러왔어요");
+            } catch (e) {
+              toast(failure(e));
+            }
+          }}
+        >
+          {refreshRoster.isPending ? "불러오는 중…" : "명단 새로 불러오기"}
+        </Button>
       </section>
 
       <section className={`${card} flex flex-col gap-4`}>

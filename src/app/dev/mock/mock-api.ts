@@ -310,6 +310,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     if (method === "POST" && /^\/templates\/\d+\/forms$/.test(path)) return json({ data: { id: 99 } }, 201);
     if (method === "GET" && path === "/templates")
       return json({ data: [{ id: 1, name: "학교 축제 프로그램 수요조사", questionCount: 5, savedAt: "2026-12-03T10:00:00+09:00" }] });
+    if (method === "POST" && /^\/forms\/\d+\/roster\/refresh$/.test(path)) return json({ data: {} }, 200);
     // 복제(폼·섹션·질문 만들기)와 템플릿 저장은 성공한 것처럼 답한다
     if (method === "POST" && (/^\/forms(\/\d+\/(sections|questions))?$/.test(path) || path === "/templates")) return json({ data: { id: 99 } }, 201);
     if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);

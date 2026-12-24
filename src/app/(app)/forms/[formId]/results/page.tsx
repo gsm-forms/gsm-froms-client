@@ -11,7 +11,7 @@ import { SummaryTab } from "@/components/results/summary-tab";
 import { Button } from "@/components/ui/button";
 import { PillTabsList, PillTabsTrigger, Tabs, TabsContent } from "@/components/ui/tabs";
 import { useFormEditor } from "@/lib/editor";
-import { formatDue } from "@/lib/format";
+import { formatDateTimeWeek } from "@/lib/format";
 import { exportUrl, useResultSummary, useSubmissions } from "@/lib/results";
 
 export default function ResultsPage() {
@@ -35,7 +35,7 @@ export default function ResultsPage() {
   const closeAt = form.settings.closeAt;
   const subtitle = [
     submissions ? `대상 ${submissions.targetCount}명` : null,
-    closeAt ? `${formatDue(closeAt)} 마감` : null,
+    closeAt ? `${formatDateTimeWeek(closeAt)} 마감` : null,
   ]
     .filter(Boolean)
     .join(", ");
