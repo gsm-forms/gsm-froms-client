@@ -19,7 +19,7 @@ import { DateTimeField } from "@/components/ui/date-time-field";
 import { useFormEditor, type FormEditor, type StatusAction } from "@/lib/editor";
 import { FORM_STATUS_LABEL } from "@/lib/form-status";
 import type { Anonymity, Audience, FormDetail, ResultVisibility, Visibility } from "@/lib/form-types";
-import { formatDue, fromLocalInput, toLocalInput } from "@/lib/format";
+import { formatDateTime, formatDue, fromLocalInput, toLocalInput } from "@/lib/format";
 import { fetchAudiencePreview, isAudienceComplete } from "@/lib/publishing";
 import { useSubmissions } from "@/lib/results";
 
@@ -305,7 +305,9 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
   const periodEnd = fromLocalInput(closeAt);
   const periodText = `${periodStart ? formatDue(periodStart) : "게시할 때"} ~ ${periodEnd ? formatDue(periodEnd) : "마감 없음"}`;
   const statusDescription =
-    status === "SCHEDULED" && saved.openAt
+    status === "PAUSED" && form.pausedAt && form.pausedBy
+      ? `${formatDateTime(form.pausedAt)}에 ${form.pausedBy.name}님이 멈췄어요.`
+      : status === "SCHEDULED" && saved.openAt
       ? `${formatDue(saved.openAt)}에 열려요.`
       : saved.closeAt && (status === "PUBLISHED" || status === "PAUSED")
         ? `${formatDue(saved.closeAt)}에 마감돼요.`

@@ -10,6 +10,7 @@ import { CreateFormDialog, useStartBlankForm } from "@/components/create-form-di
 import { EmptyState } from "@/components/empty-state";
 import { FormCard } from "@/components/form-card";
 import { SaveTemplateDialog } from "@/components/save-template-dialog";
+import { useSendReminder } from "@/components/results/submissions-tab";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -42,14 +43,21 @@ const STATUS_FILTERS = [
 type StatusFilter = (typeof STATUS_FILTERS)[number]["key"];
 
 function cardMeta(form: FormSummary) {
-  const role = form.role === "OWNER" ? null : FORM_ROLE_LABEL[form.role];
+  const audience = form.audienceLabel ? `${form.audienceLabel} 대상` : form.status === "DRAFT" && form.audienceLabel === null ? "응답 대상 미정" : null;
   const close = form.closeAt ? `${formatDate(form.closeAt)} 마감` : null;
-  return [role, close].filter(Boolean).join(" · ") || "마감일 없음";
+  return [audience, close].filter(Boolean).join(" · ") || "마감일 없음";
 }
 
+/** 내가 만든 폼이 아니면 내 역할과 만든 사람 (피그마 H5) */
+function cardRoleLine(form: FormSummary) {
+  if (form.role === "OWNER") return undefined;
+  return [FORM_ROLE_LABEL[form.role], form.owner ? `${form.owner.name} 소유` : null].filter(Boolean).join(" · ");
+}
+
+/** 대상 인원을 알면 진행 바와 "응답 N / M명"은 카드가 그린다. 초안은 저장 시각 */
 function cardSummary(form: FormSummary) {
   if (form.status === "DRAFT") return `${formatDate(form.updatedAt)} 저장`;
-  return `응답 ${form.responseCount}명`;
+  return form.targetCount ? undefined : `응답 ${form.responseCount}명`;
 }
 
 function cardNote(form: FormSummary) {
@@ -164,12 +172,25 @@ function OwnedFormCard({ form }: { form: FormSummary }) {
         status={form.status}
         title={form.title}
         meta={cardMeta(form)}
+        roleLine={cardRoleLine(form)}
         summary={cardSummary(form)}
+        responseCount={form.responseCount}
+        targetCount={form.targetCount ?? undefined}
         note={cardNote(form)}
         menu={owner ? <FormMenu form={form} onSaveTemplate={() => setTemplateOpen(true)} /> : undefined}
       />
       {owner && <SaveTemplateDialog formId={form.id} defaultName={form.title} open={templateOpen} onOpenChange={setTemplateOpen} />}
     </>
+  );
+}
+
+/** 곧 마감되는 폼 옆 "N명에게 알림 보내기" (피그마 H1, H5). 확인 창과 보내기는 결과 화면과 같다 */
+function ReminderButton({ formId, count }: { formId: number; count: number }) {
+  const reminder = useSendReminder(formId);
+  return (
+    <Button variant="secondary" size="sm" className="mt-3" disabled={reminder.pending} onClick={() => reminder.run(count)}>
+      {count}명에게 알림 보내기
+    </Button>
   );
 }
 
@@ -207,6 +228,7 @@ function ClosingSoon({ forms }: { forms: FormSummary[] }) {
                   </span>
                   <span className="text-label">{form.title}</span>
                 </Link>
+                {form.role !== "VIEWER" && form.sendableCount ? <ReminderButton formId={form.id} count={form.sendableCount} /> : null}
               </li>
             );
           })}
