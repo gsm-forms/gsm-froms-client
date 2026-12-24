@@ -309,7 +309,7 @@ export default function Home() {
   return (
     <>
       <AppHeader />
-      <main className="flex w-full flex-1 justify-center px-10 pt-12 pb-20">
+      <main className="flex w-full flex-1 justify-center px-5 sm:px-10 pt-12 pb-20">
         <div className="w-full max-w-[1200px]">
           {error ? (
             <div className="py-20 text-center">
@@ -340,13 +340,13 @@ export default function Home() {
           ) : (
             <div className="flex flex-col gap-20 xl:flex-row">
               <Tabs defaultValue="owned" className="flex min-w-0 flex-1 flex-col gap-8">
-                <div className="flex items-center justify-between gap-4 border-b border-border">
+                <div className="flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pb-0">
                   <TabsList className="self-stretch border-b-0">
                     <TabsTrigger value="owned">내가 만든 폼</TabsTrigger>
                     <TabsTrigger value="joined">참여한 폼</TabsTrigger>
                     <TabsTrigger value="shared">공유받은 폼</TabsTrigger>
                   </TabsList>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 max-sm:justify-end">
                     {!nothing && <StatusFilterMenu value={status} onChange={setStatus} forms={all} />}
                     <div className={cn("relative flex rounded-md bg-neutral-bg", nothing && "hidden")} role="group" aria-label="보기 방식">
                       <span

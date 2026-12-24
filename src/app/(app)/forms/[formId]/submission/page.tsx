@@ -31,7 +31,7 @@ export default function MySubmissionPage() {
   if (error || !data) {
     const notFound = error instanceof ApiError && error.status === 404;
     return shell(
-      <div className="rounded-2xl border border-border bg-surface px-10 py-10 text-center">
+      <div className="rounded-2xl border border-border bg-surface px-5 sm:px-10 py-10 text-center">
         <h1 className="text-h2">{notFound ? "제출한 내용이 없어요" : "내 제출을 불러오지 못했어요"}</h1>
         <p className="mt-2 text-body-small text-text-secondary">
           {notFound ? "이 폼에 제출하면 여기서 볼 수 있어요." : error instanceof ApiError ? error.message : "잠시 뒤 다시 시도해 주세요."}
@@ -81,7 +81,7 @@ export default function MySubmissionPage() {
 
   return shell(
     <>
-      <section className="rounded-2xl border border-border bg-surface px-10 py-8">
+      <section className="rounded-2xl border border-border bg-surface px-5 sm:px-10 py-8">
         <div className="flex items-center gap-3">
           <h1 className="text-h2">{data.title}</h1>
           <span className="rounded-full bg-neutral-bg px-2.5 py-1 text-caption">{cancelled ? "취소됨" : application ? "접수됨" : "제출됨"}</span>
@@ -123,7 +123,7 @@ export default function MySubmissionPage() {
       </section>
 
       {data.history.length > 0 && (
-        <section className="rounded-2xl border border-border bg-surface px-10 py-8">
+        <section className="rounded-2xl border border-border bg-surface px-5 sm:px-10 py-8">
           <h2 className="text-h3">변경 기록</h2>
           <ul className="mt-4 divide-y divide-border border-t border-border">
             {data.history.map((h) => (
