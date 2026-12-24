@@ -9,6 +9,7 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import { CoverField } from "@/components/editor/cover-field";
 import { FormLoadError } from "@/components/form-load-error";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
@@ -96,6 +97,7 @@ function SectionCard({
     <section id={`section-${section.id}`} className="group/section flex scroll-mt-24 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       {index === 0 && (
         <div className="flex flex-col gap-2 px-10 pt-8 pb-6">
+          <CoverField formId={form.id} coverUrl={form.coverUrl} editable={editor.editable} />
           {editor.editable ? (
             <>
               <CommitInput

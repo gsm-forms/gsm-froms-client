@@ -19,10 +19,16 @@ import {
 import { useLogout, useMe, type Profile } from "@/lib/auth";
 import { formatDateTimeWeek, formatDue } from "@/lib/format";
 import type { Anonymity, LogicRule, Question, Section } from "@/lib/form-types";
+import { ReportDialog } from "@/components/report-dialog";
+import { useConfirm } from "@/components/confirm-provider";
+import { clearDraft, draftKey, loadDraft, saveDraft } from "@/lib/draft";
 import { QuestionField } from "./question-field";
 
 export type RunnerForm = {
+  formId?: number;
+  kind?: "SURVEY" | "APPLICATION";
   title: string;
+  coverUrl?: string | null;
   description: string | null;
   sections: Section[];
   questions: Question[];
@@ -36,12 +42,14 @@ type Props = {
   form: RunnerForm;
   mode: "respond" | "preview";
   /** 제출. 실패하면 던진다 (오류 문구는 submitError로 보여 준다) */
-  onSubmit?: (answers: Record<string, AnswerValue>) => Promise<{ submittedAt?: string } | void>;
+  onSubmit?: (answers: Record<string, AnswerValue>) => Promise<{ submittedAt?: string; receiptNumber?: number; editableUntil?: string | null } | void>;
   submitError?: string | null;
   /** 상단 바 오른쪽에 둘 것 (예: 미리보기 안내) */
   topRight?: ReactNode;
   /** 제출 뒤 화면에 보일 안내 */
   doneNote?: string;
+  /** 내 답변을 고칠 때 미리 채워 둘 값. 주면 소개 화면 없이 바로 질문부터 시작한다 */
+  initialAnswers?: Answers;
 };
 
 type Phase = "intro" | "fill" | "review" | "done";
@@ -133,11 +141,14 @@ export function StatusNotice({
   headerTitle = "",
   title,
   body,
+  extra,
   action,
 }: {
   headerTitle?: string;
   title: string;
   body?: string;
+  /** 안내와 버튼 사이에 넣을 내용 (예: 폼 이름과 공개 시점) */
+  extra?: ReactNode;
   action?: ReactNode;
 }) {
   return (
@@ -148,6 +159,7 @@ export function StatusNotice({
           <Image src="/logo-mark.png" alt="" width={48} height={48} className="mx-auto" />
           <h1 className="mt-6 text-h1">{title}</h1>
           {body && <p className="mt-2 text-body-small text-text-secondary">{body}</p>}
+          {extra}
           <div className="mt-6 flex justify-center gap-2">
             {action ?? (
               <Button asChild>
@@ -161,17 +173,26 @@ export function StatusNotice({
   );
 }
 
-export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNote }: Props) {
+export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNote, initialAnswers }: Props) {
   const sections = useMemo(() => [...form.sections].sort((a, b) => a.order - b.order), [form.sections]);
   const { data: me } = useMe();
-  const [answers, setAnswers] = useState<Answers>({});
+  const [answers, setAnswers] = useState<Answers>(initialAnswers ?? {});
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [index, setIndex] = useState(0);
   const [history, setHistory] = useState<number[]>([]);
   const online = useOnline();
-  const [phase, setPhase] = useState<Phase>(mode === "preview" ? "fill" : "intro");
+  const [phase, setPhase] = useState<Phase>(mode === "preview" || initialAnswers ? "fill" : "intro");
+  const confirm = useConfirm();
+  const [reportOpen, setReportOpen] = useState(false);
+  // 임시 저장: 응답할 때만, 이 브라우저에만 (src/lib/draft.ts). 지우면 화면을 다시 그리도록 숫자를 올린다
+  const [draftTick, setDraftTick] = useState(0);
+  const key = mode === "respond" && form.formId && me?.studentNumber && !initialAnswers ? draftKey(form.formId, me.studentNumber) : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const draft = useMemo(() => (key ? loadDraft(key) : null), [key, phase, draftTick]);
   const [submitting, setSubmitting] = useState(false);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
+  const [receiptInfo, setReceiptInfo] = useState<{ receiptNumber?: number; editableUntil?: string | null }>({});
+  const application = form.kind === "APPLICATION";
 
   const section = sections[index];
   const sectionQuestions = (s: Section) =>
@@ -185,7 +206,9 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   const questionCount = form.questions.length;
 
   const setAnswer = (q: Question, value: AnswerValue | undefined) => {
-    setAnswers((a) => ({ ...a, [q.id]: value }));
+    const nextAnswers = { ...answers, [q.id]: value };
+    setAnswers(nextAnswers);
+    if (key) saveDraft(key, nextAnswers);
     setErrors((e) => {
       if (!(q.id in e)) return e;
       const rest = { ...e };
@@ -238,7 +261,9 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
     setSubmitting(true);
     try {
       const receipt = await onSubmit?.(collectAnswers(visible, answers));
+      if (key) clearDraft(key);
       setSubmittedAt((receipt && receipt.submittedAt) || new Date().toISOString());
+      if (receipt) setReceiptInfo({ receiptNumber: receipt.receiptNumber, editableUntil: receipt.editableUntil });
       setPhase("done");
       top();
     } catch {
@@ -284,7 +309,11 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
         ) : phase === "intro" ? (
           <>
             <Card>
-              <div className="h-28 rounded-lg bg-linear-to-br sm:h-40 from-tint to-[#ffe4d6]" aria-hidden />
+              <div
+                className="h-28 rounded-lg bg-linear-to-br bg-cover bg-center sm:h-40 from-tint to-[#ffe4d6]"
+                style={form.coverUrl ? { backgroundImage: `url("${form.coverUrl}")` } : undefined}
+                aria-hidden
+              />
               <p className="mt-8 text-caption text-text-secondary">
                 {mode === "preview" ? "미리보기" : `질문 ${questionCount}개`}
               </p>
@@ -313,11 +342,56 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
                 </>
               )}
             </Card>
-            <div className="mt-4 flex justify-end">
-              <Button size="lg" onClick={() => setPhase("fill")}>
-                시작하기
-              </Button>
-            </div>
+            {draft && key && (
+              <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-border bg-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-label">작성하던 답변이 있어요</p>
+                  <p className="text-body-small text-text-secondary">{formatDateTimeWeek(draft.savedAt).replace(/ \([^)]\)/, "")}에 저장됐어요.</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    variant="secondary"
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: "작성하던 답변을 지울까요?",
+                        description: "저장된 답변이 지워지고 되돌릴 수 없어요.",
+                        confirmLabel: "삭제하기",
+                        danger: true,
+                      });
+                      if (!ok) return;
+                      clearDraft(key);
+                      setDraftTick((n) => n + 1);
+                      setPhase("fill");
+                    }}
+                  >
+                    처음부터 다시
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      setAnswers(draft.answers);
+                      setPhase("fill");
+                    }}
+                  >
+                    이어서 작성
+                  </Button>
+                </div>
+              </div>
+            )}
+            {!draft && (
+              <div className="mt-4 flex justify-end">
+                <Button size="lg" onClick={() => setPhase("fill")}>
+                  시작하기
+                </Button>
+              </div>
+            )}
+            {mode === "respond" && form.formId && (
+              <div className="mt-4 flex justify-center">
+                <Button variant="secondary" size="sm" onClick={() => setReportOpen(true)}>
+                  이 폼 신고하기
+                </Button>
+                <ReportDialog formId={form.formId} open={reportOpen} onOpenChange={setReportOpen} />
+              </div>
+            )}
           </>
         ) : phase === "fill" ? (
           <Card>
@@ -386,9 +460,9 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
           <div className="mx-auto mt-10 max-w-[560px] sm:mt-[216px]">
             <Card className="text-center">
               <Image src="/logo-mark.png" alt="" width={48} height={48} className="mx-auto" />
-              <h1 className="mt-6 text-h1">{mode === "preview" ? "여기까지가 응답자가 보는 화면이에요" : "제출했어요"}</h1>
+              <h1 className="mt-6 text-h1">{mode === "preview" ? "여기까지가 응답자가 보는 화면이에요" : application ? "신청이 접수됐어요" : "제출했어요"}</h1>
               <p className="mt-2 text-body-small text-text-secondary">
-                {mode === "preview" ? "미리보기라서 아무것도 제출되지 않았어요" : (doneNote ?? "답변은 만든 사람에게 바로 전달됐어요.")}
+                {mode === "preview" ? "미리보기라서 아무것도 제출되지 않았어요" : (doneNote ?? (application ? "홈의 참여한 폼에서 다시 볼 수 있어요." : "답변은 만든 사람에게 바로 전달됐어요."))}
               </p>
               {mode === "respond" && (
                 <dl className="mt-6 space-y-3 rounded-lg bg-neutral-bg px-4 py-4 text-left sm:px-5">
@@ -396,13 +470,25 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
                     <dt className="text-body-small text-text-secondary">폼</dt>
                     <dd className="text-body-small font-medium">{form.title}</dd>
                   </div>
+                  {application && receiptInfo.receiptNumber !== undefined && (
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-body-small text-text-secondary">접수 번호</dt>
+                      <dd className="text-body-small font-medium">{receiptInfo.receiptNumber}번</dd>
+                    </div>
+                  )}
                   {submittedAt && (
                     <div className="flex justify-between gap-4">
-                      <dt className="text-body-small text-text-secondary">제출 시각</dt>
+                      <dt className="text-body-small text-text-secondary">{application ? "접수 시각" : "제출 시각"}</dt>
                       <dd className="text-body-small font-medium">{formatDateTimeWeek(submittedAt)}</dd>
                     </div>
                   )}
-                  {form.anonymity && (
+                  {application && receiptInfo.editableUntil && (
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-body-small text-text-secondary">수정·취소 가능</dt>
+                      <dd className="text-body-small font-medium">{formatDateTimeWeek(receiptInfo.editableUntil).replace(/(\d\d:\d\d)$/, "$1까지")}</dd>
+                    </div>
+                  )}
+                  {!application && form.anonymity && (
                     <div className="flex justify-between gap-4">
                       <dt className="text-body-small text-text-secondary">제출 방식</dt>
                       <dd className="text-body-small font-medium">
@@ -411,7 +497,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
                       </dd>
                     </div>
                   )}
-                  {form.allowEdit && (
+                  {!application && form.allowEdit && (
                     <div className="flex justify-between gap-4">
                       <dt className="text-body-small text-text-secondary">수정 가능</dt>
                       <dd className="text-body-small font-medium">마감 전까지</dd>
@@ -425,16 +511,27 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
                     처음부터 다시 보기
                   </Button>
                 ) : (
-                  <>
-                    <Button asChild>
-                      <Link href="/">홈으로</Link>
-                    </Button>
-                    {form.allowEdit && (
-                      <Button variant="secondary" onClick={restart}>
-                        답변 수정
+                  application && form.formId ? (
+                    <>
+                      <Button asChild>
+                        <Link href={`/forms/${form.formId}/submission`}>신청 내역 보기</Link>
                       </Button>
-                    )}
-                  </>
+                      <Button asChild variant="secondary">
+                        <Link href={`/forms/${form.formId}/respond?edit=1`}>내용 수정</Link>
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button asChild>
+                        <Link href="/">홈으로</Link>
+                      </Button>
+                      {form.formId && (
+                        <Button asChild variant="secondary">
+                          <Link href={`/forms/${form.formId}/submission`}>내 제출 보기</Link>
+                        </Button>
+                      )}
+                    </>
+                  )
                 )}
               </div>
             </Card>
