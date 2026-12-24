@@ -28,6 +28,10 @@ export const isAudienceComplete = (a: Audience) =>
   (a.type === "CLASS" && a.classes.length > 0) ||
   (a.type === "CUSTOM" && a.studentIds.length > 0 && a.studentIds.length <= 1000);
 
+/** 저장하기 전에 한 번만 물어볼 때 쓴다 */
+export const fetchAudiencePreview = (formId: number, audience: Audience) =>
+  api<AudiencePreview>(`/forms/${formId}/audience/preview`, { query: audienceQuery(audience) });
+
 /** 응답 대상을 바꾸면 몇 명이 대상이 되는지 */
 export function useAudiencePreview(formId: number, audience: Audience) {
   return useQuery({
