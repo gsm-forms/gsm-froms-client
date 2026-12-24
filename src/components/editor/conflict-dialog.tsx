@@ -2,31 +2,50 @@
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
-import type { FormEditor } from "@/lib/editor";
+import { displayValue, type FormEditor } from "@/lib/editor";
 
-/** 다른 곳에서 폼이 먼저 바뀌어 저장이 거절됐을 때, 내 변경을 어떻게 할지 고르게 한다 */
+/** 충돌한 요청이 가리키는 항목(질문·섹션·폼 설정)의 지금 값. 화면은 이미 최신 내용으로 바뀐 뒤다 */
+function currentOf(editor: FormEditor, path: string): Record<string, unknown> | undefined {
+  const form = editor.form;
+  if (!form) return undefined;
+  const question = /\/questions\/(\d+)$/.exec(path);
+  if (question) return form.questions.find((q) => q.id === Number(question[1]));
+  const section = /\/sections\/(\d+)$/.exec(path);
+  if (section) return form.sections.find((x) => x.id === Number(section[1]));
+  if (path.endsWith("/settings")) return form.settings;
+  return form;
+}
+
+/** 피그마 O17: 다른 곳에서 먼저 바뀌어 저장이 거절됐을 때, 내 수정과 최신 내용을 나란히 보여 주고 고르게 한다 */
 export function ConflictDialog({ editor }: { editor: FormEditor }) {
   const { conflict, dismissConflict } = editor;
+  const current = conflict ? currentOf(editor, conflict.path) : undefined;
+  const rows = (conflict?.changes ?? []).map(([key, label, mine]) => ({ label, mine, latest: displayValue(current?.[key]) }));
+
   return (
     <Dialog open={!!conflict} onOpenChange={(open) => !open && dismissConflict()}>
-      <DialogContent>
-        <DialogTitle>다른 곳에서 먼저 수정했어요</DialogTitle>
-        <DialogDescription>
-          화면은 최신 내용으로 바꿨어요. 방금 저장하려던 변경은 반영되지 않았어요.
-        </DialogDescription>
-        {conflict && conflict.changes.length > 0 && (
-          <dl className="mt-4 space-y-2 rounded-md bg-canvas p-4 text-body-small">
-            {conflict.changes.map(([label, value]) => (
-              <div key={label} className="flex gap-3">
-                <dt className="w-24 shrink-0 text-text-secondary">{label}</dt>
-                <dd className="min-w-0 break-words">{value}</dd>
+      <DialogContent className="max-w-[720px]">
+        <DialogTitle>다른 곳에서 먼저 바뀌었어요</DialogTitle>
+        <DialogDescription>같은 내용을 다른 편집자가 먼저 고쳤어요. 남길 수정을 골라 주세요.</DialogDescription>
+        {rows.length > 0 && (
+          <div className="mt-6 overflow-hidden rounded-lg border border-border text-body-small">
+            <div className="grid grid-cols-[88px_1fr_1fr] gap-x-4 bg-neutral-bg px-5 py-4">
+              <span />
+              <span className="text-label">내 수정</span>
+              <span className="text-label">최신 내용</span>
+            </div>
+            {rows.map((r) => (
+              <div key={r.label} className="grid grid-cols-[88px_1fr_1fr] gap-x-4 border-t border-border px-5 py-4">
+                <span className="text-caption text-text-secondary">{r.label}</span>
+                <span className="min-w-0 break-words">{r.mine}</span>
+                <span className="min-w-0 break-words">{r.latest}</span>
               </div>
             ))}
-          </dl>
+          </div>
         )}
         <DialogFooter>
           <Button variant="secondary" onClick={dismissConflict}>
-            최신 내용 유지
+            최신 내용 남기기
           </Button>
           <Button
             onClick={() => {
@@ -35,7 +54,7 @@ export function ConflictDialog({ editor }: { editor: FormEditor }) {
               retry?.();
             }}
           >
-            내 변경 다시 적용
+            내 수정 남기기
           </Button>
         </DialogFooter>
       </DialogContent>
