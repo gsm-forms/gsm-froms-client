@@ -55,6 +55,8 @@ export type Question = {
   options: Choice[];
   rows: Choice[];
   validation: Record<string, unknown> | null;
+  /** 응답자에게 선택지 순서를 섞어 보여 줄지 (단일·다중·드롭다운). 서버가 아직 안 주면 섞지 않는다 */
+  shuffleOptions?: boolean;
   order: number;
 };
 
@@ -122,6 +124,8 @@ const CHOICE_TYPES: QuestionType[] = [
   "GRID",
 ];
 export const usesOptions = (type: QuestionType) => CHOICE_TYPES.includes(type);
+/** 선택지 섞기를 켤 수 있는 유형. 순위는 응답자가 순서를 정하는 것이라 뺀다 */
+export const canShuffle = (type: QuestionType) => type === "SINGLE_CHOICE" || type === "MULTI_CHOICE" || type === "DROPDOWN";
 
 const defaultOptions = (): ChoiceInput[] => [{ label: "옵션 1" }, { label: "옵션 2" }];
 const defaultRows = (): ChoiceInput[] => [{ label: "행 1" }];

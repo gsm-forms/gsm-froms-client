@@ -28,6 +28,8 @@ type QuestionPatch = Partial<{
   options: ChoiceInput[];
   rows: ChoiceInput[];
   validation: Record<string, unknown> | null;
+  /** 서버에 아직 없는 필드로 가정한다 (선택지 순서 섞기, 피그마 E4) */
+  shuffleOptions: boolean;
 }>;
 
 /** 새 항목의 순서 값: 지운 항목 때문에 빈칸이 있어도 겹치지 않게 마지막 값 + 1 */
