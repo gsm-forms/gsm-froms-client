@@ -48,7 +48,7 @@ export const MOCK_FORM: FormDetail = {
   coverUrl: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cover") ? "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="558" height="140"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e0fb"/><stop offset="1" stop-color="#ffe4d6"/></linearGradient></defs><rect width="558" height="140" fill="url(#g)"/></svg>') : null,
   status: status as FormDetail["status"],
   ...(status === "PAUSED" && { pausedAt: iso("2026-12-08T15:00:00+09:00"), pausedBy: { name: "김지민" } }),
-  role: "OWNER",
+  role: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("role") === "VIEWER" ? "VIEWER" : "OWNER",
   sections: [
     { id: 1, title: "기본 정보", description: null, order: 1 },
     { id: 2, title: "공연 신청", description: null, order: 2 },

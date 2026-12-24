@@ -31,6 +31,7 @@ export default function ResultsPage() {
     return <FormLoadError error={editor.loadError} what="결과" />;
   }
 
+  const viewer = form.role === "VIEWER";
   const closeAt = form.settings.closeAt;
   const subtitle = [
     submissions ? `대상 ${submissions.targetCount}명` : null,
@@ -42,7 +43,7 @@ export default function ResultsPage() {
   // 피그마 V1~V4: 본문 1200, 위 여백 24, 카드 사이 24
   return (
     <div className="min-h-dvh bg-canvas">
-      <EditorHeader formId={form.id} active="results" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} responseCount={summary?.responseCount} />
+      <EditorHeader formId={form.id} active="results" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} responseCount={summary?.responseCount} viewer={viewer} />
       <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-5 sm:px-10 pt-6 pb-20">
         <div className="flex min-h-10 items-center justify-between gap-4">
           <p className="text-body-small text-text-secondary">{subtitle}</p>
@@ -68,6 +69,15 @@ export default function ResultsPage() {
           </Button>
         </div>
 
+        {viewer ? (
+          <>
+            <div className="flex flex-col gap-1 rounded-xl bg-neutral-bg px-5 py-4">
+              <p className="text-body-small font-semibold">조회자로 참여 중인 폼이에요</p>
+              <p className="text-body-small text-text-secondary">응답 원문과 미제출 명단은 볼 수 없어요.</p>
+            </div>
+            <SummaryTab editor={editor} formId={form.id} onShowSubmissions={() => {}} viewer />
+          </>
+        ) : (
         <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-6">
           <PillTabsList>
             <PillTabsTrigger value="summary">요약</PillTabsTrigger>
@@ -88,6 +98,7 @@ export default function ResultsPage() {
             <SubmissionsTab formId={form.id} />
           </TabsContent>
         </Tabs>
+        )}
       </main>
     </div>
   );
