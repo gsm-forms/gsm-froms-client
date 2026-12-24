@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/logo";
+import { useConfirm } from "@/components/confirm-provider";
 import { NotificationMenu } from "@/components/notification-menu";
 import { NotificationSettingsDialog } from "@/components/notification-settings-dialog";
 import { useLogout, useMe } from "@/lib/auth";
@@ -20,6 +21,7 @@ import {
 export function AppHeader() {
   const { data: me } = useMe();
   const logout = useLogout();
+  const confirm = useConfirm();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const router = useRouter();
   const keyword = useSearchParams().get("keyword") ?? "";
@@ -80,7 +82,11 @@ export function AppHeader() {
               <DropdownMenuItem className="px-4 text-[14px] leading-5 font-medium text-text-secondary" onSelect={() => setSettingsOpen(true)}>
                 알림 설정
               </DropdownMenuItem>
-              <DropdownMenuItem danger className="px-4 text-[14px] leading-5 font-medium" onSelect={() => logout.mutate()}>
+              <DropdownMenuItem danger className="px-4 text-[14px] leading-5 font-medium" onSelect={async () => {
+                  // 디자인에는 없지만 실수로 누르면 입력 중이던 것을 잃을 수 있어서 한 번 묻는다
+                  const ok = await confirm({ title: "로그아웃할까요?", description: "다시 들어오려면 DataGSM으로 로그인해야 해요.", confirmLabel: "로그아웃", danger: true });
+                  if (ok) logout.mutate();
+                }}>
                 로그아웃
               </DropdownMenuItem>
             </DropdownMenuContent>
