@@ -18,11 +18,18 @@ const failure = (e: unknown) => (e instanceof ApiError ? e.message : "처리하�
 export function useSendReminder(formId: number) {
   const confirm = useConfirm();
   const send = useSendNotification(formId);
+  const submissions = useSubmissions(formId);
   const run = async (sendable: number) => {
+    // 피그마 O6: 미제출 N명 중 몇 명에게 가는지, 못 받는 사람은 왜인지 먼저 알려 준다
+    const notSubmitted = submissions.data?.notSubmitted.length;
+    const excluded = notSubmitted !== undefined ? Math.max(0, notSubmitted - sendable) : 0;
     const ok = await confirm({
-      title: `${sendable}명에게 알림을 보낼까요?`,
-      description: "Discord를 연동한 미제출 학생에게 DM이 가요. 연동하지 않은 학생은 제외돼요.",
-      confirmLabel: "보내기",
+      title: "미제출자에게 DM을 보낼까요?",
+      description:
+        (notSubmitted !== undefined
+          ? `미제출 ${notSubmitted}명 중 ${sendable}명에게 보내요.${excluded ? ` ${excluded}명은 Discord를 연결하지 않았어요.` : ""}\n`
+          : "") + "보내기 직전에 이미 낸 학생은 빼요.",
+      confirmLabel: `${sendable}명에게 보내기`,
     });
     if (!ok) return;
     try {
