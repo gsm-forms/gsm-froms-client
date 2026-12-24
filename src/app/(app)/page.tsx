@@ -2,13 +2,14 @@
 
 import { ChevronDown, LayoutGrid, List, Plus } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import { AppHeader } from "@/components/app-header";
 import { useConfirm } from "@/components/confirm-provider";
 import { CreateFormDialog, useStartBlankForm } from "@/components/create-form-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { FormCard } from "@/components/form-card";
+import { SaveTemplateDialog } from "@/components/save-template-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -20,6 +21,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
+import { useDuplicateForm } from "@/lib/copy-form";
 import { FORM_STATUS_LABEL, type FormStatus } from "@/lib/form-status";
 import { formatDate, formatDateTime, formatDue } from "@/lib/format";
 import { FORM_ROLE_LABEL, useDeleteForm, useForms, type FormSummary } from "@/lib/forms";
@@ -56,17 +58,27 @@ function cardNote(form: FormSummary) {
 }
 
 /** 피그마 H7 폼 더보기 메뉴. 복제와 템플릿 저장은 서버 API가 없어서 눌러도 되지 않게 막아 둔다 */
-function FormMenu({ form }: { form: FormSummary }) {
+function FormMenu({ form, onSaveTemplate }: { form: FormSummary; onSaveTemplate: () => void }) {
+  const router = useRouter();
   const confirm = useConfirm();
   const remove = useDeleteForm();
+  const duplicate = useDuplicateForm();
   return (
     <>
-      <DropdownMenuItem disabled title="아직 지원하지 않아요">
+      <DropdownMenuItem
+        onSelect={async () => {
+          try {
+            const made = await duplicate.mutateAsync(form.id);
+            toast("폼을 복제했어요");
+            router.push(`/forms/${made.id}`);
+          } catch (e) {
+            toast(e instanceof ApiError ? e.message : "폼을 복제하지 못했어요");
+          }
+        }}
+      >
         복제
       </DropdownMenuItem>
-      <DropdownMenuItem disabled title="아직 지원하지 않아요">
-        템플릿으로 저장
-      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={onSaveTemplate}>템플릿으로 저장</DropdownMenuItem>
       <DropdownMenuSeparator className="my-1" />
       <DropdownMenuItem
         danger
@@ -135,18 +147,29 @@ function FormGrid({ forms, empty, view }: { forms: FormSummary[]; empty: ReactNo
   return (
     <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
       {forms.map((form) => (
-        <FormCard
-          key={form.id}
-          href={formHref(form)}
-          status={form.status}
-          title={form.title}
-          meta={cardMeta(form)}
-          summary={cardSummary(form)}
-          note={cardNote(form)}
-          menu={form.role === "OWNER" ? <FormMenu form={form} /> : undefined}
-        />
+        <OwnedFormCard key={form.id} form={form} />
       ))}
     </div>
+  );
+}
+
+/** 메뉴가 닫혀도 템플릿 저장 창이 남도록 창은 카드 바깥에서 연다 */
+function OwnedFormCard({ form }: { form: FormSummary }) {
+  const [templateOpen, setTemplateOpen] = useState(false);
+  const owner = form.role === "OWNER";
+  return (
+    <>
+      <FormCard
+        href={formHref(form)}
+        status={form.status}
+        title={form.title}
+        meta={cardMeta(form)}
+        summary={cardSummary(form)}
+        note={cardNote(form)}
+        menu={owner ? <FormMenu form={form} onSaveTemplate={() => setTemplateOpen(true)} /> : undefined}
+      />
+      {owner && <SaveTemplateDialog formId={form.id} defaultName={form.title} open={templateOpen} onOpenChange={setTemplateOpen} />}
+    </>
   );
 }
 

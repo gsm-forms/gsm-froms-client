@@ -39,6 +39,7 @@ export const MOCK_FORM: FormDetail = {
   id: 1,
   title: "학교 축제 프로그램 수요조사",
   description: "올해 축제에서 운영할 프로그램을 정하기 위한 설문이에요. 5분 정도 걸려요.",
+  coverUrl: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cover") ? "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="558" height="140"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e0fb"/><stop offset="1" stop-color="#ffe4d6"/></linearGradient></defs><rect width="558" height="140" fill="url(#g)"/></svg>') : null,
   status: status as FormDetail["status"],
   role: "OWNER",
   sections: [
@@ -134,6 +135,41 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     }),
   ],
   [
+    /^\/forms\/\d+\/results\/public$/,
+    () => ({
+      formId: 1,
+      title: MOCK_FORM.title,
+      closeAt: iso("2026-12-11T18:00:00+09:00"),
+      responseCount: 137,
+      questions: [
+        { id: 1, title: "참여하고 싶은 프로그램", answerCount: 137, bars: [{ label: "공연", percent: 47, mine: false }, { label: "체험 부스", percent: 35, mine: true }, { label: "스포츠", percent: 18, mine: false }] },
+        { id: 2, title: "이번 축제 준비에 얼마나 만족하나요?", answerCount: 137, average: 3.8, bars: [{ label: "1 전혀 아니다", percent: 4, mine: false }, { label: "2", percent: 9, mine: false }, { label: "3", percent: 19, mine: false }, { label: "4", percent: 41, mine: true }, { label: "5 매우 그렇다", percent: 27, mine: false }] },
+        { id: 6, title: "운영하고 싶은 부스 주제", answerCount: 3, hidden: "TOO_FEW" },
+      ],
+    }),
+  ],
+  [
+    /^\/users\/me\/discord$/,
+    () => {
+      const d = new URLSearchParams(window.location.search).get("discord");
+      return d === "linked" ? { status: "LINKED", username: "jimin_kim", dmEnabled: true } : d === "failed" ? { status: "FAILED", dmEnabled: false } : { status: "NONE", dmEnabled: false };
+    },
+  ],
+  [
+    /^\/forms\/\d+\/collaborators$/,
+    () => [
+      { id: 1, name: "박서연", studentNumber: 2214, role: "EDITOR", status: "ACCEPTED" },
+      { id: 2, name: "이준호", studentNumber: 2311, role: "VIEWER", status: "PENDING" },
+    ],
+  ],
+  [
+    /^\/users\/search$/,
+    () => [
+      { id: 21, name: "박서연", studentNumber: 2214 },
+      { id: 22, name: "박서준", studentNumber: 2118 },
+    ],
+  ],
+  [
     /^\/forms\/\d+\/responses\/me$/,
     () => ({
       formId: 1,
@@ -219,13 +255,26 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     if (method === "POST" && /^\/forms\/\d+\/responses$/.test(path)) {
       return json({ data: { responseId: "mock", submittedAt: new Date().toISOString(), receipt: "MOCK" } }, 201);
     }
+    if (/^\/forms\/\d+\/results\/public$/.test(path) && new URLSearchParams(window.location.search).get("state") === "locked") {
+      return json({ error: { code: "RESULTS_NOT_PUBLIC", message: "아직 공개 전이에요", details: { publicAt: iso("2026-12-11T18:00:00+09:00"), title: MOCK_FORM.title } } }, 423);
+    }
     // /respond?state=closed 처럼 서버가 돌려주는 실패를 흉내 낸다
     const failure = { notfound: [404, "NOT_FOUND"], closed: [410, "FORM_CLOSED"], notopen: [423, "FORM_NOT_OPEN"], forbidden: [403, "NOT_ELIGIBLE"] }[new URLSearchParams(window.location.search).get("state") ?? ""];
     if (failure && /^\/forms\/\d+\/respond$/.test(path)) return json({ error: { code: failure[1], message: "mock" } }, failure[0] as number);
     if (method === "DELETE" && /^\/forms\/\d+$/.test(path)) return new Response(null, { status: 204 });
+    if (method === "DELETE" && path === "/users/me/discord") return new Response(null, { status: 204 });
+    if (method === "POST" && /^\/forms\/\d+\/collaborators$/.test(path)) return json({ data: { id: 3 } }, 201);
+    if (method === "DELETE" && /^\/forms\/\d+\/collaborators\/\d+$/.test(path)) return new Response(null, { status: 204 });
     if (method === "DELETE" && /^\/forms\/\d+\/responses\/me$/.test(path)) return new Response(null, { status: 204 });
     if (method === "PUT" && /^\/forms\/\d+\/responses\/me$/.test(path)) return json({ data: { submittedAt: new Date().toISOString() } });
     if (method === "POST" && /^\/forms\/\d+\/reports$/.test(path)) return new Response(null, { status: 204 });
+    if (method === "POST" && /^\/forms\/\d+\/cover$/.test(path)) {
+      const file = init?.body instanceof FormData ? (init.body.get("file") as File | null) : null;
+      return json({ data: { coverUrl: file ? URL.createObjectURL(file) : "" } }, 201);
+    }
+    if (method === "DELETE" && /^\/forms\/\d+\/cover$/.test(path)) return new Response(null, { status: 204 });
+    // 복제(폼·섹션·질문 만들기)와 템플릿 저장은 성공한 것처럼 답한다
+    if (method === "POST" && (/^\/forms(\/\d+\/(sections|questions))?$/.test(path) || path === "/templates")) return json({ data: { id: 99 } }, 201);
     if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);
     const route = routes.find(([re]) => re.test(path));
     if (!route) return json({ error: { code: "NOT_FOUND", message: `목업에 없는 API: ${path}` } }, 404);
