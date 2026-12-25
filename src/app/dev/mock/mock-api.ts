@@ -45,7 +45,7 @@ export const MOCK_FORM: FormDetail = {
   ...(application && { kind: "APPLICATION" as const }),
   title: "학교 축제 프로그램 수요조사",
   description: "올해 축제에서 운영할 프로그램을 정하기 위한 설문이에요. 5분 정도 걸려요.",
-  coverUrl: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cover") ? "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="558" height="140"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e0fb"/><stop offset="1" stop-color="#ffe4d6"/></linearGradient></defs><rect width="558" height="140" fill="url(#g)"/></svg>') : null,
+  cover: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cover") ? { fileId: "00000000-0000-4000-8000-000000000001", url: "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="558" height="140"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e0fb"/><stop offset="1" stop-color="#ffe4d6"/></linearGradient></defs><rect width="558" height="140" fill="url(#g)"/></svg>') } : null,
   status: status as FormDetail["status"],
   ...(status === "PAUSED" && { pausedAt: iso("2026-12-08T15:00:00+09:00"), pausedBy: { name: "김지민" } }),
   role: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("role") === "VIEWER" ? "VIEWER" : "OWNER",
@@ -154,7 +154,7 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     /^\/users\/me\/discord$/,
     () => {
       const d = new URLSearchParams(window.location.search).get("discord");
-      return d === "linked" ? { status: "LINKED", username: "jimin_kim", dmEnabled: true } : d === "failed" ? { status: "FAILED", dmEnabled: false } : { status: "NONE", dmEnabled: false };
+      return d === "linked" ? { linked: true, linkedAt: iso("2026-12-01"), inGuild: true, dmEnabled: true } : { linked: false, linkedAt: null, inGuild: false, dmEnabled: false };
     },
   ],
   [
@@ -285,9 +285,8 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     if (method === "POST" && /^\/forms\/\d+\/reports$/.test(path)) return new Response(null, { status: 204 });
     if (method === "POST" && /^\/forms\/\d+\/cover$/.test(path)) {
       const file = init?.body instanceof FormData ? (init.body.get("file") as File | null) : null;
-      return json({ data: { coverUrl: file ? URL.createObjectURL(file) : "" } }, 201);
+      return json({ data: { fileId: "00000000-0000-4000-8000-000000000002", url: file ? URL.createObjectURL(file) : "" } }, 201);
     }
-    if (method === "DELETE" && /^\/forms\/\d+\/cover$/.test(path)) return new Response(null, { status: 204 });
     if (method === "POST" && /^\/templates\/\d+\/forms$/.test(path)) return json({ data: { id: 99 } }, 201);
     if (method === "GET" && path === "/templates")
       return json({ data: [{ id: 1, name: "학교 축제 프로그램 수요조사", createdAt: "2026-12-03T10:00:00+09:00" }] });

@@ -16,7 +16,6 @@ export function NotificationSettingsDialog({ open, onOpenChange }: { open: boole
   const unlink = useUnlinkDiscord();
 
   const linked = data?.status === "LINKED";
-  const failed = data?.status === "FAILED";
   const connect = () => window.location.assign(DISCORD_CONNECT_URL);
 
   const disconnect = async () => {
@@ -49,15 +48,12 @@ export function NotificationSettingsDialog({ open, onOpenChange }: { open: boole
             <p className="mt-3 text-body-small text-text-secondary">불러오는 중…</p>
           ) : (
             <>
-              {failed ? (
-                <p role="alert" className="mt-3 rounded-lg bg-error-bg px-4 py-3 text-body-small leading-[30px] text-error">
-                  이미 다른 계정에 연동된 Discord 계정이에요.
-                  <br />
-                  본인 Discord 계정으로 로그인한 뒤 다시 연동해 주세요.
-                </p>
-              ) : (
-                <p className="mt-3 text-body-small text-text-secondary">
-                  {linked ? `${data.username ?? "Discord"} 계정과 연동됐어요.` : "안 낸 폼이 있으면 마감 전에 DM으로 알려드려요."}
+              <p className="mt-3 text-body-small text-text-secondary">
+                {linked ? "Discord 계정과 연동됐어요." : "안 낸 폼이 있으면 마감 전에 DM으로 알려드려요."}
+              </p>
+              {linked && data.inGuild === false && (
+                <p role="alert" className="mt-3 rounded-lg bg-error-bg px-4 py-3 text-body-small text-error">
+                  GSM Forms Discord 서버에 아직 들어오지 않았어요. 서버에 들어와야 DM을 받을 수 있어요.
                 </p>
               )}
               <div className="mt-4">
@@ -66,7 +62,7 @@ export function NotificationSettingsDialog({ open, onOpenChange }: { open: boole
                     연동 해제
                   </Button>
                 ) : (
-                  <Button size="sm" onClick={connect}>{failed ? "다시 연결" : "연결하기"}</Button>
+                  <Button size="sm" onClick={connect}>연결하기</Button>
                 )}
               </div>
             </>

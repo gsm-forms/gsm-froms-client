@@ -97,7 +97,7 @@ function SectionCard({
     <section id={`section-${section.id}`} className="group/section flex scroll-mt-24 flex-col overflow-hidden rounded-2xl border border-border bg-surface">
       {index === 0 && (
         <div className="flex flex-col gap-2 px-5 sm:px-10 pt-8 pb-6">
-          <CoverField formId={form.id} coverUrl={form.coverUrl} editable={editor.editable} />
+          <CoverField formId={form.id} coverUrl={form.cover?.url} editable={editor.editable} setCover={editor.setCover} />
           {editor.editable ? (
             <>
               <CommitInput

@@ -222,6 +222,9 @@ export function useFormEditor(formId: number) {
       return res;
     },
 
+    /** 올려 둔 표지 파일을 폼에 붙이거나(fileId) 떼어 낸다(null) */
+    setCover: (fileId: string | null) => mutate<FormDetail>("PATCH", `/forms/${formId}`, { coverFileId: fileId }, (data) => data),
+
     addSection: (title: string) =>
       // 서버는 만든 항목의 id만 돌려준다. 폼을 다시 받아 화면을 맞춘다
       mutate<{ id: number }>("POST", `/forms/${formId}/sections`, { title, order: nextOrder(form?.sections ?? []) }),
