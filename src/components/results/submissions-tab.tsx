@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { formatDateTime, formatDue } from "@/lib/format";
 import { errorMessage } from "@/lib/publishing";
-import { useAutoNotification, useRefreshRoster, useSendNotification, useSubmissions } from "@/lib/results";
+import { useAutoNotification, useSendNotification, useSubmissions } from "@/lib/results";
 
 const PREVIEW_ROWS = 5;
 
@@ -21,7 +21,7 @@ export function useSendReminder(formId: number) {
   const submissions = useSubmissions(formId);
   const run = async (sendable: number) => {
     // 피그마 O6: 미제출 N명 중 몇 명에게 가는지, 못 받는 사람은 왜인지 먼저 알려 준다
-    const notSubmitted = submissions.data?.notSubmitted.length;
+    const notSubmitted = submissions.data?.notSubmittedCount;
     const excluded = notSubmitted !== undefined ? Math.max(0, notSubmitted - sendable) : 0;
     const ok = await confirm({
       title: "미제출자에게 DM을 보낼까요?",
@@ -34,7 +34,7 @@ export function useSendReminder(formId: number) {
     if (!ok) return;
     try {
       const r = await send.mutateAsync();
-      toast(`${r.sent}명에게 보냈어요${r.failed ? `, ${r.failed}명은 실패했어요` : ""}`);
+      toast(`${r.willSend}명에게 보내고 있어요. 결과는 보낸 기록에서 볼 수 있어요`);
     } catch (e) {
       toast(failure(e));
     }
@@ -52,7 +52,6 @@ export function SubmissionsTab({ formId }: { formId: number }) {
   const { data, error, isPending } = useSubmissions(formId);
   const reminder = useSendReminder(formId);
   const auto = useAutoNotification(formId);
-  const refreshRoster = useRefreshRoster(formId);
   const [all, setAll] = useState(false);
 
   if (isPending) return <p className="py-16 text-center text-body-small text-muted">불러오는 중…</p>;
@@ -60,6 +59,7 @@ export function SubmissionsTab({ formId }: { formId: number }) {
 
   const { roster, notification } = data;
   const missing = data.notSubmitted;
+  const missingCount = data.notSubmittedCount;
   const percent = data.targetCount ? Math.round((data.submittedCount / data.targetCount) * 100) : 0;
   const rows = all ? missing : missing.slice(0, PREVIEW_ROWS);
 
@@ -76,21 +76,6 @@ export function SubmissionsTab({ formId }: { formId: number }) {
             {roster.count}명
           </p>
         </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={refreshRoster.isPending}
-          onClick={async () => {
-            try {
-              await refreshRoster.mutateAsync();
-              toast("명단을 새로 불러왔어요");
-            } catch (e) {
-              toast(failure(e));
-            }
-          }}
-        >
-          {refreshRoster.isPending ? "불러오는 중…" : "명단 새로 불러오기"}
-        </Button>
       </section>
 
       <section className={`${card} flex flex-col gap-4`}>
@@ -100,7 +85,7 @@ export function SubmissionsTab({ formId }: { formId: number }) {
             <span className="text-[28px] leading-9 font-bold tracking-[-0.02em]">{percent}%</span>
           </p>
           <p className="text-body text-text-secondary">
-            {data.targetCount}명 중 {missing.length}명이 아직 안 냈어요.
+            {data.targetCount}명 중 {missingCount}명이 아직 안 냈어요.
           </p>
         </div>
         <div className="flex h-3 gap-0.5" role="progressbar" aria-label="제출률" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
@@ -114,7 +99,7 @@ export function SubmissionsTab({ formId }: { formId: number }) {
           </span>
           <span className="flex items-center gap-2">
             <span className="size-2.5 rounded-full border border-border-input bg-neutral-bg" aria-hidden />
-            미제출 {missing.length}명
+            미제출 {missingCount}명
           </span>
         </div>
       </section>
@@ -124,7 +109,7 @@ export function SubmissionsTab({ formId }: { formId: number }) {
           <div className="flex flex-col gap-1">
             <h2 className="text-h3">미제출 알림</h2>
             <p className="text-body-small text-text-secondary">
-              {missing.length}명 중 {notification.sendable}명에게 보낼 수 있어요.
+              {missingCount}명 중 {notification.sendable}명에게 보낼 수 있어요.
             </p>
           </div>
           <Button disabled={reminder.pending || notification.sendable === 0} onClick={() => reminder.run(notification.sendable)}>
@@ -162,9 +147,11 @@ export function SubmissionsTab({ formId }: { formId: number }) {
       </section>
 
       <section className={`${card} flex flex-col`}>
-        <h2 className="pb-3 text-h3">아직 안 낸 학생 {missing.length}명</h2>
+        <h2 className="pb-3 text-h3">아직 안 낸 학생 {missingCount}명</h2>
         {missing.length === 0 ? (
-          <p className="py-6 text-body-small text-muted">모두 제출했어요</p>
+          <p className="py-6 text-body-small text-muted">
+            {missingCount === 0 ? "모두 제출했어요" : "익명 폼은 누가 안 냈는지 볼 수 없어요"}
+          </p>
         ) : (
           <table className="w-full">
             <thead>

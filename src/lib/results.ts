@@ -1,23 +1,24 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, apiRaw } from "./api";
+import { api, apiRaw, ApiError } from "./api";
 import type { AnswerValue } from "./answers";
 import type { PageMeta } from "./forms";
 
 /**
- * 결과 API.
- * 서버에 아직 결과·제출 현황·알림 API가 없어서 아래 계약은 프론트가 가정한 것이다.
- * 서버가 정해지면 이 파일만 고치면 된다.
+ * 결과 API. 서버 응답을 화면이 쓰는 모양으로 바꿔 주는 층이다.
  *
- *   GET   /forms/:id/results/summary?grade&classNum → ResultSummary
- *   GET   /forms/:id/responses?page&size&q&grade&classNum&status&sort
- *                                             → ResponseRow[] + meta (개별 응답)
- *         q: 이름·학번 검색, status: SUBMITTED | EDITED, sort: submittedAt | -submittedAt
- *   GET   /forms/:id/responses/export         → CSV 파일 (링크로 내려받는다)
- *   GET   /forms/:id/submissions              → Submissions
- *   POST  /forms/:id/notifications            → { sent, failed, excluded } (미제출자에게 Discord DM)
- *   PATCH /forms/:id/notifications/auto       → body { enabled }
+ *   GET  /forms/:id/statistics                  → 질문별 분포 (요약 탭)
+ *   GET  /forms/:id/responses                   → 개별 응답. 검색은 keyword, 정렬은 sort=submittedAt,asc|desc
+ *   GET  /forms/:id/submission-status           → 대상·제출·미제출 수
+ *   GET  /forms/:id/non-submitters              → 미제출자 명단 (페이지)
+ *   GET  /forms/:id/reminders/preview           → 지금 보내면 몇 명에게 가는지
+ *   POST /forms/:id/reminders                   → 미제출 알림 보내기 (Idempotency-Key, { confirm: true })
+ *   GET  /forms/:id/reminders                   → 보낸 기록 (캠페인)
+ *   GET·PUT /forms/:id/reminder-schedule        → 자동 알림 예약
+ *   POST /forms/:id/exports → GET …/:exportId → GET …/:exportId/file   내보내기
+ *
+ * 서버가 주지 않는 것: 오늘 새로 낸 응답 수, 반별 전체 인원, 응답의 수정 시각·상태 필터, 학년·반 필터.
  */
 export type QuestionSummary = {
   questionId: number;
@@ -27,15 +28,17 @@ export type QuestionSummary = {
   choices?: { id: string; label: string; count: number }[];
   /** 숫자·배율: 평균 */
   average?: number;
-  /** 글 응답: 최근 답변 */
+  /** 글 응답: 답변 */
   texts?: string[];
+  /** 응답이 적거나 볼 권한이 없어서 서버가 집계를 숨겼다 */
+  hidden?: boolean;
 };
 
 export type ResultSummary = {
   responseCount: number;
-  /** 오늘 새로 들어온 응답 수 */
+  /** 오늘 새로 들어온 응답 수 (서버가 아직 안 준다) */
   todayCount?: number;
-  /** 응답 대상 인원. 모르면 null */
+  /** 응답 대상 인원. 요약 API에는 없어서 제출 현황에서 가져온다 */
   targetCount: number | null;
   /** 신청 폼에서만: 접수와 취소 수 */
   applicationCounts?: { active: number; cancelled: number };
@@ -43,11 +46,11 @@ export type ResultSummary = {
 };
 
 export type ResponseRow = {
-  id: number;
+  id: string;
   submittedAt: string;
-  /** 제출 뒤 고쳤으면 마지막으로 고친 시각 */
+  /** 제출 뒤 고쳤으면 마지막으로 고친 시각 (서버가 아직 안 준다) */
   updatedAt?: string | null;
-  /** 신청 폼에서만: 접수됨 / 취소됨. 서버가 안 주면 접수됨으로 본다 */
+  /** 신청 폼에서만: 접수됨 / 취소됨 */
   status?: "SUBMITTED" | "CANCELLED";
   /** 익명 폼이면 null */
   respondent: { name: string; studentNumber: number } | null;
@@ -70,6 +73,8 @@ export type Submissions = {
   submittedCount: number;
   targetCount: number;
   notSubmitted: NotSubmitted[];
+  /** 미제출 인원 (명단을 못 받는 익명 폼에서도 숫자는 안다) */
+  notSubmittedCount: number;
   notification: {
     /** 지금 DM을 보낼 수 있는 인원 (Discord 연동한 미제출자) */
     sendable: number;
@@ -78,33 +83,117 @@ export type Submissions = {
   };
 };
 
-/**
- * 대상 명단 새로 불러오기 (피그마 V3). 서버에 아직 없는 API다.
- * POST /forms/:id/roster/refresh 를 가정하고 호출하며, 끝나면 결과 쿼리를 모두 다시 받는다.
- */
-export const useRefreshRoster = (formId: number) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => api<unknown>(`/forms/${formId}/roster/refresh`, { method: "POST" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["results", formId] }),
-  });
+// ---- 서버 응답 모양 ----
+
+type RawDistribution =
+  | null
+  | { value: string | number; label?: string; count: number; averageRank?: number | null; rowId?: string; rowLabel?: string }[];
+
+type RawStatistics = {
+  totalResponses: number;
+  questions: {
+    questionId: number;
+    title: string;
+    type: string;
+    answeredCount: number | null;
+    distribution: RawDistribution;
+    hidden?: boolean;
+  }[];
 };
+
+type RawResponseRow = {
+  responseId: string;
+  submittedAt: string;
+  respondent?: { name: string; studentNumber: number } | null;
+  answers: { questionId: number; value: AnswerValue }[];
+};
+
+type RawStatus = {
+  targetCount: number;
+  submittedCount: number;
+  notSubmittedCount: number;
+  discordLinkedCount: number;
+  rosterSyncedAt: string | null;
+  rosterStatus: string;
+};
+
+type RawNonSubmitter = { studentId: number; name: string; studentNumber: number; discordLinked: boolean; lastDmStatus: string | null };
+
+type RawCampaign = { campaignId: number; createdAt: string; sent: number; failed: number; skipped: number; notLinked: number };
+
+const TEXT_TYPES = new Set(["SHORT_TEXT", "LONG_TEXT"]);
+/** 서버는 한 번에 100개까지 준다 */
+const PAGE_MAX = 100;
+
+const monthDay = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric" });
+
+/** 분포 한 칸의 이름. 날짜는 "12월 11일"로, 나머지는 서버가 준 이름이나 값 그대로 */
+function cellLabel(type: string, c: { value: string | number; label?: string; rowLabel?: string }): string {
+  const base = c.label ?? (type === "DATE" ? monthDay.format(new Date(`${c.value}T00:00:00`)) : String(c.value));
+  return c.rowLabel ? `${c.rowLabel} · ${base}` : base;
+}
+
+function toQuestionSummary(q: RawStatistics["questions"][number], texts?: string[]): QuestionSummary {
+  const cells = q.distribution ?? [];
+  const choices = cells.map((c) => ({
+    id: `${c.rowId ? `${c.rowId}:` : ""}${c.value}`,
+    label: cellLabel(q.type, c),
+    count: c.count,
+  }));
+  const total = cells.reduce((n, c) => n + c.count, 0);
+  const average =
+    (q.type === "SCALE" || q.type === "NUMBER") && total > 0
+      ? cells.reduce((sum, c) => sum + Number(c.value) * c.count, 0) / total
+      : undefined;
+  return {
+    questionId: q.questionId,
+    answered: q.answeredCount ?? 0,
+    ...(choices.length > 0 && { choices }),
+    ...(average !== undefined && { average }),
+    ...(texts && texts.length > 0 && { texts }),
+    ...(q.hidden && { hidden: true }),
+  };
+}
+
+const toRow = (r: RawResponseRow): ResponseRow => ({
+  id: r.responseId,
+  submittedAt: r.submittedAt,
+  respondent: r.respondent ?? null,
+  answers: Object.fromEntries(r.answers.map((a) => [String(a.questionId), a.value])),
+});
 
 export type SummaryFilter = { grade?: number; classNum?: number };
 
+/** 글 답변은 통계에 없어서 응답 목록에서 그 질문 답만 가져온다 (결과를 읽을 수 있는 사람만) */
+async function textAnswers(formId: number, questionId: number): Promise<string[]> {
+  const { data } = await apiRaw<RawResponseRow[], PageMeta>(`/forms/${formId}/responses`, {
+    query: { questionId, columns: String(questionId), size: PAGE_MAX, sort: "submittedAt,desc" },
+  });
+  return data.flatMap((r) => r.answers.map((a) => a.value)).filter((v): v is string => typeof v === "string" && v.trim() !== "");
+}
+
+/** 서버 통계에는 학년·반 필터가 없어서 filter는 받지만 쓰지 않는다 */
 export const useResultSummary = (formId: number, filter: SummaryFilter = {}) =>
   useQuery({
     queryKey: ["results", formId, "summary", filter],
-    queryFn: () => api<ResultSummary>(`/forms/${formId}/results/summary`, { query: filter }),
+    queryFn: async (): Promise<ResultSummary> => {
+      const stats = await api<RawStatistics>(`/forms/${formId}/statistics`);
+      const questions = await Promise.all(
+        stats.questions.map(async (q) => {
+          const readable = TEXT_TYPES.has(q.type) && !q.hidden && (q.answeredCount ?? 0) > 0;
+          const texts = readable ? await textAnswers(formId, q.questionId).catch(() => undefined) : undefined;
+          return toQuestionSummary(q, texts);
+        }),
+      );
+      return { responseCount: stats.totalResponses, targetCount: null, questions };
+    },
     placeholderData: (prev) => prev,
     retry: false,
   });
 
 export type ResponseFilter = {
+  /** 이름 또는 학번 검색어 */
   q?: string;
-  grade?: number;
-  classNum?: number;
-  status?: "SUBMITTED" | "EDITED" | "CANCELLED";
   sort?: "submittedAt" | "-submittedAt";
 };
 
@@ -112,36 +201,106 @@ export const useResponses = (formId: number, page: number, size = 20, filter: Re
   useQuery({
     queryKey: ["results", formId, "responses", page, size, filter],
     queryFn: async () => {
-      const { data, meta } = await apiRaw<ResponseRow[], PageMeta>(`/forms/${formId}/responses`, {
-        query: { page, size, ...filter },
+      const { data, meta } = await apiRaw<RawResponseRow[], PageMeta>(`/forms/${formId}/responses`, {
+        query: { page, size, keyword: filter.q, sort: filter.sort === "-submittedAt" ? "submittedAt,desc" : "submittedAt,asc" },
       });
-      return { items: data, meta: meta ?? { page, size, totalCount: data.length } };
+      return { items: data.map(toRow), meta: meta ?? { page, size, totalCount: data.length } };
     },
     retry: false,
     placeholderData: (prev) => prev,
   });
 
+async function allNonSubmitters(formId: number): Promise<RawNonSubmitter[]> {
+  const out: RawNonSubmitter[] = [];
+  for (let page = 1; page < 50; page++) {
+    const { data, meta } = await apiRaw<RawNonSubmitter[], PageMeta>(`/forms/${formId}/non-submitters`, { query: { page, size: PAGE_MAX } });
+    out.push(...data);
+    if (out.length >= (meta?.totalCount ?? data.length) || data.length === 0) break;
+  }
+  return out;
+}
+
+/** 익명 폼이면 서버가 명단을 주지 않는다. 그때는 숫자만 쓴다 */
+const withoutList = (e: unknown) => {
+  if (e instanceof ApiError && (e.status === 403 || e.status === 409)) return [] as RawNonSubmitter[];
+  throw e;
+};
+
 export const useSubmissions = (formId: number) =>
   useQuery({
     queryKey: ["results", formId, "submissions"],
-    queryFn: () => api<Submissions>(`/forms/${formId}/submissions`),
+    queryFn: async (): Promise<Submissions> => {
+      const status = await api<RawStatus>(`/forms/${formId}/submission-status`);
+      const [people, preview, schedule, history] = await Promise.all([
+        allNonSubmitters(formId).catch(withoutList),
+        // 마감됐거나 열리기 전이면 서버가 거절한다. 그때는 보낼 수 있는 사람이 없는 것으로 본다
+        api<{ willSend: number }>(`/forms/${formId}/reminders/preview`).catch(() => ({ willSend: 0 })),
+        api<{ enabled: boolean; sendAt: string | null }>(`/forms/${formId}/reminder-schedule`).catch(() => ({ enabled: false, sendAt: null })),
+        apiRaw<RawCampaign[], PageMeta>(`/forms/${formId}/reminders`, { query: { size: 10 } })
+          .then((r) => r.data)
+          .catch(() => [] as RawCampaign[]),
+      ]);
+      return {
+        roster: { confirmedAt: status.rosterStatus === "VERIFIED" ? status.rosterSyncedAt : null, count: status.targetCount },
+        submittedCount: status.submittedCount,
+        targetCount: status.targetCount,
+        notSubmittedCount: status.notSubmittedCount,
+        notSubmitted: people.map((p) => ({
+          id: p.studentId,
+          name: p.name,
+          studentNumber: p.studentNumber,
+          grade: Math.floor(p.studentNumber / 1000),
+          classNum: Math.floor(p.studentNumber / 100) % 10,
+          discordLinked: p.discordLinked,
+        })),
+        notification: {
+          sendable: preview.willSend,
+          auto: { enabled: schedule.enabled, scheduledAt: schedule.sendAt },
+          history: history.map((c) => ({ id: c.campaignId, sentAt: c.createdAt, sent: c.sent, failed: c.failed, excluded: c.skipped + c.notLinked })),
+        },
+      };
+    },
     retry: false,
   });
 
+/** 미제출자에게 알림 DM을 보낸다. 서버가 줄을 세워 두고 보내서 "몇 명에게 보낸다"만 알려 준다 */
 export function useSendNotification(formId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => api<{ sent: number; failed: number; excluded: number }>(`/forms/${formId}/notifications`, { method: "POST" }),
+    mutationFn: () =>
+      api<{ campaignId: number; willSend: number }>(`/forms/${formId}/reminders`, {
+        method: "POST",
+        body: { confirm: true },
+        // 같은 요청을 두 번 보내도 한 번만 처리하도록 서버가 요구한다
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["results", formId, "submissions"] }),
   });
 }
 
+/** 자동 알림 예약을 켜고 끈다. 켤 때는 보낼 시각이 필요해서 서버가 제안한 시각을 그대로 쓴다 */
 export function useAutoNotification(formId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (enabled: boolean) => api<void>(`/forms/${formId}/notifications/auto`, { method: "PATCH", body: { enabled } }),
+    mutationFn: async (enabled: boolean) => {
+      const cur = await api<{ enabled: boolean; sendAt: string | null }>(`/forms/${formId}/reminder-schedule`);
+      return api<unknown>(`/forms/${formId}/reminder-schedule`, {
+        method: "PUT",
+        body: { enabled, ...(cur.sendAt && { sendAt: cur.sendAt }) },
+      });
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["results", formId, "submissions"] }),
   });
 }
 
-export const exportUrl = (formId: number) => `/api/v1/forms/${formId}/responses/export`;
+/** 내보내기: 요청을 만들고, 준비되면 받을 주소를 돌려준다 */
+export async function requestExport(formId: number, format: "CSV" | "XLSX" = "CSV"): Promise<string> {
+  const { exportId } = await api<{ exportId: string }>(`/forms/${formId}/exports`, { method: "POST", body: { format } });
+  for (let i = 0; i < 30; i++) {
+    const s = await api<{ status: string }>(`/forms/${formId}/exports/${exportId}`);
+    if (s.status === "READY") return `/api/v1/forms/${formId}/exports/${exportId}/file`;
+    if (s.status === "FAILED") throw new Error("내보내기를 만들지 못했어요");
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error("내보내기가 오래 걸려요. 잠시 뒤에 다시 해 주세요");
+}

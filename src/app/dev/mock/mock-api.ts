@@ -227,50 +227,53 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
   [/^\/forms\/\d+\/share$/, () => ({ url: "http://localhost:3000/forms/1/respond", qrCodeUrl: "" })],
   [/^\/forms\/\d+\/versions$/, () => [{ version: 1, publishedAt: iso("2026-12-04T09:00:00+09:00"), publishedBy: { id: 1, name: "김선생" }, responseCount: 137 }]],
   [
-    /^\/forms\/\d+\/results\/summary$/,
+    /^\/forms\/\d+\/statistics$/,
     () => ({
-      responseCount: 137,
-      todayCount: 12,
-      targetCount: 203,
+      totalResponses: 137,
       questions: [
-        { questionId: 1, answered: 137, choices: [{ id: "c1", label: "공연", count: 64 }, { id: "c2", label: "체험 부스", count: 48 }, { id: "c3", label: "스포츠", count: 25 }] },
-        {
-          questionId: 2,
-          answered: 137,
-          average: 3.8,
-          choices: [
-            { id: "1", label: "1 전혀 아니다", count: 5 },
-            { id: "2", label: "2", count: 12 },
-            { id: "3", label: "3", count: 26 },
-            { id: "4", label: "4", count: 57 },
-            { id: "5", label: "5 매우 그렇다", count: 37 },
-          ],
-        },
-        { questionId: 3, answered: 117, choices: [{ id: "a", label: "12월 11일 14:00", count: 54 }, { id: "b", label: "12월 11일 16:00", count: 36 }, { id: "c", label: "12월 12일 10:00", count: 27 }] },
-        { questionId: 4, answered: 41, texts: ["GSM 사운드", "밴드 블루노트", "댄스부 무브", "2학년 3반 합창단", "어쿠스틱 듀오", "힙합 동아리"] },
-        { questionId: 5, answered: 41, average: 4.2 },
-        { questionId: 6, answered: 3 },
+        { questionId: 1, title: "참여하고 싶은 프로그램은 무엇인가요?", type: "SINGLE_CHOICE", answeredCount: 137, skippedCount: 0, unansweredCount: 0, distribution: [{ value: "c1", label: "공연", count: 64 }, { value: "c2", label: "체험 부스", count: 48 }, { value: "c3", label: "스포츠", count: 25 }] },
+        { questionId: 2, title: "이번 축제 준비에 얼마나 만족하나요?", type: "SCALE", answeredCount: 137, skippedCount: 0, unansweredCount: 0, distribution: [{ value: 1, count: 5 }, { value: 2, count: 12 }, { value: 3, count: 26 }, { value: 4, count: 57 }, { value: 5, count: 37 }] },
+        { questionId: 3, title: "행사에 참여할 수 있는 날짜와 시간", type: "DATE", answeredCount: 117, skippedCount: 0, unansweredCount: 20, distribution: [{ value: "2026-12-11", count: 54 }, { value: "2026-12-12", count: 36 }, { value: "2026-12-13", count: 27 }] },
+        { questionId: 4, title: "공연 팀 이름", type: "SHORT_TEXT", answeredCount: 41, skippedCount: 96, unansweredCount: 0, distribution: null },
+        { questionId: 5, title: "팀 인원", type: "NUMBER", answeredCount: 41, skippedCount: 96, unansweredCount: 0, distribution: [{ value: 3, count: 10 }, { value: 4, count: 20 }, { value: 5, count: 11 }] },
+        { questionId: 6, title: "운영하고 싶은 부스 주제", type: "LONG_TEXT", answeredCount: 3, skippedCount: 134, unansweredCount: 0, distribution: null, hidden: true },
       ],
     }),
   ],
-  [/^\/forms\/\d+\/responses$/, () => responses, { page: 1, size: 10, totalCount: 137 }],
   [
-    /^\/forms\/\d+\/submissions$/,
-    () => ({
-      roster: { confirmedAt: iso("2026-12-04T09:00:00+09:00"), count: 203 },
-      submittedCount: 137,
-      targetCount: 203,
-      notSubmitted,
-      notification: {
-        sendable: 59,
-        auto: { enabled: true, scheduledAt: iso("2026-12-10T18:00:00+09:00") },
-        history: [
-          { id: 3, sentAt: iso("2026-12-10T10:30:00+09:00"), sent: 57, failed: 2, excluded: 7 },
-          { id: 2, sentAt: iso("2026-12-04T18:00:00+09:00"), sent: 56, failed: 3, excluded: 7 },
-          { id: 1, sentAt: iso("2026-12-02T09:00:00+09:00"), sent: 81, failed: 2, excluded: 9 },
-        ],
-      },
-    }),
+    /^\/forms\/\d+\/responses$/,
+    (url) => {
+      const qid = Number(url.searchParams.get("questionId"));
+      const rows = responses.map((r) => ({
+        responseId: String(r.id).padStart(64, "0"),
+        version: 3,
+        respondent: r.respondent,
+        submittedAt: r.submittedAt,
+        answers: Object.entries(r.answers).map(([k, v]) => ({ questionId: Number(k), value: v })),
+      }));
+      return qid ? rows.map((r) => ({ ...r, answers: r.answers.filter((a) => a.questionId === qid) })) : rows;
+    },
+    { page: 1, size: 10, totalCount: 137 },
+  ],
+  [
+    /^\/forms\/\d+\/submission-status$/,
+    () => ({ targetCount: 203, submittedCount: 137, notSubmittedCount: 66, discordLinkedCount: 150, notLinkedCount: 53, rosterSyncedAt: iso("2026-12-04T09:00:00+09:00"), rosterStatus: "VERIFIED" }),
+  ],
+  [
+    /^\/forms\/\d+\/non-submitters$/,
+    () => notSubmitted.map((p) => ({ studentId: p.id, name: p.name, studentNumber: p.studentNumber, discordLinked: p.discordLinked, lastDmStatus: null })),
+    { page: 1, size: 100, totalCount: notSubmitted.length },
+  ],
+  [/^\/forms\/\d+\/reminders\/preview$/, () => ({ targetCount: 203, submittedExcluded: 137, notLinked: 7, willSend: 59, messagePreview: "" })],
+  [/^\/forms\/\d+\/reminder-schedule$/, () => ({ enabled: true, sendAt: iso("2026-12-10T18:00:00+09:00") })],
+  [
+    /^\/forms\/\d+\/reminders$/,
+    () => [
+      { campaignId: 3, type: "MANUAL", status: "DONE", createdAt: iso("2026-12-10T10:30:00+09:00"), sent: 57, failed: 2, skipped: 0, notLinked: 7 },
+      { campaignId: 2, type: "MANUAL", status: "DONE", createdAt: iso("2026-12-04T18:00:00+09:00"), sent: 56, failed: 3, skipped: 0, notLinked: 7 },
+      { campaignId: 1, type: "AUTO", status: "DONE", createdAt: iso("2026-12-02T09:00:00+09:00"), sent: 81, failed: 2, skipped: 0, notLinked: 9 },
+    ],
+    { page: 1, size: 10, totalCount: 3 },
   ],
 ];
 
@@ -311,6 +314,9 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     if (method === "GET" && path === "/templates")
       return json({ data: [{ id: 1, name: "학교 축제 프로그램 수요조사", questionCount: 5, savedAt: "2026-12-03T10:00:00+09:00" }] });
     if (method === "POST" && /^\/forms\/\d+\/roster\/refresh$/.test(path)) return json({ data: {} }, 200);
+    if (method === "POST" && /^\/forms\/\d+\/exports$/.test(path)) return json({ data: { exportId: "00000000-0000-4000-8000-000000000000", status: "PENDING" } }, 201);
+    if (method === "POST" && /^\/forms\/\d+\/reminders$/.test(path)) return json({ data: { campaignId: 4, status: "QUEUED", willSend: 59 } }, 202);
+    if (method === "PUT" && /^\/forms\/\d+\/reminder-schedule$/.test(path)) return json({ data: { enabled: true, sendAt: null } });
     // 복제(폼·섹션·질문 만들기)와 템플릿 저장은 성공한 것처럼 답한다
     if (method === "POST" && (/^\/forms(\/\d+\/(sections|questions))?$/.test(path) || path === "/templates")) return json({ data: { id: 99 } }, 201);
     if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);

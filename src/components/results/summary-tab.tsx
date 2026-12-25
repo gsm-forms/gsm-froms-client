@@ -3,30 +3,24 @@
 import { Lock } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
 import type { FormEditor } from "@/lib/editor";
 import type { Question } from "@/lib/form-types";
 import { formatDateTime, formatDateTimeWeek } from "@/lib/format";
 import { errorMessage } from "@/lib/publishing";
-import { useResultSummary, useSubmissions, type QuestionSummary, type SummaryFilter, type Submissions } from "@/lib/results";
+import { useResultSummary, useSubmissions, type QuestionSummary, type Submissions } from "@/lib/results";
 import { cn } from "@/lib/utils";
 import { useSendReminder } from "./submissions-tab";
 
 const card = "rounded-2xl border border-border bg-surface px-5 sm:px-10 py-8";
 const stat = "text-[28px] leading-9 font-bold tracking-[-0.02em]";
 const TEXT_PREVIEW = 4;
-const GRADES = [1, 2, 3];
-const CLASSES = [1, 2, 3, 4];
-/** 피그마 GSM/Field 선택칸을 도구 막대 높이(40)로 줄인 것: 글자 16, 좌우 16 */
-const field = "w-auto px-4 text-body font-normal";
 /** 글 답변이나 척도처럼 내용이 긴 카드는 제목을 h3로, 선택형은 16으로 (피그마 V1) */
 const LARGE_TITLE = new Set(["SCALE", "SHORT_TEXT", "LONG_TEXT"]);
 
 /** 피그마 V1 결과 · 요약 */
 /** viewer: 조회자 보기. 알림을 보낼 수 없고, 글 답변은 가린다 (피그마 V5) */
 export function SummaryTab({ editor, formId, onShowSubmissions, viewer = false }: { editor: FormEditor; formId: number; onShowSubmissions: () => void; viewer?: boolean }) {
-  const [filter, setFilter] = useState<SummaryFilter>({});
-  const { data, error, isPending, dataUpdatedAt } = useResultSummary(formId, filter);
+  const { data, error, isPending, dataUpdatedAt } = useResultSummary(formId);
   // 명단이 없는 폼(예: 링크 공개)은 제출 현황이 없다. 없으면 응답 수만 보여 준다
   const submissions = useSubmissions(formId).data;
   if (isPending) return <p className="py-16 text-center text-body-small text-muted">불러오는 중…</p>;
@@ -35,41 +29,19 @@ export function SummaryTab({ editor, formId, onShowSubmissions, viewer = false }
   const byId = new Map(data.questions.map((q) => [q.questionId, q]));
   const questions = editor.sections.flatMap((s) => editor.questionsOf(s.id));
 
-  const filtered = filter.grade !== undefined || filter.classNum !== undefined;
-
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex gap-2">
-          <Select
-            size="sm"
-            aria-label="학년"
-            className={cn(field, "w-[122px]")}
-            value={String(filter.grade ?? "all")}
-            onValueChange={(v) => setFilter((f) => ({ ...f, grade: v === "all" ? undefined : Number(v) }))}
-            options={[{ value: "all", label: "학년 전체" }, ...GRADES.map((g) => ({ value: String(g), label: `${g}학년` }))]}
-          />
-          <Select
-            size="sm"
-            aria-label="반"
-            className={cn(field, "w-[108px]")}
-            value={String(filter.classNum ?? "all")}
-            onValueChange={(v) => setFilter((f) => ({ ...f, classNum: v === "all" ? undefined : Number(v) }))}
-            options={[{ value: "all", label: "반 전체" }, ...CLASSES.map((c) => ({ value: String(c), label: `${c}반` }))]}
-          />
-        </div>
-        {dataUpdatedAt > 0 && <p className="text-body-small text-muted">{formatDateTime(new Date(dataUpdatedAt).toISOString())} 기준</p>}
-      </div>
+      {dataUpdatedAt > 0 && <p className="text-right text-body-small text-muted">{formatDateTime(new Date(dataUpdatedAt).toISOString())} 기준</p>}
       <Overview
         formId={formId}
         responseCount={data.responseCount}
         todayCount={data.todayCount}
-        targetCount={filtered ? data.targetCount : (submissions?.targetCount ?? data.targetCount)}
-        submissions={filtered ? undefined : submissions}
+        targetCount={submissions?.targetCount ?? data.targetCount}
+        submissions={submissions}
         viewer={viewer}
         closeAt={editor.form?.settings.closeAt ?? null}
       />
-      {!filtered && submissions && submissions.notSubmitted.length > 0 && <ClassBreakdown submissions={submissions} onShowSubmissions={viewer ? undefined : onShowSubmissions} />}
+      {submissions && submissions.notSubmitted.length > 0 && <ClassBreakdown submissions={submissions} onShowSubmissions={viewer ? undefined : onShowSubmissions} />}
       {data.responseCount === 0 ? (
         <p className={cn(card, "text-center text-body-small text-muted")}>아직 응답이 없어요</p>
       ) : (
@@ -132,7 +104,7 @@ function Overview({
           <div className={cn(column, "px-8")}>
             <p className="text-body-small text-text-secondary">미제출</p>
             <p className="flex items-baseline gap-1">
-              <span className={stat}>{submissions.notSubmitted.length}</span>
+              <span className={stat}>{submissions.notSubmittedCount}</span>
               <span className="text-body font-semibold">명</span>
             </p>
             <p className="text-body-small text-text-secondary">
@@ -203,6 +175,14 @@ function ClassBreakdown({ submissions, onShowSubmissions }: { submissions: Submi
   );
 }
 
+/** 배율 질문은 서버가 숫자만 줘서, 양 끝 값에는 질문에 적어 둔 이름을 붙인다 ("1 전혀 아니다") */
+function scaleLabel(q: Question, id: string, label: string): string {
+  if (q.type !== "SCALE") return label;
+  const v = q.validation ?? {};
+  const text = id === String(v.min) ? v.minLabel : id === String(v.max) ? v.maxLabel : undefined;
+  return text ? `${label} ${String(text)}` : label;
+}
+
 /** 피그마 GSM/Result chart: 선택지별 막대. 가장 많은 답만 진하게 칠한다 */
 function QuestionChart({ question: q, summary: sum, viewer }: { question: Question; summary: QuestionSummary | undefined; viewer: boolean }) {
   const [allTexts, setAllTexts] = useState(false);
@@ -228,7 +208,7 @@ function QuestionChart({ question: q, summary: sum, viewer }: { question: Questi
             return (
               <li key={c.id} className="flex flex-col gap-2">
                 <div className="flex items-center gap-4">
-                  <span className="min-w-0 flex-1 text-body-small">{c.label}</span>
+                  <span className="min-w-0 flex-1 text-body-small">{scaleLabel(q, c.id, c.label)}</span>
                   <span className="shrink-0 text-caption text-text-secondary">{percent}%</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-neutral-bg">
@@ -265,7 +245,7 @@ function QuestionChart({ question: q, summary: sum, viewer }: { question: Questi
 
       {!hasData && !locked && (
         <div className="grid h-28 place-items-center rounded-md bg-canvas text-body-small text-text-secondary">
-          {answered > 0 && answered < 5 ? "응답이 5명 미만이라 숨겼어요." : "보여 줄 집계가 없어요."}
+          {sum?.hidden ? "응답이 5명 미만이거나 볼 수 없는 질문이라 숨겼어요." : "보여 줄 집계가 없어요."}
         </div>
       )}
     </section>

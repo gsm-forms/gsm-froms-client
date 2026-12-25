@@ -9,10 +9,11 @@ import { ResponsesTab } from "@/components/results/responses-tab";
 import { SubmissionsTab } from "@/components/results/submissions-tab";
 import { SummaryTab } from "@/components/results/summary-tab";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { PillTabsList, PillTabsTrigger, Tabs, TabsContent } from "@/components/ui/tabs";
 import { useFormEditor } from "@/lib/editor";
 import { formatDateTimeWeek } from "@/lib/format";
-import { exportUrl, useResultSummary, useSubmissions } from "@/lib/results";
+import { requestExport, useResultSummary, useSubmissions } from "@/lib/results";
 
 export default function ResultsPage() {
   const params = useParams<{ formId: string }>();
@@ -59,10 +60,15 @@ export default function ResultsPage() {
                 confirmLabel: "내려받기",
               });
               if (!ok) return;
-              const a = document.createElement("a");
-              a.href = exportUrl(form.id);
-              a.download = "";
-              a.click();
+              try {
+                const url = await requestExport(form.id);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "";
+                a.click();
+              } catch (e) {
+                toast(e instanceof Error ? e.message : "내보내지 못했어요");
+              }
             }}
           >
             내보내기
@@ -84,7 +90,7 @@ export default function ResultsPage() {
             <PillTabsTrigger value="responses" count={summary?.responseCount}>
               {form.kind === "APPLICATION" ? "신청 명단" : "개별 응답"}
             </PillTabsTrigger>
-            <PillTabsTrigger value="submissions" count={submissions?.notSubmitted.length}>
+            <PillTabsTrigger value="submissions" count={submissions?.notSubmittedCount}>
               제출 현황
             </PillTabsTrigger>
           </PillTabsList>
