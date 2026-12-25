@@ -7,7 +7,6 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { formatDateTime, formatDue } from "@/lib/format";
-import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/publishing";
 import { useAutoNotification, useSendNotification, useSubmissions } from "@/lib/results";
 
