@@ -2,6 +2,7 @@
 
 import { ArrowLeft, CloudAlert, CloudCheck, Loader2, Redo2, TriangleAlert, Undo2 } from "lucide-react";
 import Link from "next/link";
+import { AccountMenu } from "@/components/account-menu";
 import { ShareBox } from "@/components/share-box";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -154,11 +155,7 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
               <Link href={`/forms/${formId}/settings`}>게시하기</Link>
             </Button>
           ) : null}
-          <span className="ml-1 hidden size-10 place-items-center sm:grid">
-            <span className="grid size-8 place-items-center rounded-full bg-neutral-bg text-caption text-text-secondary">
-              {me?.name?.[0] ?? "?"}
-            </span>
-          </span>
+          <AccountMenu small className="ml-1 max-sm:hidden" />
         </div>
       </div>
     </header>
