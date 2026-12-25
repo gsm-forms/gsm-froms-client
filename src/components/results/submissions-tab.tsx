@@ -165,17 +165,17 @@ export function SubmissionsTab({ formId }: { formId: number }) {
             <thead>
               <tr className="border-b border-border text-left text-caption text-muted">
                 <th className="py-3 font-medium">이름</th>
-                <th className="w-[136px] py-3 font-medium">학번</th>
-                <th className="w-[136px] py-3 font-medium">반</th>
-                <th className="w-[140px] py-3 font-medium">Discord</th>
+                <th className="w-[136px] py-3 font-medium max-sm:w-auto">학번</th>
+                <th className="w-[136px] py-3 font-medium max-sm:hidden">반</th>
+                <th className="w-[140px] py-3 font-medium max-sm:w-auto">Discord</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((s) => (
                 <tr key={s.id} className="h-14 border-b border-border last:border-b-0">
-                  <td className="text-[14px] leading-5 font-medium">{s.name}</td>
+                  <td className="pr-3 text-[14px] leading-5 font-medium whitespace-nowrap">{s.name}</td>
                   <td className="text-body-small text-text-secondary">{s.studentNumber}</td>
-                  <td className="text-body-small text-text-secondary">
+                  <td className="text-body-small text-text-secondary max-sm:hidden">
                     {s.grade}학년 {s.classNum}반
                   </td>
                   <td>

@@ -262,7 +262,34 @@ function Input({ q, value, onChange, error, seats, formId }: Omit<Props, "number
     case "GRID": {
       const picked = (value as Record<string, string> | undefined) ?? {};
       return (
-        <div className="overflow-x-auto">
+        <>
+        {/* 휴대폰: 행마다 카드로 나누고 열은 누르기 쉬운 칩으로 보여 준다 */}
+        <div className="flex flex-col gap-3 sm:hidden">
+          {q.rows.map((r) => (
+            <fieldset key={r.id} className="flex flex-col gap-2 rounded-xl border border-border p-3">
+              <legend className="sr-only">{r.label}</legend>
+              <p aria-hidden className="text-body-small font-medium">{r.label}</p>
+              <div className="flex flex-wrap gap-2">
+                {q.options.map((c) => (
+                  <label
+                    key={c.id}
+                    className="flex min-h-10 cursor-pointer items-center rounded-lg border border-border px-3 text-body-small has-checked:border-brand has-checked:bg-tint has-checked:font-semibold has-focus-visible:outline-2 has-focus-visible:outline-brand"
+                  >
+                    <input
+                      type="radio"
+                      name={`gm-${q.id}-${r.id}`}
+                      checked={picked[r.id] === c.id}
+                      onChange={() => onChange({ ...picked, [r.id]: c.id })}
+                      className="sr-only"
+                    />
+                    {c.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </div>
+        <div className="overflow-x-auto max-sm:hidden">
           <table className="w-full min-w-[420px] border-collapse">
             <thead>
               <tr>
@@ -297,6 +324,7 @@ function Input({ q, value, onChange, error, seats, formId }: Omit<Props, "number
             </tbody>
           </table>
         </div>
+        </>
       );
     }
     case "FILE":
@@ -333,8 +361,8 @@ export function QuestionField({ question, value, onChange, error, number, seats,
           {q.required && <span className="ml-1 text-error">*</span>}
         </span>
       </h3>
-      {q.description && <p className="mt-1 pl-6 text-body-small text-text-secondary">{q.description}</p>}
-      <div className="mt-4 pl-6">
+      {q.description && <p className="mt-1 pl-6 text-body-small text-text-secondary max-sm:pl-0">{q.description}</p>}
+      <div className="mt-4 pl-6 max-sm:pl-0">
         <Input q={q} value={value} onChange={onChange} error={error} seats={seats} formId={formId} />
         {error && (
           <p role="alert" className="mt-2 text-caption text-error">

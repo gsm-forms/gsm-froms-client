@@ -88,9 +88,9 @@ function useOnline() {
 function SaveBadge({ offline }: { offline: boolean }) {
   const Icon = offline ? CloudOff : CloudCheck;
   return (
-    <span role="status" className={`flex items-center gap-1 text-caption ${offline ? "text-warning" : "text-text-secondary"}`}>
+    <span role="status" className={`flex shrink-0 items-center gap-1 whitespace-nowrap text-caption ${offline ? "text-warning" : "text-text-secondary"}`}>
       <Icon className="size-5" aria-hidden />
-      이 기기에 저장됨
+      <span className="max-sm:sr-only">이 기기에 </span>저장됨
     </span>
   );
 }
@@ -101,9 +101,9 @@ export function RunnerHeader({ title, topRight, saved }: { title: string; topRig
   const [settingsOpen, setSettingsOpen] = useState(false);
   return (
     <header className="border-b border-border bg-surface">
-      <div className="mx-auto flex h-16 max-w-[1248px] items-center gap-4 px-6">
-        <Link href="/" aria-label="홈으로">
-          <Logo />
+      <div className="mx-auto flex h-16 max-w-[1248px] items-center gap-4 px-6 max-sm:gap-2 max-sm:px-4">
+        <Link href="/" aria-label="홈으로" className="shrink-0">
+          <Logo className="whitespace-nowrap" />
         </Link>
         {title && <span className="hidden h-5 w-px bg-border sm:block" />}
         <span className="min-w-0 truncate text-body-small max-sm:hidden">{title}</span>
@@ -112,7 +112,7 @@ export function RunnerHeader({ title, topRight, saved }: { title: string; topRig
         {topRight}
         {me && (
           <DropdownMenu>
-            <DropdownMenuTrigger className="group flex h-10 items-center gap-1 rounded-md px-2 text-body-small text-text-secondary outline-none hover:text-text">
+            <DropdownMenuTrigger className="group flex h-10 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 text-body-small text-text-secondary outline-none hover:text-text">
               {whoLabel(me)}
               <ChevronDown className="size-4 transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden />
             </DropdownMenuTrigger>
@@ -312,7 +312,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   );
 
   return (
-    <div className="min-h-dvh bg-canvas pb-28">
+    <div className="min-h-dvh bg-canvas pb-[calc(7rem+env(safe-area-inset-bottom))]">
       {mode === "preview" ? (
         // 피그마 T1: 회색 띠. 미리보기라는 것과 테스트 응답이 결과에 안 들어간다는 것을 알린다
         <header className="bg-neutral-bg">
@@ -565,7 +565,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
       </main>
 
       {(phase === "fill" || phase === "review") && section && (
-        <footer className="fixed inset-x-0 bottom-0 border-t border-border bg-surface">
+        <footer className="fixed inset-x-0 bottom-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
           <div className="mx-auto flex h-20 max-w-[752px] items-center gap-3 px-4 sm:gap-6">
             <div className="min-w-0 flex-1">
               <p className="truncate text-caption font-medium">

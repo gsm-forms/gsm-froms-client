@@ -458,10 +458,10 @@ function DraftGroup({ title, description, children }: { title: string; descripti
 /** 피그마 Publish bar: 화면 아래 고정, 높이 80, 640 너비 안에 요약과 버튼 */
 function PublishBar({ summary, children }: { summary: string; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 flex h-20 justify-center border-t border-border bg-surface px-5 sm:px-10">
+    <div className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(5rem+env(safe-area-inset-bottom))] justify-center border-t border-border bg-surface px-5 pb-[env(safe-area-inset-bottom)] sm:px-10">
       <div className="flex w-full max-w-[640px] items-center justify-between gap-4">
-        <p className="min-w-0 truncate text-body-small">{summary}</p>
-        <div className="flex shrink-0 gap-2">{children}</div>
+        <p className="min-w-0 truncate text-body-small max-sm:hidden">{summary}</p>
+        <div className="flex shrink-0 gap-2 max-sm:flex-1 max-sm:*:flex-1">{children}</div>
       </div>
     </div>
   );

@@ -81,11 +81,11 @@ function Overview({
         : { value: Math.ceil(remainingMs / 86_400_000), unit: "일" };
 
   const column = "flex min-w-0 flex-1 flex-col items-start gap-2";
-  const divider = <div className="w-px self-stretch bg-border" aria-hidden />;
+  const divider = <div className="w-px self-stretch bg-border max-sm:h-px max-sm:w-full" aria-hidden />;
 
   return (
-    <section className={cn(card, "flex")}>
-      <div className={cn(column, "pr-8")}>
+    <section className={cn(card, "flex max-sm:flex-col max-sm:gap-5")}>
+      <div className={cn(column, "pr-8 max-sm:pr-0")}>
         <p className="text-body-small text-text-secondary">응답</p>
         <p className="flex items-baseline gap-1">
           <span className={stat}>{responseCount}</span>
@@ -101,7 +101,7 @@ function Overview({
       {submissions && (
         <>
           {divider}
-          <div className={cn(column, "px-8")}>
+          <div className={cn(column, "px-8 max-sm:px-0")}>
             <p className="text-body-small text-text-secondary">미제출</p>
             <p className="flex items-baseline gap-1">
               <span className={stat}>{submissions.notSubmittedCount}</span>
@@ -119,7 +119,7 @@ function Overview({
         </>
       )}
       {divider}
-      <div className={cn(column, "pl-8")}>
+      <div className={cn(column, "pl-8 max-sm:pl-0")}>
         <p className="text-body-small text-text-secondary">마감까지</p>
         {remaining ? (
           <p className="flex items-baseline gap-1">

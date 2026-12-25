@@ -15,8 +15,8 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-border bg-surface">
       <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-3 px-4 sm:gap-6 sm:px-10">
-        <Link href="/" aria-label="GSM Forms 홈" className="flex h-10 shrink-0 items-center md:w-[240px]">
-          <Logo />
+        <Link href="/" aria-label="GSM Forms 홈" className="flex h-10 shrink-0 items-center lg:w-[240px]">
+          <Logo textClassName="max-[479px]:sr-only" />
         </Link>
         <form
           role="search"
@@ -37,7 +37,7 @@ export function AppHeader() {
             className="w-full bg-transparent text-body-small outline-none placeholder:text-text-secondary"
           />
         </form>
-        <div className="flex h-10 shrink-0 items-center justify-end gap-1 sm:gap-3 md:w-[240px]">
+        <div className="flex h-10 shrink-0 items-center justify-end gap-1 sm:gap-3 lg:w-[240px]">
           <NotificationMenu />
           <AccountMenu />
         </div>
