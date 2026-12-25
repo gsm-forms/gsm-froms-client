@@ -1,27 +1,30 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
-import type { FormDetail } from "@/lib/form-types";
 
 // 피그마 E10·E11: 폼 맨 위 표지. 없으면 "표지 추가", 있으면 558×140 이미지에 "바꾸기"/"삭제".
-// 서버에 아직 없는 API를 가정한다: POST /forms/:id/cover (multipart, 필드 file) → { coverUrl }, DELETE /forms/:id/cover.
+// 서버 API: POST /forms/:id/cover (multipart, 필드 file) → { fileId, url } 로 올린 뒤,
+// PATCH /forms/:id { coverFileId } 로 폼에 붙인다. 떼어 낼 때는 coverFileId: null. 올린 파일은 붙이기 전까지 폼에 보이지 않는다.
 const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
 
-export function CoverField({ formId, coverUrl, editable }: { formId: number; coverUrl?: string | null; editable: boolean }) {
-  const queryClient = useQueryClient();
+export function CoverField({
+  formId,
+  coverUrl,
+  editable,
+  setCover,
+}: {
+  formId: number;
+  coverUrl?: string | null;
+  editable: boolean;
+  setCover: (fileId: string | null) => Promise<unknown>;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const setCover = (url: string | null) =>
-    queryClient.setQueryData<{ form: FormDetail; etag: string | null }>(["form", formId], (old) =>
-      old ? { ...old, form: { ...old.form, coverUrl: url } } : old,
-    );
 
   const upload = async (file: File) => {
     if (!ACCEPT.includes(file.type)) {
@@ -33,8 +36,8 @@ export function CoverField({ formId, coverUrl, editable }: { formId: number; cov
     try {
       const body = new FormData();
       body.append("file", file);
-      const data = await api<{ coverUrl: string }>(`/forms/${formId}/cover`, { method: "POST", body });
-      setCover(data.coverUrl);
+      const data = await api<{ fileId: string; url: string }>(`/forms/${formId}/cover`, { method: "POST", body });
+      await setCover(data.fileId);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "표지를 올리지 못했어요.");
     } finally {
@@ -45,8 +48,7 @@ export function CoverField({ formId, coverUrl, editable }: { formId: number; cov
   const remove = async () => {
     setBusy(true);
     try {
-      await api<void>(`/forms/${formId}/cover`, { method: "DELETE" });
-      setCover(null);
+      await setCover(null);
       setError(null);
     } catch (e) {
       toast(e instanceof ApiError ? e.message : "표지를 지우지 못했어요");
