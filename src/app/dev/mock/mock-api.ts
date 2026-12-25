@@ -166,7 +166,7 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
       respondent: { name: "김지민", studentNumber: 2307 },
       anonymity: "NAMED",
       submitted: new URLSearchParams(window.location.search).get("state") === "submitted",
-      ...(application && { kind: "APPLICATION", mine: { receiptNumber: 42, submittedAt: iso("2026-12-06T10:12:00+09:00") } }),
+      ...(application && { kind: "APPLICATION", mine: { receipt: "A1B2C3D4E5F6", submittedAt: iso("2026-12-06T10:12:00+09:00") } }),
       closeAt: iso("2026-12-25T18:00:00+09:00"),
     }),
   ],
@@ -195,6 +195,9 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     /^\/forms\/\d+\/responses\/me$/,
     () => ({
       responseId: "a".repeat(64),
+      receipt: "A1B2C3D4E5F6",
+      allowEdit: true,
+      editUntil: null,
       version: 1,
       answers: [
         { questionId: 1, value: "c2" },
@@ -288,7 +291,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
       new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ETag: '"1"' } });
     if (method === "DELETE" && /^\/forms\/\d+\/questions\/\d+$/.test(path)) return new Response(null, { status: 204, headers: { ETag: '"1"' } });
     if (method === "POST" && /^\/forms\/\d+\/responses$/.test(path)) {
-      return json({ data: { responseId: "mock", submittedAt: new Date().toISOString(), receipt: "MOCK" } }, 201);
+      return json({ data: { responseId: "mock", submittedAt: new Date().toISOString(), receipt: "A1B2C3D4E5F6" } }, 201);
     }
     if (/^\/forms\/\d+\/results\/public$/.test(path) && new URLSearchParams(window.location.search).get("state") === "locked") {
       return json({ error: { code: "RESULT_NOT_PUBLIC", message: "공개된 결과가 아닙니다" } }, 403);
