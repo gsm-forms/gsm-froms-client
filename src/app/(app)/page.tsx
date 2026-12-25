@@ -22,6 +22,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
+import { JoinedForms } from "@/components/home/joined-forms";
 import { useDuplicateForm } from "@/lib/copy-form";
 import { FORM_STATUS_LABEL, type FormStatus } from "@/lib/form-status";
 import { formatDate, formatDateTime, formatDue } from "@/lib/format";
@@ -396,8 +397,7 @@ export default function Home() {
                       <FormGrid forms={owned} view={view} empty={ownedEmpty} />
                     </TabsContent>
                     <TabsContent value="joined">
-                      {/* 서버에 내가 응답한 폼 목록 API가 아직 없다 */}
-                      <p className="py-20 text-center text-body-small text-muted">참여한 폼 목록은 준비 중이에요</p>
+                      <JoinedForms view={view} empty={<EmptyState className="pt-40" title="참여한 폼이 없어요" body="응답한 폼이 여기에 모여요." />} />
                     </TabsContent>
                     <TabsContent value="shared">
                       <InvitationBanner />
