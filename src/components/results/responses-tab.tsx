@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Check, ChevronDown, ChevronUp, List, Search } from "lucide-react";
 import { useState } from "react";
+import { Pagination } from "@/components/results/pagination";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatAnswer, isEmpty } from "@/lib/answers";
@@ -255,35 +256,6 @@ function ColumnPicker({ questions, value, onChange, anonymous }: { questions: Qu
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function Pagination({ page, lastPage, onChange }: { page: number; lastPage: number; onChange: (page: number) => void }) {
-  const start = Math.max(1, Math.min(page - 2, lastPage - 4));
-  const pages = Array.from({ length: Math.min(5, lastPage) }, (_, i) => start + i);
-  return (
-    <nav aria-label="페이지" className="flex items-center justify-center gap-1">
-      <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        이전
-      </Button>
-      {pages.map((p) => (
-        <button
-          key={p}
-          type="button"
-          aria-current={p === page ? "page" : undefined}
-          className={cn(
-            "flex h-10 min-w-10 items-center justify-center rounded-md px-4 text-[14px] leading-5 font-medium",
-            p === page ? "bg-brand text-surface" : "hover:bg-disabled",
-          )}
-          onClick={() => onChange(p)}
-        >
-          {p}
-        </button>
-      ))}
-      <Button variant="secondary" size="sm" disabled={page >= lastPage} onClick={() => onChange(page + 1)}>
-        다음
-      </Button>
-    </nav>
   );
 }
 
