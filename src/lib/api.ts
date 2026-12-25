@@ -58,7 +58,8 @@ export async function apiRaw<T, M = unknown>(
   // FormData(파일 올리기)는 브라우저가 경계값이 든 Content-Type을 직접 붙인다
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
-  if (ifMatch) headers["If-Match"] = ifMatch;
+  // 서버 앞 프록시(압축)가 ETag를 약하게(W/"3") 바꿀 수 있다. 서버는 강한 형식만 받아서 접두사를 뗀다
+  if (ifMatch) headers["If-Match"] = ifMatch.replace(/^W\//, "");
   Object.assign(headers, extraHeaders);
   if (method !== "GET") {
     const token = csrfToken();
