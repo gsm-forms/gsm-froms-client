@@ -22,6 +22,8 @@ export type RespondForm = {
   title: string;
   /** 표지 이미지 주소. 서버가 아직 안 주면 비어 있다 */
   coverUrl?: string | null;
+  /** 서버가 게시할 때 담아 두는 표지. 응답 화면은 이쪽을 쓴다 */
+  cover?: { fileId: string; url: string } | null;
   description: string | null;
   /** 설문(기본) 또는 신청. 서버가 안 주면 설문 */
   kind?: "SURVEY" | "APPLICATION";
