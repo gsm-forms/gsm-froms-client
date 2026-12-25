@@ -4,7 +4,6 @@ import { ArrowLeft, Check, ChevronDown, ChevronUp, List, Search } from "lucide-r
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Select } from "@/components/ui/select";
 import { formatAnswer, isEmpty } from "@/lib/answers";
 import type { FormEditor } from "@/lib/editor";
 import type { Question } from "@/lib/form-types";
@@ -14,13 +13,9 @@ import { useResponses, type ResponseFilter, type ResponseRow } from "@/lib/resul
 import { cn } from "@/lib/utils";
 
 const SIZE = 10;
-/** 피그마 GSM/Field 선택칸을 도구 막대 높이(40)로 줄인 것: 글자 16, 좌우 16 */
-const field = "w-auto px-4 text-body font-normal";
 
 /** 피그마 GSM/Badge (점 없이 글자만) */
 const Badge = ({ children }: { children: string }) => <span className="flex h-7 items-center text-badge text-neutral">{children}</span>;
-const GRADES = [1, 2, 3];
-const CLASSES = [1, 2, 3, 4];
 
 /** 2412 → 2학년 4반 12번 */
 const describeStudent = (n: number) => `${Math.floor(n / 1000)}학년 ${Math.floor(n / 100) % 10}반 ${n % 100}번`;
@@ -97,36 +92,8 @@ export function ResponsesTab({ editor, formId, application, counts }: { editor: 
                   className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-placeholder"
                 />
               </form>
-              <Select
-                size="sm"
-                aria-label="학년"
-                className={cn(field, "w-[122px]")}
-                value={String(filter.grade ?? "all")}
-                onValueChange={(v) => changeFilter({ grade: v === "all" ? undefined : Number(v) })}
-                options={[{ value: "all", label: "학년 전체" }, ...GRADES.map((g) => ({ value: String(g), label: `${g}학년` }))]}
-              />
-              <Select
-                size="sm"
-                aria-label="반"
-                className={cn(field, "w-[108px]")}
-                value={String(filter.classNum ?? "all")}
-                onValueChange={(v) => changeFilter({ classNum: v === "all" ? undefined : Number(v) })}
-                options={[{ value: "all", label: "반 전체" }, ...CLASSES.map((c) => ({ value: String(c), label: `${c}반` }))]}
-              />
             </>
           )}
-          <Select
-            size="sm"
-            aria-label="상태"
-            className={cn(field, "w-[122px]")}
-            value={filter.status ?? "all"}
-            onValueChange={(v) => changeFilter({ status: v === "all" ? undefined : (v as ResponseFilter["status"]) })}
-            options={[
-              { value: "all", label: "상태 전체" },
-              { value: "SUBMITTED", label: application ? "접수됨" : "제출" },
-              ...(application ? [{ value: "CANCELLED", label: "취소됨" }] : [{ value: "EDITED", label: "수정됨" }]),
-            ]}
-          />
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <span className="text-caption text-text-secondary">
@@ -138,7 +105,7 @@ export function ResponsesTab({ editor, formId, application, counts }: { editor: 
 
       {total === 0 ? (
         <p className="rounded-2xl border border-border bg-surface py-16 text-center text-body-small text-muted">
-          {filter.q || filter.grade || filter.classNum || filter.status ? "조건에 맞는 응답이 없어요" : "아직 응답이 없어요"}
+          {filter.q ? "조건에 맞는 응답이 없어요" : "아직 응답이 없어요"}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
