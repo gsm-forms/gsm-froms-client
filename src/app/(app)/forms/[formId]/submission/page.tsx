@@ -87,6 +87,9 @@ export default function MySubmissionPage() {
           <span className="shrink-0 whitespace-nowrap rounded-full bg-neutral-bg px-2.5 py-1 text-caption">{cancelled ? "취소됨" : application ? "접수됨" : "제출됨"}</span>
         </div>
         {subtitle && <p className="mt-2 text-body-small text-text-secondary">{subtitle}</p>}
+        {data.contentMissing && (
+          <p className="mt-2 text-body-small text-text-secondary">마감된 폼은 질문 내용을 불러올 수 없어서 질문 번호로 보여드려요.</p>
+        )}
         <dl className="mt-6 divide-y divide-border border-y border-border">
           {shown.map((q) => (
             <div key={q.id} className="flex flex-col gap-1 py-5">
@@ -96,7 +99,7 @@ export default function MySubmissionPage() {
           ))}
         </dl>
         <div className={`mt-6 flex flex-wrap items-center gap-3 ${cancelled ? "justify-start" : "justify-between"}`}>
-          {cancelled ? null : (
+          {cancelled || !data.canEdit ? null : (
             <Button variant="secondary" className="text-error" disabled={cancel.isPending} onClick={remove}>
               {application ? "신청 취소" : "제출 취소"}
             </Button>
