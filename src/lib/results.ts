@@ -191,6 +191,15 @@ export const useResultSummary = (formId: number, filter: SummaryFilter = {}) =>
     retry: false,
   });
 
+/** 편집기 응답 탭 옆 숫자용. 통계만 받아서 가볍다. 초안은 응답이 없으니 부르지 않는다 */
+export const useResponseCount = (formId: number, enabled: boolean) =>
+  useQuery({
+    queryKey: ["results", formId, "count"],
+    queryFn: async () => (await api<RawStatistics>(`/forms/${formId}/statistics`)).totalResponses,
+    enabled,
+    retry: false,
+  });
+
 export type ResponseFilter = {
   /** 이름 또는 학번 검색어 */
   q?: string;

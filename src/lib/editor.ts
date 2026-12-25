@@ -130,7 +130,8 @@ export function useFormEditor(formId: number) {
           }
           return res.data;
         } catch (e) {
-          const conflict = e instanceof ApiError && (e.status === 409 || e.status === 412 || e.status === 428);
+          // 같은 409라도 정지·게시 후 수정 불가 같은 다른 이유가 있어서, 리비전이 어긋난 경우만 충돌로 본다
+          const conflict = e instanceof ApiError && (e.status === 412 || (e.status === 409 && e.code === "REVISION_CONFLICT"));
           if (conflict) setConflict({ changes: summarize(body), path, retry: () => void retryRef.current?.(method, path, body, apply) });
           const message = conflict
             ? "다른 곳에서 폼이 바뀌어서 최신 내용으로 다시 불러왔어요"

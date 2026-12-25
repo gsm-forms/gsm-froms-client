@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import type { Choice, ChoiceInput } from "@/lib/form-types";
+import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { CommitInput } from "./commit-input";
 
@@ -13,6 +14,12 @@ type Props = {
   itemLabel: string;
   marker?: "circle" | "square" | "number";
   onChange: (items: ChoiceInput[]) => void;
+  /** 선택지마다 "선택하면 ○○ 섹션으로" 고르는 칸 (피그마 E5). 단일 선택 질문에서만 */
+  jump?: {
+    options: { value: string; label: string }[];
+    valueOf: (choiceId: string) => string;
+    onChange: (choiceId: string, value: string) => void;
+  };
 };
 
 const field =
@@ -28,7 +35,7 @@ function Marker({ kind, index }: { kind: Props["marker"]; index: number }) {
  * 마지막 줄은 "선택지 추가" 자리 칸이고, 누르면 새 선택지를 붙인다.
  * 바뀔 때마다 전체 목록을 보낸다. 기존 항목은 id를 유지한다.
  */
-export function OptionsEditor({ items, min, addLabel, itemLabel, marker = "circle", onChange }: Props) {
+export function OptionsEditor({ items, min, addLabel, itemLabel, marker = "circle", onChange, jump }: Props) {
   const asInput = (c: Choice): ChoiceInput => ({ id: c.id, label: c.label });
 
   return (
@@ -44,6 +51,19 @@ export function OptionsEditor({ items, min, addLabel, itemLabel, marker = "circl
             className={field}
             onCommit={(label) => onChange(items.map((c) => (c.id === item.id ? { id: c.id, label } : asInput(c))))}
           />
+          {jump && (
+            <>
+              <span className="hidden w-11 shrink-0 text-caption text-muted sm:block">선택하면</span>
+              <Select
+                size="sm"
+                className="w-[148px] shrink-0"
+                aria-label={`${itemLabel} ${i + 1} 선택 시 이동`}
+                value={jump.valueOf(item.id)}
+                onValueChange={(v) => jump.onChange(item.id, v)}
+                options={jump.options}
+              />
+            </>
+          )}
           <button
             type="button"
             aria-label={`${itemLabel} ${i + 1} 삭제`}
@@ -64,6 +84,7 @@ export function OptionsEditor({ items, min, addLabel, itemLabel, marker = "circl
         >
           {addLabel}
         </button>
+        {jump && <span className="hidden w-[204px] shrink-0 sm:block" aria-hidden />}
         <span className="size-10 shrink-0" aria-hidden />
       </li>
     </ul>
