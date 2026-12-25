@@ -154,24 +154,6 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
       { responseId: "d".repeat(64), formId: 14, formTitle: "학급 티셔츠 사이즈 조사", submittedAt: iso("2026-11-25T18:02:00+09:00"), status: "CLOSED" },
     ],
   ],
-  [
-    /^\/forms\/\d+\/applications$/,
-    (url) => {
-      const names = ["윤서준", "장하린", "오지호", "서예린", "임도현", "문채원", "신우진", "배소율", "조시우", "권나윤", "한지우", "최유나"];
-      const statuses = ["PENDING_REVIEW", "APPROVED", "CANCELED", "PENDING_REVIEW", "WAITLISTED", "REJECTED"];
-      const all = names.map((name, i) => ({
-        responseId: String(i + 1).padStart(64, "0"),
-        respondent: { name, studentNumber: 1100 + i * 37 },
-        status: statuses[i % statuses.length],
-        submittedAt: iso(`2026-12-0${1 + (i % 8)}T0${(i % 9) + 1}:24:00+09:00`),
-      }));
-      const status = url.searchParams.get("status");
-      const rows = status ? all.filter((r) => r.status === status) : all;
-      const page = Number(url.searchParams.get("page") ?? 1);
-      const size = Number(url.searchParams.get("size") ?? 20);
-      return { __page: rows.slice((page - 1) * size, page * size), __meta: { page, size, totalCount: rows.length } };
-    },
-  ],
   [/^\/invitations$/, () => [{ id: 9, formId: 5, formTitle: "3학년 진로 박람회 신청", invitedBy: "박서연", role: "EDITOR" }]],
   [
     /^\/forms\/\d+\/respond$/,
@@ -320,7 +302,6 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     if (method === "DELETE" && /^\/forms\/\d+\/collaborators\/\d+$/.test(path)) return new Response(null, { status: 204 });
     if (method === "DELETE" && /^\/forms\/\d+\/responses\/me$/.test(path)) return new Response(null, { status: 204 });
     if (method === "PUT" && /^\/forms\/\d+\/responses\/me$/.test(path)) return json({ data: { submittedAt: new Date().toISOString() } });
-    if (method === "POST" && /^\/forms\/\d+\/applications\/[0-9a-f]+\/review$/.test(path)) return json({ data: { status: "APPROVED" } });
     // 선택지 정원: ?seats=1 이면 공연 30명(12명 확정), 체험 부스 20명(가득 참, 대기 3명). ?seats=mine 이면 내가 체험 부스 대기 2번째
     if (method === "PUT" && /^\/forms\/\d+\/options\/[^/]+\/capacity$/.test(path)) {
       const body = JSON.parse(String(init?.body ?? "{}")) as { capacity: number };
