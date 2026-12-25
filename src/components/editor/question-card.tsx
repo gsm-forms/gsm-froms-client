@@ -100,8 +100,12 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
   const laterSections = editor.sections.slice(editor.sections.findIndex((x) => x.id === q.sectionId) + 1);
   const isJumpOf = (choiceId: string) => (r: LogicRule) =>
     r.sourceQuestionId === q.id && r.action === "GO_TO_SECTION" && r.operator === "EQUALS" && r.value === choiceId;
+  // 피그마 E4: 더보기의 "답변별로 다음 섹션 정하기"를 눌러야 선택지마다 이동 칸이 나온다 (E5). 이미 규칙이 있으면 늘 보인다
+  const [jumpOpen, setJumpOpen] = useState(false);
+  const hasJump = !!editor.form?.logic.some((r) => r.sourceQuestionId === q.id && r.action === "GO_TO_SECTION");
+  const canJump = q.type === "SINGLE_CHOICE" && laterSections.length > 0;
   const jump =
-    q.type === "SINGLE_CHOICE" && laterSections.length > 0
+    canJump && (jumpOpen || hasJump)
       ? {
           options: [
             { value: "none", label: "다음으로" },
@@ -127,7 +131,10 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
   const seats = useOptionSeats(editor.form?.id, capable);
   const setCapacity = useSetCapacity(editor.form?.id ?? 0);
   const [capacityResets, setCapacityResets] = useState(0);
-  const capacity = capable
+  // 피그마에 없는 기능이라 평소에는 숨기고, 더보기의 "선택지 정원 정하기"로 켠다. 이미 정원이 있으면 늘 보인다
+  const [capacityOpen, setCapacityOpen] = useState(false);
+  const hasSeats = Object.keys(seats.data ?? {}).length > 0;
+  const capacity = capable && (capacityOpen || hasSeats)
     ? {
         seats: seats.data,
         resetKey: capacityResets,
@@ -289,8 +296,26 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
                 <MoreVertical className="size-5" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" sideOffset={4} className="w-60">
+                {canJump && (
+                  <DropdownMenuItem
+                    className="gap-2 px-6"
+                    onSelect={() => (hasJump ? toast("이동을 정해 둔 선택지가 있어요. 선택지의 이동을 \"다음으로\"로 바꾸면 끌 수 있어요") : setJumpOpen((v) => !v))}
+                  >
+                    답변별로 다음 섹션 정하기
+                    {(jumpOpen || hasJump) && <Check className="ml-auto size-4 text-brand" aria-label="켜짐" />}
+                  </DropdownMenuItem>
+                )}
+                {capable && (
+                  <DropdownMenuItem
+                    className="gap-2 px-6"
+                    onSelect={() => (hasSeats ? toast("정원을 정한 선택지가 있어요. 정원은 한 번 정하면 없앨 수 없어요") : setCapacityOpen((v) => !v))}
+                  >
+                    선택지 정원 정하기
+                    {(capacityOpen || hasSeats) && <Check className="ml-auto size-4 text-brand" aria-label="켜짐" />}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem className="px-6" onSelect={onOpenLogic}>
-                  답변별로 다음 섹션 정하기
+                  분기 규칙 편집
                 </DropdownMenuItem>
                 {canShuffle(q.type) && (
                   <DropdownMenuItem className="gap-2 px-6" onSelect={() => editor.updateQuestion(q.id, { shuffleOptions: !q.shuffleOptions })}>

@@ -20,5 +20,5 @@ export function toast(message: string, options: { id?: string; action?: Action }
 }
 
 export function Toaster() {
-  return <SonnerToaster position="top-center" offset={80} mobileOffset={72} gap={8} style={{ fontFamily: "inherit" }} />;
+  return <SonnerToaster position="bottom-center" offset={32} mobileOffset={24} gap={8} style={{ fontFamily: "inherit" }} />;
 }
