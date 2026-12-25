@@ -31,6 +31,7 @@ export type RunnerForm = {
   kind?: "SURVEY" | "APPLICATION";
   title: string;
   coverUrl?: string | null;
+  cover?: { fileId: string; url: string } | null;
   description: string | null;
   sections: Section[];
   questions: Question[];
@@ -337,7 +338,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
             <Card>
               <div
                 className="h-28 rounded-lg bg-linear-to-br bg-cover bg-center sm:h-40 from-tint to-[#ffe4d6]"
-                style={form.coverUrl ? { backgroundImage: `url("${form.coverUrl}")` } : undefined}
+                style={form.cover?.url ?? form.coverUrl ? { backgroundImage: `url("${form.cover?.url ?? form.coverUrl}")` } : undefined}
                 aria-hidden
               />
               <p className="mt-8 text-caption text-text-secondary">
