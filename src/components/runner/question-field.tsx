@@ -5,13 +5,14 @@
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, Menu, Upload } from "lucide-react";
+import { Check, Menu } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DateField, TimeField } from "@/components/ui/date-time-field";
 import { Select } from "@/components/ui/select";
 import type { AnswerValue } from "@/lib/answers";
 import { seatHint, type OptionSeat, type SeatTone } from "@/lib/capacity";
 import { canShuffle, type Question } from "@/lib/form-types";
+import { FileField } from "./file-field";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -23,6 +24,8 @@ type Props = {
   number: number;
   /** 선택지별 정원 현황 (optionId로 찾는다). 정원이 없는 폼이면 비어 있다 */
   seats?: Record<string, OptionSeat>;
+  /** 파일 질문을 올릴 폼. 없으면(미리보기) 올릴 수 없다 */
+  formId?: number;
 };
 
 const TONE: Record<SeatTone, string> = { muted: "text-muted", warning: "text-warning", brand: "text-brand font-medium" };
@@ -112,7 +115,7 @@ function RankingInput({ q, value, onChange }: { q: Question; value: AnswerValue 
   );
 }
 
-function Input({ q, value, onChange, error, seats }: Omit<Props, "number" | "question"> & { q: Question }) {
+function Input({ q, value, onChange, error, seats, formId }: Omit<Props, "number" | "question"> & { q: Question }) {
   const invalid = error ? true : undefined;
   switch (q.type) {
     case "SHORT_TEXT":
@@ -297,12 +300,7 @@ function Input({ q, value, onChange, error, seats }: Omit<Props, "number" | "que
       );
     }
     case "FILE":
-      return (
-        <div className="flex h-12 max-w-[420px] items-center gap-2 rounded-md border border-dashed border-border-input px-4 text-body-small text-muted">
-          <Upload className="size-5" />
-          파일 업로드는 아직 지원하지 않아요
-        </div>
-      );
+      return <FileField question={q} value={value as string[] | undefined} onChange={onChange} formId={formId} />;
   }
 }
 
@@ -324,7 +322,7 @@ function useShuffled(q: Question): Question {
   return { ...q, options: [...shuffled, ...rest] };
 }
 
-export function QuestionField({ question, value, onChange, error, number, seats }: Props) {
+export function QuestionField({ question, value, onChange, error, number, seats, formId }: Props) {
   const q = useShuffled(question);
   return (
     <div id={`q-${q.id}`} className="scroll-mt-24 py-8">
@@ -337,7 +335,7 @@ export function QuestionField({ question, value, onChange, error, number, seats 
       </h3>
       {q.description && <p className="mt-1 pl-6 text-body-small text-text-secondary">{q.description}</p>}
       <div className="mt-4 pl-6">
-        <Input q={q} value={value} onChange={onChange} error={error} seats={seats} />
+        <Input q={q} value={value} onChange={onChange} error={error} seats={seats} formId={formId} />
         {error && (
           <p role="alert" className="mt-2 text-caption text-error">
             {error}

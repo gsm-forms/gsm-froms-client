@@ -434,7 +434,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
             )}
             <div>
               {shown.map((q, i) => (
-                <QuestionField key={q.id} question={q} seats={seats} number={numberOffset + i + 1} value={answers[q.id]} error={errors[q.id]} onChange={(v) => setAnswer(q, v)} />
+                <QuestionField key={q.id} question={q} seats={seats} formId={mode === "respond" ? form.formId : undefined} number={numberOffset + i + 1} value={answers[q.id]} error={errors[q.id]} onChange={(v) => setAnswer(q, v)} />
               ))}
             </div>
             {errorBox}

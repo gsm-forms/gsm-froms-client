@@ -27,6 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CommitInput } from "./commit-input";
 import { OptionsEditor } from "./options-editor";
+import { fileLimits, MAX_FILE_MB, MAX_FILES } from "@/lib/response-files";
 
 type Props = {
   question: Question;
@@ -81,6 +82,54 @@ function ScaleEditor({ question, editor }: { question: Question; editor: FormEdi
           />
         </div>
       ))}
+    </div>
+  );
+}
+
+/** 파일 업로드 질문 설정: 개수, 크기, 허용 형식. 비워 두면 서버 기본값(1개, 20MB, 문서·이미지·압축 파일) */
+function FileEditor({ question, editor }: { question: Question; editor: FormEditor }) {
+  const limits = fileLimits(question);
+  const save = (patch: Record<string, unknown>) => {
+    const next: Record<string, unknown> = { maxFiles: limits.maxFiles, maxSizeMb: limits.maxSizeMb, extensions: limits.extensions ?? undefined, ...patch };
+    if (!Array.isArray(next.extensions) || next.extensions.length === 0) delete next.extensions;
+    editor.updateQuestion(question.id, { validation: next });
+  };
+  const sizes = [1, 5, 10, MAX_FILE_MB];
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3 text-body">
+        파일을 최대
+        <Select
+          className="w-24"
+          aria-label="올릴 수 있는 파일 수"
+          value={String(limits.maxFiles)}
+          onValueChange={(x) => save({ maxFiles: Number(x) })}
+          options={Array.from({ length: MAX_FILES }, (_, i) => i + 1).map((n) => ({ value: String(n), label: `${n}개` }))}
+        />
+        , 한 파일은
+        <Select
+          className="w-28"
+          aria-label="파일 하나의 최대 크기"
+          value={String(limits.maxSizeMb)}
+          onValueChange={(x) => save({ maxSizeMb: Number(x) })}
+          options={(sizes.includes(limits.maxSizeMb) ? sizes : [...sizes, limits.maxSizeMb].sort((a, b) => a - b)).map((n) => ({ value: String(n), label: `${n}MB` }))}
+        />
+        까지
+      </div>
+      <CommitInput
+        value={(limits.extensions ?? []).join(", ")}
+        placeholder="허용할 형식 (예: pdf, mp3). 비우면 문서·이미지·압축 파일"
+        className="h-12 rounded-md border border-border-input bg-surface px-4 text-body focus:border-brand"
+        onCommit={(value) =>
+          save({
+            extensions: value
+              .split(/[\s,]+/)
+              .map((e) => e.replace(/^\./, "").toLowerCase())
+              .filter(Boolean)
+              .slice(0, 20),
+          })
+        }
+      />
     </div>
   );
 }
@@ -275,6 +324,8 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
             />
           ) : q.type === "SCALE" ? (
             <ScaleEditor question={q} editor={editor} />
+          ) : q.type === "FILE" ? (
+            <FileEditor question={q} editor={editor} />
           ) : (
             <QuestionPreview question={q} />
           )}

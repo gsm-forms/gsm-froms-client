@@ -1,4 +1,5 @@
 import type { Choice, LogicRule, Question, Section } from "./form-types";
+import { fileLimits } from "./response-files";
 
 /**
  * 응답 값의 모양 (질문 유형별)
@@ -142,6 +143,10 @@ export function validateAnswer(q: Question, value: AnswerValue | undefined): str
       if (q.required && answered < q.rows.length) return "모든 행에 답해 주세요";
       return null;
     }
+    case "FILE": {
+      const max = fileLimits(q).maxFiles;
+      return (value as string[]).length > max ? `파일은 ${max}개까지 올릴 수 있어요` : null;
+    }
     case "RANKING":
       return (value as string[]).length < q.options.length ? "모든 항목의 순위를 정해 주세요" : null;
     default:
@@ -188,6 +193,8 @@ export function formatAnswer(q: Question, value: AnswerValue | undefined): strin
       return Object.entries(value as Record<string, string>)
         .map(([row, col]) => `${choiceLabel(q.rows, row)}: ${choiceLabel(q.options, col)}`)
         .join(", ");
+    case "FILE":
+      return `파일 ${(value as string[]).length}개`;
     case "SCALE":
       // 피그마 V4: "4점 (5점 만점)"
       return `${value}점 (${Number(q.validation?.max ?? 5)}점 만점)`;
