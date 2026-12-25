@@ -25,6 +25,19 @@ const statusOf = (row: ResponseRow, application?: boolean) =>
   row.status === "CANCELLED" ? "취소됨" : application ? "접수됨" : row.updatedAt ? "수정됨" : "제출";
 
 /** 피그마 V2 결과 · 개별 응답 + V4 개별 응답 상세 */
+/** 올라온 파일 내려받기. 서버가 이름을 주지 않아 번호로 보인다 */
+function FileLinks({ ids }: { ids: string[] }) {
+  return (
+    <span className="flex flex-col gap-1">
+      {ids.map((id, i) => (
+        <a key={id} href={`/api/v1/files/${id}`} download className="text-brand underline underline-offset-2">
+          파일 {i + 1} 내려받기
+        </a>
+      ))}
+    </span>
+  );
+}
+
 export function ResponsesTab({ editor, formId, application, counts }: { editor: FormEditor; formId: number; application?: boolean; counts?: { active: number; cancelled: number } }) {
   const [page, setPage] = useState(1);
   const [keyword, setKeyword] = useState("");
@@ -307,7 +320,13 @@ function ResponseDetail({
                   <div key={q.id} className="flex flex-col gap-1 border-b border-border py-5 last:border-b-0">
                     <dt className="text-caption text-text-secondary">{q.title}</dt>
                     <dd className={cn("text-body whitespace-pre-wrap", isEmpty(value) && "text-body-small text-muted")}>
-                      {isEmpty(value) ? "응답하지 않음" : formatAnswer(q, value)}
+                      {isEmpty(value) ? (
+                        "응답하지 않음"
+                      ) : q.type === "FILE" ? (
+                        <FileLinks ids={value as string[]} />
+                      ) : (
+                        formatAnswer(q, value)
+                      )}
                     </dd>
                   </div>
                 );
