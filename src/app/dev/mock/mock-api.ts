@@ -111,6 +111,17 @@ const sharedList = [
 
 const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
   [
+    /^\/forms\/\d+\/options\/capacity$/,
+    () => {
+      const seats = new URLSearchParams(window.location.search).get("seats");
+      if (!seats) return [];
+      return [
+        { optionId: "c1", capacity: 30, taken: 12, waiting: 0, mine: null },
+        { optionId: "c2", capacity: 20, taken: 20, waiting: 3, mine: seats === "mine" ? { status: "WAITING", waitingNumber: 2 } : null },
+      ];
+    },
+  ],
+  [
     /^\/forms$/,
     (url) => {
       // ?empty=1 은 폼이 하나도 없는 처음 사용 화면, keyword는 제목 검색
@@ -310,7 +321,12 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     if (method === "DELETE" && /^\/forms\/\d+\/responses\/me$/.test(path)) return new Response(null, { status: 204 });
     if (method === "PUT" && /^\/forms\/\d+\/responses\/me$/.test(path)) return json({ data: { submittedAt: new Date().toISOString() } });
     if (method === "POST" && /^\/forms\/\d+\/applications\/[0-9a-f]+\/review$/.test(path)) return json({ data: { status: "APPROVED" } });
-    if (method === "POST" && /^\/forms\/\d+\/reports$/.test(path)) return new Response(null, { status: 204 });
+    // 선택지 정원: ?seats=1 이면 공연 30명(12명 확정), 체험 부스 20명(가득 참, 대기 3명). ?seats=mine 이면 내가 체험 부스 대기 2번째
+    if (method === "PUT" && /^\/forms\/\d+\/options\/[^/]+\/capacity$/.test(path)) {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { capacity: number };
+      return json({ data: { optionId: path.split("/")[3], capacity: body.capacity, taken: 0, waiting: 0 } });
+    }
+        if (method === "POST" && /^\/forms\/\d+\/reports$/.test(path)) return new Response(null, { status: 204 });
     if (method === "POST" && /^\/forms\/\d+\/cover$/.test(path)) {
       const file = init?.body instanceof FormData ? (init.body.get("file") as File | null) : null;
       return json({ data: { fileId: "00000000-0000-4000-8000-000000000002", url: file ? URL.createObjectURL(file) : "" } }, 201);

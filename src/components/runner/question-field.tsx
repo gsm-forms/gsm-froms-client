@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { DateField, TimeField } from "@/components/ui/date-time-field";
 import { Select } from "@/components/ui/select";
 import type { AnswerValue } from "@/lib/answers";
+import { seatHint, type OptionSeat, type SeatTone } from "@/lib/capacity";
 import { canShuffle, type Question } from "@/lib/form-types";
 import { cn } from "@/lib/utils";
 
@@ -20,12 +21,17 @@ type Props = {
   error?: string;
   /** 질문 번호 (섹션 안에서 보이는 순서) */
   number: number;
+  /** 선택지별 정원 현황 (optionId로 찾는다). 정원이 없는 폼이면 비어 있다 */
+  seats?: Record<string, OptionSeat>;
 };
+
+const TONE: Record<SeatTone, string> = { muted: "text-muted", warning: "text-warning", brand: "text-brand font-medium" };
 
 const field =
   "h-12 w-full rounded-md border border-border-input bg-surface px-4 text-body text-text placeholder:text-placeholder hover:border-border-strong focus-visible:border-brand aria-[invalid=true]:border-error";
 
-function ChoiceRow({ checked, multi, label, onClick }: { checked: boolean; multi: boolean; label: string; onClick: () => void }) {
+function ChoiceRow({ checked, multi, label, onClick, seat }: { checked: boolean; multi: boolean; label: string; onClick: () => void; seat?: OptionSeat }) {
+  const hint = seatHint(seat);
   return (
     <button
       type="button"
@@ -46,7 +52,8 @@ function ChoiceRow({ checked, multi, label, onClick }: { checked: boolean; multi
       >
         {checked && <Check className="size-3.5" strokeWidth={3} />}
       </span>
-      {label}
+      <span className="min-w-0 flex-1">{label}</span>
+      {hint && <span className={cn("shrink-0 text-caption", TONE[hint.tone])}>{hint.text}</span>}
     </button>
   );
 }
@@ -105,7 +112,7 @@ function RankingInput({ q, value, onChange }: { q: Question; value: AnswerValue 
   );
 }
 
-function Input({ q, value, onChange, error }: Omit<Props, "number" | "question"> & { q: Question }) {
+function Input({ q, value, onChange, error, seats }: Omit<Props, "number" | "question"> & { q: Question }) {
   const invalid = error ? true : undefined;
   switch (q.type) {
     case "SHORT_TEXT":
@@ -159,7 +166,7 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
       return (
         <div role="radiogroup" aria-label={q.title} className="space-y-2">
           {q.options.map((o) => (
-            <ChoiceRow key={o.id} multi={false} label={o.label} checked={value === o.id} onClick={() => onChange(o.id)} />
+            <ChoiceRow key={o.id} multi={false} label={o.label} seat={seats?.[o.id]} checked={value === o.id} onClick={() => onChange(o.id)} />
           ))}
         </div>
       );
@@ -174,6 +181,7 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
                 key={o.id}
                 multi
                 label={o.label}
+                seat={seats?.[o.id]}
                 checked={on}
                 onClick={() => onChange(on ? picked.filter((x) => x !== o.id) : [...picked, o.id])}
               />
@@ -190,7 +198,10 @@ function Input({ q, value, onChange, error }: Omit<Props, "number" | "question">
           placeholder="선택해 주세요"
           value={(value as string) ?? ""}
           onValueChange={(v) => onChange(v)}
-          options={q.options.map((o) => ({ value: o.id, label: o.label }))}
+          options={q.options.map((o) => {
+            const hint = seatHint(seats?.[o.id]);
+            return { value: o.id, label: hint ? `${o.label} (${hint.text})` : o.label };
+          })}
         />
       );
     case "DATE":
@@ -313,7 +324,7 @@ function useShuffled(q: Question): Question {
   return { ...q, options: [...shuffled, ...rest] };
 }
 
-export function QuestionField({ question, value, onChange, error, number }: Props) {
+export function QuestionField({ question, value, onChange, error, number, seats }: Props) {
   const q = useShuffled(question);
   return (
     <div id={`q-${q.id}`} className="scroll-mt-24 py-8">
@@ -326,7 +337,7 @@ export function QuestionField({ question, value, onChange, error, number }: Prop
       </h3>
       {q.description && <p className="mt-1 pl-6 text-body-small text-text-secondary">{q.description}</p>}
       <div className="mt-4 pl-6">
-        <Input q={q} value={value} onChange={onChange} error={error} />
+        <Input q={q} value={value} onChange={onChange} error={error} seats={seats} />
         {error && (
           <p role="alert" className="mt-2 text-caption text-error">
             {error}

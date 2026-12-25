@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { formatAnswer, visibleQuestions } from "@/lib/answers";
 import { formatDateTime } from "@/lib/format";
+import { seatHint, useOptionSeats } from "@/lib/capacity";
 import { useCancelSubmission, useMySubmission } from "@/lib/my-submission";
 
 /** 피그마 R6 내 제출 · 상세 */
@@ -19,6 +20,8 @@ export default function MySubmissionPage() {
   const confirm = useConfirm();
   const { data, error, isPending } = useMySubmission(formId);
   const cancel = useCancelSubmission(formId);
+  // 정원이 있는 선택지를 골랐다면 확정인지 대기인지 알려 준다 (취소한 제출은 자리가 없다)
+  const { data: seats } = useOptionSeats(formId, !!data && data.status !== "CANCELLED");
 
   const shell = (children: React.ReactNode) => (
     <div className="min-h-dvh bg-canvas">
@@ -62,6 +65,13 @@ export default function MySubmissionPage() {
       ? `${application && data.receiptNumber !== undefined ? `접수 번호 ${data.receiptNumber}번. ` : ""}${formatDateTime(data.editableUntil)}까지 ${application ? "고치거나 취소할" : "수정할"} 수 있어요.`
       : null;
 
+  const mySeats = Object.values(seats ?? {}).flatMap((seat) => {
+    const hint = seat.mine ? seatHint(seat) : null;
+    if (!hint) return [];
+    const label = data.questions.flatMap((q) => q.options).find((o) => o.id === seat.optionId)?.label ?? "선택한 항목";
+    return [{ key: seat.optionId, label, text: hint.text, waiting: seat.mine?.status === "WAITING" }];
+  });
+
   const remove = async () => {
     const ok = await confirm({
       title: application ? "신청을 취소할까요?" : "제출을 취소할까요?",
@@ -87,6 +97,16 @@ export default function MySubmissionPage() {
           <span className="shrink-0 whitespace-nowrap rounded-full bg-neutral-bg px-2.5 py-1 text-caption">{cancelled ? "취소됨" : application ? "접수됨" : "제출됨"}</span>
         </div>
         {subtitle && <p className="mt-2 text-body-small text-text-secondary">{subtitle}</p>}
+        {mySeats.length > 0 && (
+          <div className="mt-4 rounded-lg bg-tint px-4 py-3 text-body-small">
+            {mySeats.map((s) => (
+              <p key={s.key}>
+                <span className="font-medium">{s.label}</span> · {s.text}
+              </p>
+            ))}
+            {mySeats.some((s) => s.waiting) && <p className="mt-1 text-text-secondary">자리가 나면 순서대로 자동으로 확정돼요.</p>}
+          </div>
+        )}
         {data.contentMissing && (
           <p className="mt-2 text-body-small text-text-secondary">마감된 폼은 질문 내용을 불러올 수 없어서 질문 번호로 보여드려요.</p>
         )}
