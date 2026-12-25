@@ -27,7 +27,8 @@ export default async function LoginPage({
           <Logo />
         </div>
       </header>
-      <main className="grid flex-1 place-items-center px-6 py-10">
+      {/* 피그마는 헤더를 포함한 화면 전체의 가운데에 카드를 둔다. 아래 여백에 헤더 높이(64)를 더한다 */}
+      <main className="grid flex-1 place-items-center px-6 pt-10 pb-26">
         <div className="flex w-full max-w-[440px] flex-col items-center rounded-2xl border border-border bg-surface px-10 pt-12 pb-10">
           <Image src="/logo-mark.png" alt="" width={48} height={48} priority />
           <h1 className="mt-6 text-[24px] leading-8 font-semibold tracking-[-0.015em] text-text">GSM Forms에 로그인</h1>
@@ -38,10 +39,13 @@ export default async function LoginPage({
           )}
           <a
             href={loginUrl(redirect)}
-            className="relative mt-8 flex h-11 w-full items-center justify-center rounded-md border border-[#e2e8f0] bg-[#000000] text-[14px] font-medium text-[#ffffff]"
+            className="relative mt-8 h-11 w-[230px] shrink-0 rounded-md border border-[#e2e8f0] bg-[#000000] text-[14px] font-medium text-[#ffffff]"
           >
-            <Image src="/datagsm-mark.svg" alt="" width={17} height={13} className="absolute left-6" />
-            DataGSM으로 계속하기
+            {/* 아이콘과 글자 위치는 피그마의 DG로그인버튼 비율 그대로 */}
+            <Image src="/datagsm-mark.svg" alt="" width={11} height={13} className="absolute top-1/2 left-[6.67%] -translate-y-1/2" />
+            <span className="absolute inset-y-0 right-[21.33%] left-[33%] flex items-center justify-center whitespace-nowrap">
+              DataGSM으로 계속하기
+            </span>
           </a>
         </div>
       </main>
