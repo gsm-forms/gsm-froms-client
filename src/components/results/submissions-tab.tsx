@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { formatDateTime, formatDue } from "@/lib/format";
+import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/publishing";
 import { useAutoNotification, useSendNotification, useSubmissions } from "@/lib/results";
 
@@ -55,6 +56,14 @@ export function SubmissionsTab({ formId }: { formId: number }) {
   const [all, setAll] = useState(false);
 
   if (isPending) return <p className="py-16 text-center text-body-small text-muted">불러오는 중…</p>;
+  if (error instanceof ApiError && error.code === "ROSTER_UNVERIFIED") {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-body font-semibold">학생 명단이 아직 확인되지 않았어요</p>
+        <p className="mt-2 text-body-small text-text-secondary">서버에서 학생 명단을 한 번도 동기화하지 못해서 제출 현황을 계산할 수 없어요. 운영자가 명단 동기화를 실행하면 볼 수 있어요.</p>
+      </div>
+    );
+  }
   if (error || !data) return <p className="py-16 text-center text-body-small text-error">{errorMessage(error)}</p>;
 
   const { roster, notification } = data;

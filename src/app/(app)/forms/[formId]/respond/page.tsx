@@ -32,7 +32,7 @@ export default function RespondPage() {
   // ?edit=1: 이미 낸 답변을 불러와 고친다 (피그마 R6의 "답변 수정")
   const editing = useSearchParams().get("edit") === "1";
   const mine = useMySubmission(formId, eligible && editing);
-  const update = useUpdateSubmission(formId, mine.data?.version ?? 0);
+  const update = useUpdateSubmission(formId);
 
   if (!me) return <div className="min-h-dvh" aria-busy="true" />;
 

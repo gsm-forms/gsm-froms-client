@@ -43,7 +43,7 @@ export default function PublicResultsPage() {
 
   if (error || !data) {
     const status = error instanceof ApiError ? error.status : 0;
-    if (status === 423) {
+    if (status === 423 || (error instanceof ApiError && error.code === "RESULT_NOT_PUBLIC")) {
       const publicAt = error instanceof ApiError ? (error.details as { publicAt?: string; title?: string } | undefined) : undefined;
       return (
         <StatusNotice

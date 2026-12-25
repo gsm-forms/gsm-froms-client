@@ -89,7 +89,7 @@ type RawDistribution =
   | null
   | { value: string | number; label?: string; count: number; averageRank?: number | null; rowId?: string; rowLabel?: string }[];
 
-type RawStatistics = {
+export type RawStatistics = {
   totalResponses: number;
   questions: {
     questionId: number;
@@ -133,7 +133,7 @@ function cellLabel(type: string, c: { value: string | number; label?: string; ro
   return c.rowLabel ? `${c.rowLabel} · ${base}` : base;
 }
 
-function toQuestionSummary(q: RawStatistics["questions"][number], texts?: string[]): QuestionSummary {
+export function toQuestionSummary(q: RawStatistics["questions"][number], texts?: string[]): QuestionSummary {
   const cells = q.distribution ?? [];
   const choices = cells.map((c) => ({
     id: `${c.rowId ? `${c.rowId}:` : ""}${c.value}`,
