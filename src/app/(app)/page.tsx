@@ -401,7 +401,7 @@ export default function Home() {
                     </TabsContent>
                     <TabsContent value="shared">
                       <InvitationBanner />
-                      <FormGrid forms={shared} view={view} empty={<EmptyState className="pt-40" title="공유받은 폼이 없어요" />} />
+                      <FormGrid forms={shared} view={view} empty={<EmptyState className="pt-40" title="공유받은 폼이 없어요" body="초대받은 폼이 여기에 모여요." />} />
                     </TabsContent>
                   </>
                 )}
