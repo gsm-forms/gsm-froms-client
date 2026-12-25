@@ -28,7 +28,7 @@ export type RespondForm = {
   /** 설문(기본) 또는 신청. 서버가 안 주면 설문 */
   kind?: "SURVEY" | "APPLICATION";
   /** 신청 폼에서 이미 접수한 내 신청 (접수 번호와 시각). 취소한 신청은 비어 있다 */
-  mine?: { receiptNumber: number; submittedAt: string } | null;
+  mine?: { receipt: string; submittedAt: string } | null;
   sections: Section[];
   questions: Question[];
   logic: LogicRule[];
@@ -43,8 +43,7 @@ export type SubmitReceipt = {
   responseId: string;
   submittedAt: string;
   receipt: string;
-  /** 신청 폼에서만: 접수 번호와 고치거나 취소할 수 있는 마지막 시각 */
-  receiptNumber?: number;
+  /** 신청 폼에서만: 고치거나 취소할 수 있는 마지막 시각 */
   editableUntil?: string | null;
 };
 

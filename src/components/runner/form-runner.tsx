@@ -45,7 +45,7 @@ type Props = {
   form: RunnerForm;
   mode: "respond" | "preview";
   /** 제출. 실패하면 던진다 (오류 문구는 submitError로 보여 준다) */
-  onSubmit?: (answers: Record<string, AnswerValue>) => Promise<{ submittedAt?: string; receiptNumber?: number; editableUntil?: string | null } | void>;
+  onSubmit?: (answers: Record<string, AnswerValue>) => Promise<{ submittedAt?: string; receipt?: string; editableUntil?: string | null } | void>;
   submitError?: string | null;
   /** 상단 바 오른쪽에 둘 것 (예: 미리보기 안내) */
   topRight?: ReactNode;
@@ -211,7 +211,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   const draft = useMemo(() => (key ? loadDraft(key) : null), [key, phase, draftTick]);
   const [submitting, setSubmitting] = useState(false);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
-  const [receiptInfo, setReceiptInfo] = useState<{ receiptNumber?: number; editableUntil?: string | null }>({});
+  const [receiptInfo, setReceiptInfo] = useState<{ receipt?: string; editableUntil?: string | null }>({});
   const application = form.kind === "APPLICATION";
   // 선택지 정원 현황. 정원은 실명 폼의 선택형 질문에만 있고, 못 불러와도 응답은 할 수 있다
   const hasLimitable = form.questions.some((q) => CAPACITY_TYPES.includes(q.type));
@@ -286,7 +286,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
       const receipt = await onSubmit?.(collectAnswers(visible, answers));
       if (key) clearDraft(key);
       setSubmittedAt((receipt && receipt.submittedAt) || new Date().toISOString());
-      if (receipt) setReceiptInfo({ receiptNumber: receipt.receiptNumber, editableUntil: receipt.editableUntil });
+      if (receipt) setReceiptInfo({ receipt: receipt.receipt, editableUntil: receipt.editableUntil });
       setPhase("done");
       top();
     } catch {
@@ -495,10 +495,10 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
                     <dt className="text-body-small text-text-secondary">폼</dt>
                     <dd className="text-body-small font-medium">{form.title}</dd>
                   </div>
-                  {application && receiptInfo.receiptNumber !== undefined && (
+                  {application && receiptInfo.receipt && (
                     <div className="flex justify-between gap-4">
                       <dt className="text-body-small text-text-secondary">접수 번호</dt>
-                      <dd className="text-body-small font-medium">{receiptInfo.receiptNumber}번</dd>
+                      <dd className="text-body-small font-medium">{receiptInfo.receipt}</dd>
                     </div>
                   )}
                   {submittedAt && (

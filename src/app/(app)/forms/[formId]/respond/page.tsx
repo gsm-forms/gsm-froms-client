@@ -103,7 +103,7 @@ export default function RespondPage() {
               <div className="flex justify-between gap-4">
                 <dt className="text-body-small text-text-secondary">내 접수</dt>
                 <dd className="text-body-small font-medium">
-                  {form.mine.receiptNumber}번, {formatDateTimeWeek(form.mine.submittedAt)}
+                  {form.mine.receipt}, {formatDateTimeWeek(form.mine.submittedAt)}
                 </dd>
               </div>
             </dl>

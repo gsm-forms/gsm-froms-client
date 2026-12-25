@@ -59,11 +59,16 @@ export default function MySubmissionPage() {
   const application = data.kind === "APPLICATION";
   const cancelled = data.status === "CANCELLED";
   // 신청 폼은 취소해도 기록이 남고, 마감 전에는 다시 신청할 수 있다 (피그마 R10, R11, O13)
+  const receipt = application && data.receipt ? `접수 번호 ${data.receipt}. ` : "";
   const subtitle = cancelled
     ? `${data.cancelledAt ? formatDateTime(data.cancelledAt) : ""}에 취소했어요. 마감 전까지 다시 신청할 수 있어요.`
-    : data.canEdit && data.editableUntil
-      ? `${application && data.receiptNumber !== undefined ? `접수 번호 ${data.receiptNumber}번. ` : ""}${formatDateTime(data.editableUntil)}까지 ${application ? "고치거나 취소할" : "수정할"} 수 있어요.`
-      : null;
+    : data.canEdit
+      ? data.editableUntil
+        ? `${receipt}${formatDateTime(data.editableUntil)}까지 ${application ? "고치거나 취소할" : "수정할"} 수 있어요.`
+        : receipt || null
+      : data.editLocked && data.canCancel
+        ? `${receipt}제출한 뒤에는 답변을 고칠 수 없는 폼이에요.`
+        : receipt || null;
 
   const mySeats = Object.values(seats ?? {}).flatMap((seat) => {
     const hint = seat.mine ? seatHint(seat) : null;
@@ -119,7 +124,7 @@ export default function MySubmissionPage() {
           ))}
         </dl>
         <div className={`mt-6 flex flex-wrap items-center gap-3 ${cancelled ? "justify-start" : "justify-between"}`}>
-          {cancelled || !data.canEdit ? null : (
+          {cancelled || !data.canCancel ? null : (
             <Button variant="secondary" className="text-error" disabled={cancel.isPending} onClick={remove}>
               {application ? "신청 취소" : "제출 취소"}
             </Button>
