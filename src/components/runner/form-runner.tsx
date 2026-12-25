@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronDown, LogOut } from "lucide-react";
+import { Bell, ChevronDown, CloudCheck, CloudOff, LogOut } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { NotificationSettingsDialog } from "@/components/notification-settings-dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
@@ -17,7 +18,7 @@ import {
   type Answers,
 } from "@/lib/answers";
 import { useLogout, useMe, type Profile } from "@/lib/auth";
-import { formatDateTimeWeek, formatDue } from "@/lib/format";
+import { formatDateTimeWeek } from "@/lib/format";
 import type { Anonymity, LogicRule, Question, Section } from "@/lib/form-types";
 import { ReportDialog } from "@/components/report-dialog";
 import { useConfirm } from "@/components/confirm-provider";
@@ -82,16 +83,31 @@ function useOnline() {
 }
 
 /** 피그마 R1~R5 상단: 로고 | 폼 제목 ........ 학번 이름 ▾ */
-export function RunnerHeader({ title, topRight }: { title: string; topRight?: ReactNode }) {
+/** 피그마 R2·R7 제목 옆 저장 표시. 답변은 이 기기에 저장된다 */
+function SaveBadge({ offline }: { offline: boolean }) {
+  const Icon = offline ? CloudOff : CloudCheck;
+  return (
+    <span role="status" className={`flex items-center gap-1 text-caption ${offline ? "text-warning" : "text-text-secondary"}`}>
+      <Icon className="size-5" aria-hidden />
+      이 기기에 저장됨
+    </span>
+  );
+}
+
+export function RunnerHeader({ title, topRight, saved }: { title: string; topRight?: ReactNode; saved?: "saved" | "offline" }) {
   const { data: me } = useMe();
   const logout = useLogout();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   return (
     <header className="border-b border-border bg-surface">
       <div className="mx-auto flex h-16 max-w-[1248px] items-center gap-4 px-6">
-        <Logo />
+        <Link href="/" aria-label="홈으로">
+          <Logo />
+        </Link>
         {title && <span className="hidden h-5 w-px bg-border sm:block" />}
-        <span className="min-w-0 flex-1 truncate text-body-small max-sm:hidden">{title}</span>
-        <span className="flex-1 sm:hidden" />
+        <span className="min-w-0 truncate text-body-small max-sm:hidden">{title}</span>
+        {saved && <SaveBadge offline={saved === "offline"} />}
+        <span className="flex-1" />
         {topRight}
         {me && (
           <DropdownMenu>
@@ -109,8 +125,9 @@ export function RunnerHeader({ title, topRight }: { title: string; topRight?: Re
                 )}
               </div>
               <DropdownMenuSeparator className="my-1" />
-              <DropdownMenuItem asChild>
-                <Link href="/">홈으로</Link>
+              <DropdownMenuItem className="gap-2" onSelect={() => setSettingsOpen(true)}>
+                <Bell className="size-4" />
+                알림 설정
               </DropdownMenuItem>
               <DropdownMenuItem className="gap-2" onSelect={() => logout.mutate()}>
                 <LogOut className="size-4" />
@@ -120,6 +137,7 @@ export function RunnerHeader({ title, topRight }: { title: string; topRight?: Re
           </DropdownMenu>
         )}
       </div>
+      <NotificationSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
     </header>
   );
 }
@@ -304,7 +322,11 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
           </div>
         </header>
       ) : (
-        <RunnerHeader title={form.title} topRight={topRight} />
+        <RunnerHeader
+          title={form.title}
+          topRight={topRight}
+          saved={mode === "respond" && phase === "fill" ? (!online ? "offline" : Object.keys(answers).length > 0 ? "saved" : undefined) : undefined}
+        />
       )}
 
       <main className="mx-auto mt-4 max-w-[752px] px-4 sm:mt-6">
@@ -319,18 +341,16 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
                 aria-hidden
               />
               <p className="mt-8 text-caption text-text-secondary">
-                {mode === "preview" ? "미리보기" : `질문 ${questionCount}개`}
+                {mode === "preview" ? "미리보기" : form.closeAt ? `${formatDateTimeWeek(form.closeAt)} 마감` : `질문 ${questionCount}개`}
               </p>
               <h1 className="mt-2 text-h1">{form.title}</h1>
               {form.description && <p className="mt-2 whitespace-pre-wrap text-body text-text-secondary">{form.description}</p>}
               <hr className="mt-10 border-border" />
               <dl className="space-y-5 py-8">
-                <InfoRow label="질문">
-                  {questionCount}개{sections.length > 1 && `, 섹션 ${sections.length}개`}
+                {form.closeAt && <InfoRow label="마감">{formatDateTimeWeek(form.closeAt)}</InfoRow>}
+                <InfoRow label="예상 시간">
+                  약 {Math.max(1, Math.ceil(questionCount / 6))}분, 질문 {questionCount}개
                 </InfoRow>
-                {form.closeAt && <InfoRow label="마감">{formatDue(form.closeAt)}</InfoRow>}
-                {form.anonymity && <InfoRow label="응답 방식">{ANONYMITY_LABEL[form.anonymity]}</InfoRow>}
-                {form.allowEdit !== undefined && <InfoRow label="제출 뒤 수정">{form.allowEdit ? "마감 전까지 고칠 수 있어요" : "고칠 수 없어요"}</InfoRow>}
               </dl>
               {me && (
                 <>
