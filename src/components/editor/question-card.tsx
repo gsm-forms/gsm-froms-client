@@ -9,6 +9,9 @@ import { useState } from "react";
 import { QuestionPreview } from "@/components/question-preview";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select } from "@/components/ui/select";
+import { toast } from "@/components/ui/toast";
+import { ApiError } from "@/lib/api";
+import { CAPACITY_TYPES, MAX_CAPACITY, useOptionSeats, useSetCapacity } from "@/lib/capacity";
 import { Switch } from "@/components/ui/switch";
 import type { FormEditor } from "@/lib/editor";
 import {
@@ -119,6 +122,43 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
         }
       : undefined;
 
+  // 선택지 정원: 실명 폼의 선택형 질문만 (서버 규칙). 정원이 없는 폼이면 서버가 빈 목록을 준다
+  const capable = editor.editable && CAPACITY_TYPES.includes(q.type) && editor.form?.settings.anonymity === "NAMED";
+  const seats = useOptionSeats(editor.form?.id, capable);
+  const setCapacity = useSetCapacity(editor.form?.id ?? 0);
+  const [capacityResets, setCapacityResets] = useState(0);
+  const capacity = capable
+    ? {
+        seats: seats.data,
+        resetKey: capacityResets,
+        onCommit: (optionId: string, raw: string) => {
+          const revert = () => setCapacityResets((n) => n + 1);
+          if (raw === "") {
+            if (seats.data?.[optionId]) {
+              toast("정원은 한 번 정하면 없앨 수 없어요. 숫자를 바꿔 주세요");
+              revert();
+            }
+            return;
+          }
+          const n = Number(raw);
+          if (!Number.isInteger(n) || n < 1 || n > MAX_CAPACITY) {
+            toast(`정원은 1명부터 ${MAX_CAPACITY.toLocaleString("ko-KR")}명까지 정할 수 있어요`);
+            revert();
+            return;
+          }
+          setCapacity.mutate(
+            { optionId, capacity: n },
+            {
+              onError: (e) => {
+                toast(e instanceof ApiError ? e.message : "정원을 저장하지 못했어요");
+                revert();
+              },
+            },
+          );
+        },
+      }
+    : undefined;
+
   const changeType = (type: QuestionType) => editor.updateQuestion(q.id, { type, ...typeChangeFields(type, q.type) });
 
   return (
@@ -224,6 +264,7 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
               marker={q.type === "MULTI_CHOICE" ? "square" : q.type === "RANKING" ? "number" : "circle"}
               onChange={(options) => editor.updateQuestion(q.id, { options })}
               jump={jump}
+              capacity={capacity}
             />
           ) : q.type === "SCALE" ? (
             <ScaleEditor question={q} editor={editor} />

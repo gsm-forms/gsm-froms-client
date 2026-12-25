@@ -40,7 +40,13 @@ export function ApplicationsTab({ formId }: { formId: number }) {
       setRejecting(null);
       toast(decision === "APPROVE" ? `${nameOf(a)}님의 신청을 승인했어요` : `${nameOf(a)}님의 신청을 반려했어요`);
     } catch (e) {
-      toast(e instanceof ApiError ? e.message : "처리하지 못했어요");
+      toast(
+        e instanceof ApiError && e.code === "NO_CAPACITY"
+          ? "정원이 차서 승인할 수 없어요. 선택지 정원을 늘리면 승인할 수 있어요"
+          : e instanceof ApiError
+            ? e.message
+            : "처리하지 못했어요",
+      );
     }
   };
 

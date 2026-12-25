@@ -22,6 +22,7 @@ import type { Anonymity, LogicRule, Question, Section } from "@/lib/form-types";
 import { ReportDialog } from "@/components/report-dialog";
 import { useConfirm } from "@/components/confirm-provider";
 import { clearDraft, draftKey, loadDraft, saveDraft } from "@/lib/draft";
+import { CAPACITY_TYPES, useOptionSeats } from "@/lib/capacity";
 import { QuestionField } from "./question-field";
 
 export type RunnerForm = {
@@ -193,6 +194,9 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
   const [receiptInfo, setReceiptInfo] = useState<{ receiptNumber?: number; editableUntil?: string | null }>({});
   const application = form.kind === "APPLICATION";
+  // 선택지 정원 현황. 정원은 실명 폼의 선택형 질문에만 있고, 못 불러와도 응답은 할 수 있다
+  const hasLimitable = form.questions.some((q) => CAPACITY_TYPES.includes(q.type));
+  const { data: seats } = useOptionSeats(form.formId, mode === "respond" && hasLimitable && form.anonymity === "NAMED");
 
   const section = sections[index];
   const sectionQuestions = (s: Section) =>
@@ -410,7 +414,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
             )}
             <div>
               {shown.map((q, i) => (
-                <QuestionField key={q.id} question={q} number={numberOffset + i + 1} value={answers[q.id]} error={errors[q.id]} onChange={(v) => setAnswer(q, v)} />
+                <QuestionField key={q.id} question={q} seats={seats} number={numberOffset + i + 1} value={answers[q.id]} error={errors[q.id]} onChange={(v) => setAnswer(q, v)} />
               ))}
             </div>
             {errorBox}

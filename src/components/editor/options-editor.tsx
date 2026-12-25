@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import type { Choice, ChoiceInput } from "@/lib/form-types";
 import { Select } from "@/components/ui/select";
+import type { OptionSeat } from "@/lib/capacity";
 import { cn } from "@/lib/utils";
 import { CommitInput } from "./commit-input";
 
@@ -15,6 +16,13 @@ type Props = {
   marker?: "circle" | "square" | "number";
   onChange: (items: ChoiceInput[]) => void;
   /** 선택지마다 "선택하면 ○○ 섹션으로" 고르는 칸 (피그마 E5). 단일 선택 질문에서만 */
+  /** 선택지마다 정원 칸. 실명 폼의 선택형 질문에서만 (서버 규칙) */
+  capacity?: {
+    seats: Record<string, OptionSeat> | undefined;
+    onCommit: (choiceId: string, value: string) => void;
+    /** 저장이 거절되면 올려서 입력칸을 서버 값으로 되돌린다 */
+    resetKey: number;
+  };
   jump?: {
     options: { value: string; label: string }[];
     valueOf: (choiceId: string) => string;
@@ -35,20 +43,21 @@ function Marker({ kind, index }: { kind: Props["marker"]; index: number }) {
  * 마지막 줄은 "선택지 추가" 자리 칸이고, 누르면 새 선택지를 붙인다.
  * 바뀔 때마다 전체 목록을 보낸다. 기존 항목은 id를 유지한다.
  */
-export function OptionsEditor({ items, min, addLabel, itemLabel, marker = "circle", onChange, jump }: Props) {
+export function OptionsEditor({ items, min, addLabel, itemLabel, marker = "circle", onChange, jump, capacity }: Props) {
   const asInput = (c: Choice): ChoiceInput => ({ id: c.id, label: c.label });
 
   return (
+    <>
     <ul className="flex flex-col gap-2">
       {items.map((item, i) => (
-        <li key={item.id} className="flex items-center gap-3">
+        <li key={item.id} className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
           <Marker kind={marker} index={i} />
           <CommitInput
             required
             value={item.label}
             maxLength={200}
             aria-label={`${itemLabel} ${i + 1}`}
-            className={field}
+            className={cn(field, "min-w-[140px]")}
             onCommit={(label) => onChange(items.map((c) => (c.id === item.id ? { id: c.id, label } : asInput(c))))}
           />
           {jump && (
@@ -63,6 +72,19 @@ export function OptionsEditor({ items, min, addLabel, itemLabel, marker = "circl
                 options={jump.options}
               />
             </>
+          )}
+          {capacity && (
+            <CommitInput
+              key={`${item.id}-${capacity.seats?.[item.id]?.capacity ?? ""}-${capacity.resetKey}`}
+              inputMode="numeric"
+              maxLength={6}
+              aria-label={`${itemLabel} ${i + 1} 정원 (명)`}
+              placeholder="정원"
+              title="이 선택지를 고를 수 있는 인원. 넘치면 대기해요"
+              value={String(capacity.seats?.[item.id]?.capacity ?? "")}
+              onCommit={(v) => capacity.onCommit(item.id, v)}
+              className="h-12 w-[84px] shrink-0 rounded-md border border-border-input bg-surface px-3 text-center text-body hover:border-border-strong focus:border-brand"
+            />
           )}
           <button
             type="button"
@@ -85,8 +107,19 @@ export function OptionsEditor({ items, min, addLabel, itemLabel, marker = "circl
           {addLabel}
         </button>
         {jump && <span className="hidden w-[204px] shrink-0 sm:block" aria-hidden />}
+        {capacity && <span className="hidden w-[84px] shrink-0 sm:block" aria-hidden />}
         <span className="size-10 shrink-0" aria-hidden />
       </li>
     </ul>
+    {capacity && (
+      <div className="mt-3 space-y-1 text-caption text-muted">
+        {items.flatMap((item) => {
+          const seat = capacity.seats?.[item.id];
+          return seat ? [<p key={item.id}>{`${item.label}: 확정 ${seat.taken} / ${seat.capacity}명${seat.waiting > 0 ? ` · 대기 ${seat.waiting}명` : ""}`}</p>] : [];
+        })}
+        <p>정원은 먼저 고른 순서로 확정되고, 넘치면 대기해요. 한 번 정하면 없앨 수 없고 확정된 인원보다 줄일 수 없어요.</p>
+      </div>
+    )}
+    </>
   );
 }
