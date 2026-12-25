@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowLeft, Check, ChevronDown, ChevronUp, List, Search } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, List, Search } from "lucide-react";
 import { useState } from "react";
 import { Pagination } from "@/components/results/pagination";
+import { Badge, nameOf, ResponseDetail, statusOf } from "@/components/results/response-detail";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { formatAnswer, isEmpty } from "@/lib/answers";
@@ -10,35 +11,13 @@ import type { FormEditor } from "@/lib/editor";
 import type { Question } from "@/lib/form-types";
 import { formatDateTime } from "@/lib/format";
 import { errorMessage } from "@/lib/publishing";
-import { useResponses, type ResponseFilter, type ResponseRow } from "@/lib/results";
+import { useCanceledCount, useResponses, useSubmissions, type ResponseFilter } from "@/lib/results";
 import { cn } from "@/lib/utils";
 
 const SIZE = 10;
 
-/** 피그마 GSM/Badge (점 없이 글자만) */
-const Badge = ({ children }: { children: string }) => <span className="flex h-7 items-center text-badge text-neutral">{children}</span>;
-
-/** 2412 → 2학년 4반 12번 */
-const describeStudent = (n: number) => `${Math.floor(n / 1000)}학년 ${Math.floor(n / 100) % 10}반 ${n % 100}번`;
-const nameOf = (row: ResponseRow) => row.respondent?.name ?? "익명";
-const statusOf = (row: ResponseRow, application?: boolean) =>
-  row.status === "CANCELLED" ? "취소됨" : application ? "접수됨" : row.updatedAt ? "수정됨" : "제출";
-
-/** 피그마 V2 결과 · 개별 응답 + V4 개별 응답 상세 */
-/** 올라온 파일 내려받기. 서버가 이름을 주지 않아 번호로 보인다 */
-function FileLinks({ ids }: { ids: string[] }) {
-  return (
-    <span className="flex flex-col gap-1">
-      {ids.map((id, i) => (
-        <a key={id} href={`/api/v1/files/${id}`} download className="text-brand underline underline-offset-2">
-          파일 {i + 1} 내려받기
-        </a>
-      ))}
-    </span>
-  );
-}
-
-export function ResponsesTab({ editor, formId, application, counts }: { editor: FormEditor; formId: number; application?: boolean; counts?: { active: number; cancelled: number } }) {
+/** 피그마 V2 결과 · 개별 응답, V7 신청 명단 */
+export function ResponsesTab({ editor, formId, application }: { editor: FormEditor; formId: number; application?: boolean }) {
   const [page, setPage] = useState(1);
   const [keyword, setKeyword] = useState("");
   const [filter, setFilter] = useState<ResponseFilter>({ sort: "submittedAt" });
@@ -46,6 +25,15 @@ export function ResponsesTab({ editor, formId, application, counts }: { editor: 
   /** 상세 보기 중인 응답의 전체 순번 (0부터). null이면 목록 */
   const [detail, setDetail] = useState<number | null>(null);
   const query = useResponses(formId, page, SIZE, filter);
+  const canceled = useCanceledCount(formId, !!application).data;
+  // 고를 수 있는 학년·반은 대상 명단에서 온다. 명단이 없으면 1~3학년 1~4반
+  const classes = useSubmissions(formId).data?.classes ?? [];
+  const options = (values: number[], fallback: number[]) => (values.length ? [...new Set(values)].sort((a, b) => a - b) : fallback);
+  const grades = options(classes.map((c) => c.grade), [1, 2, 3]);
+  const classNums = options(classes.filter((c) => !filter.grade || c.grade === filter.grade).map((c) => c.classNum), [1, 2, 3, 4]);
+  // 필터 결과가 비어도 알 수 있게 폼 설정으로 본다
+  const anonymous = !!editor.form && editor.form.settings.anonymity !== "NAMED";
+  const filtered = !!(filter.q || filter.grade || filter.classNum || filter.status);
   const { data, error, isPending } = query;
   const questions = editor.sections.flatMap((s) => editor.questionsOf(s.id));
 
@@ -67,6 +55,8 @@ export function ResponsesTab({ editor, formId, application, counts }: { editor: 
     };
     return (
       <ResponseDetail
+        formId={formId}
+        application={application}
         row={row}
         questions={questions}
         index={detail}
@@ -78,7 +68,6 @@ export function ResponsesTab({ editor, formId, application, counts }: { editor: 
     );
   }
 
-  const anonymous = data.items.length > 0 && data.items.every((r) => !r.respondent);
   const shown = questions.filter((q) => columns.questions.includes(q.id));
   const col = { number: !anonymous && columns.base.studentNumber, time: columns.base.submittedAt, status: columns.base.status };
   const sortAsc = filter.sort !== "-submittedAt";
@@ -106,12 +95,33 @@ export function ResponsesTab({ editor, formId, application, counts }: { editor: 
                   className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-placeholder"
                 />
               </form>
+              <FilterMenu
+                all="학년 전체"
+                value={filter.grade}
+                options={grades.map((g) => ({ value: g, label: `${g}학년` }))}
+                onChange={(grade) => changeFilter({ grade, classNum: undefined })}
+              />
+              <FilterMenu all="반 전체" value={filter.classNum} options={classNums.map((c) => ({ value: c, label: `${c}반` }))} onChange={(classNum) => changeFilter({ classNum })} />
             </>
           )}
+          <FilterMenu
+            all="상태 전체"
+            value={filter.status}
+            options={
+              application
+                ? [{ value: "CANCELED" as const, label: "취소됨" }]
+                : [
+                    { value: "SUBMITTED" as const, label: "제출" },
+                    { value: "EDITED" as const, label: "수정됨" },
+                    { value: "CANCELED" as const, label: "취소됨" },
+                  ]
+            }
+            onChange={(status) => changeFilter({ status })}
+          />
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <span className="text-caption text-text-secondary">
-            {application && counts ? `접수 ${counts.active}명, 취소 ${counts.cancelled}명` : `${total}명`}
+            {application && !filtered && canceled !== undefined ? `접수 ${total}명, 취소 ${canceled}명` : `${total}명`}
           </span>
           <ColumnPicker questions={questions} value={columns} onChange={setColumns} anonymous={anonymous} />
         </div>
@@ -119,7 +129,7 @@ export function ResponsesTab({ editor, formId, application, counts }: { editor: 
 
       {total === 0 ? (
         <p className="rounded-2xl border border-border bg-surface py-16 text-center text-body-small text-muted">
-          {filter.q ? "조건에 맞는 응답이 없어요" : "아직 응답이 없어요"}
+          {filtered ? "조건에 맞는 응답이 없어요" : "아직 응답이 없어요"}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
@@ -137,7 +147,7 @@ export function ResponsesTab({ editor, formId, application, counts }: { editor: 
                     onClick={() => changeFilter({ sort: sortAsc ? "-submittedAt" : "submittedAt" })}
                     aria-label={`제출 시각 ${sortAsc ? "오래된 순" : "최신 순"}, 눌러서 순서 바꾸기`}
                   >
-                    제출 시각
+                    {application ? "접수 시각" : "제출 시각"}
                     {sortAsc ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                   </button>
                 </th>
@@ -181,6 +191,30 @@ export function ResponsesTab({ editor, formId, application, counts }: { editor: 
 
       {lastPage > 1 && <Pagination page={page} lastPage={lastPage} onChange={setPage} />}
     </div>
+  );
+}
+
+/** 피그마 V2의 학년·반·상태 고르기 */
+function FilterMenu<T extends string | number>({ all, value, options, onChange }: { all: string; value: T | undefined; options: { value: T; label: string }[]; onChange: (value: T | undefined) => void }) {
+  const items = [{ value: undefined, label: all }, ...options];
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="group flex h-10 items-center gap-2 rounded-md border border-border-input bg-surface px-4 text-body outline-none focus-visible:border-brand">
+        {items.find((o) => o.value === value)?.label ?? all}
+        <ChevronDown className="size-5 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="flex max-h-[var(--radix-dropdown-menu-content-available-height)] w-[160px] flex-col gap-0.5 overflow-y-auto">
+        {items.map((o) => (
+          <DropdownMenuItem
+            key={o.label}
+            onSelect={() => onChange(o.value)}
+            className={cn("px-4 text-[14px] leading-5", o.value === value ? "bg-tint font-semibold text-text data-[highlighted]:bg-tint" : "font-medium text-text-secondary")}
+          >
+            {o.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -269,100 +303,5 @@ function ColumnPicker({ questions, value, onChange, anonymous }: { questions: Qu
         </div>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-function ResponseDetail({
-  row,
-  questions,
-  index,
-  total,
-  onBack,
-  onPrev,
-  onNext,
-}: {
-  row: ResponseRow | undefined;
-  questions: Question[];
-  index: number;
-  total: number;
-  onBack: () => void;
-  onPrev?: () => void;
-  onNext?: () => void;
-}) {
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-2">
-        <Button variant="secondary" onClick={onBack}>
-          <ArrowLeft className="size-4" />
-          목록으로
-        </Button>
-        <span className="mr-2 ml-auto text-body-small text-text-secondary">
-          {index + 1} / {total}
-        </span>
-        <Button variant="secondary" size="sm" disabled={!onPrev} onClick={onPrev}>
-          이전 응답
-        </Button>
-        <Button variant="secondary" size="sm" disabled={!onNext} onClick={onNext}>
-          다음 응답
-        </Button>
-      </div>
-
-      {!row ? (
-        <p className="py-16 text-center text-body-small text-muted">불러오는 중…</p>
-      ) : (
-        <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-start">
-          <section className="min-w-0 flex-1 rounded-2xl border border-border bg-surface px-5 py-8 sm:px-10">
-            <h2 className="border-b border-border pb-3 text-h3">답변</h2>
-            <dl>
-              {questions.map((q) => {
-                const value = row.answers[q.id];
-                return (
-                  <div key={q.id} className="flex flex-col gap-1 border-b border-border py-5 last:border-b-0">
-                    <dt className="text-caption text-text-secondary">{q.title}</dt>
-                    <dd className={cn("text-body whitespace-pre-wrap", isEmpty(value) && "text-body-small text-muted")}>
-                      {isEmpty(value) ? (
-                        "응답하지 않음"
-                      ) : q.type === "FILE" ? (
-                        <FileLinks ids={value as string[]} />
-                      ) : (
-                        formatAnswer(q, value)
-                      )}
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
-          </section>
-
-          <aside className="flex w-full shrink-0 lg:sticky lg:top-24 lg:w-[336px] flex-col rounded-2xl border border-border bg-surface px-5 py-8 sm:px-10">
-            <div className="flex items-center gap-3 border-b border-border pb-4">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-neutral-bg text-caption text-text-secondary">
-                {nameOf(row).slice(0, 1)}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-h3">{nameOf(row)}</p>
-                {row.respondent && <p className="text-body-small text-text-secondary">{describeStudent(row.respondent.studentNumber)}</p>}
-              </div>
-            </div>
-            <dl className="flex flex-col gap-3 pt-4 text-body-small">
-              <div className="flex justify-between gap-4">
-                <dt className="text-muted">상태</dt>
-                <dd><Badge>{statusOf(row)}</Badge></dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-muted">처음 제출</dt>
-                <dd>{formatDateTime(row.submittedAt)}</dd>
-              </div>
-              {row.updatedAt && (
-                <div className="flex justify-between gap-4">
-                  <dt className="text-muted">마지막 수정</dt>
-                  <dd>{formatDateTime(row.updatedAt)}</dd>
-                </div>
-              )}
-            </dl>
-          </aside>
-        </div>
-      )}
-    </div>
   );
 }

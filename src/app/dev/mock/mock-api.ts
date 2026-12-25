@@ -231,6 +231,7 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     /^\/forms\/\d+\/statistics$/,
     () => ({
       totalResponses: 137,
+      todayResponses: 12,
       questions: [
         { questionId: 1, title: "참여하고 싶은 프로그램은 무엇인가요?", type: "SINGLE_CHOICE", answeredCount: 137, skippedCount: 0, unansweredCount: 0, distribution: [{ value: "c1", label: "공연", count: 64 }, { value: "c2", label: "체험 부스", count: 48 }, { value: "c3", label: "스포츠", count: 25 }] },
         { questionId: 2, title: "이번 축제 준비에 얼마나 만족하나요?", type: "SCALE", answeredCount: 137, skippedCount: 0, unansweredCount: 0, distribution: [{ value: 1, count: 5 }, { value: 2, count: 12 }, { value: 3, count: 26 }, { value: 4, count: 57 }, { value: 5, count: 37 }] },
@@ -250,6 +251,8 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
         version: 3,
         respondent: r.respondent,
         submittedAt: r.submittedAt,
+        status: r.updatedAt ? "EDITED" : "SUBMITTED",
+        updatedAt: r.updatedAt ?? r.submittedAt,
         answers: Object.entries(r.answers).map(([k, v]) => ({ questionId: Number(k), value: v })),
       }));
       return qid ? rows.map((r) => ({ ...r, answers: r.answers.filter((a) => a.questionId === qid) })) : rows;
@@ -257,8 +260,18 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     { page: 1, size: 10, totalCount: 137 },
   ],
   [
+    /^\/forms\/\d+\/responses\/[^/]+$/,
+    (url) => {
+      const r = responses.find((x) => url.pathname.endsWith(`/${String(x.id).padStart(64, "0")}`));
+      return {
+        version: 3,
+        history: r?.updatedAt ? [{ changedAt: r.updatedAt, version: 3, changedQuestionIds: [1] }] : [],
+      };
+    },
+  ],
+  [
     /^\/forms\/\d+\/submission-status$/,
-    () => ({ targetCount: 203, submittedCount: 137, notSubmittedCount: 66, discordLinkedCount: 150, notLinkedCount: 53, rosterSyncedAt: iso("2026-12-04T09:00:00+09:00"), rosterStatus: "VERIFIED" }),
+    () => ({ targetCount: 203, submittedCount: 137, notSubmittedCount: 66, discordLinkedCount: 150, notLinkedCount: 53, rosterSyncedAt: iso("2026-12-04T09:00:00+09:00"), rosterStatus: "VERIFIED", classes: [1, 2, 3, 4, 5, 6].map((c, i) => ({ grade: 2, classNum: c, targetCount: i === 5 ? 33 : 34, submittedCount: (i === 5 ? 33 : 34) - [8, 9, 12, 11, 14, 12][i] })) }),
   ],
   [
     /^\/forms\/\d+\/non-submitters$/,

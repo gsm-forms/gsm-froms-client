@@ -3,14 +3,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, apiRaw, ApiError } from "./api";
 import type { AnswerValue } from "./answers";
+import type { Question } from "./form-types";
 import type { PageMeta } from "./forms";
 
 /**
  * 결과 API. 서버 응답을 화면이 쓰는 모양으로 바꿔 주는 층이다.
  *
- *   GET  /forms/:id/statistics                  → 질문별 분포 (요약 탭)
- *   GET  /forms/:id/responses                   → 개별 응답. 검색은 keyword, 정렬은 sort=submittedAt,asc|desc
- *   GET  /forms/:id/submission-status           → 대상·제출·미제출 수
+ *   GET  /forms/:id/statistics                  → 질문별 분포와 오늘 응답 수 (요약 탭)
+ *   GET  /forms/:id/responses                   → 개별 응답. 검색은 keyword, 정렬은 sort, 필터는 grade·classNum·status (생략하면 취소 제외)
+ *   GET  /forms/:id/responses/:responseId       → 제출 당시 질문과 변경 기록
+ *   GET  /forms/:id/submission-status           → 대상·제출·미제출 수와 반별 인원
  *   GET  /forms/:id/non-submitters              → 미제출자 명단 (페이지)
  *   GET  /forms/:id/reminders/preview           → 지금 보내면 몇 명에게 가는지
  *   POST /forms/:id/reminders                   → 미제출 알림 보내기 (Idempotency-Key, { confirm: true })
@@ -18,7 +20,7 @@ import type { PageMeta } from "./forms";
  *   GET·PUT /forms/:id/reminder-schedule        → 자동 알림 예약
  *   POST /forms/:id/exports → GET …/:exportId → GET …/:exportId/file   내보내기
  *
- * 서버가 주지 않는 것: 오늘 새로 낸 응답 수, 반별 전체 인원, 응답의 수정 시각·상태 필터, 학년·반 필터.
+ * 서버가 주지 않는 것: 요약(통계)의 학년·반 필터.
  */
 export type QuestionSummary = {
   questionId: number;
@@ -36,26 +38,35 @@ export type QuestionSummary = {
 
 export type ResultSummary = {
   responseCount: number;
-  /** 오늘 새로 들어온 응답 수 (서버가 아직 안 준다) */
+  /** 오늘 새로 들어온 응답 수. 옛 서버는 주지 않는다 */
   todayCount?: number;
   /** 응답 대상 인원. 요약 API에는 없어서 제출 현황에서 가져온다 */
   targetCount: number | null;
-  /** 신청 폼에서만: 접수와 취소 수 */
-  applicationCounts?: { active: number; cancelled: number };
   questions: QuestionSummary[];
 };
 
 export type ResponseRow = {
   id: string;
   submittedAt: string;
-  /** 제출 뒤 고쳤으면 마지막으로 고친 시각 (서버가 아직 안 준다) */
+  /** 제출 뒤 고쳤으면 마지막으로 고친 시각 */
   updatedAt?: string | null;
-  /** 신청 폼에서만: 접수됨 / 취소됨 */
-  status?: "SUBMITTED" | "CANCELLED";
+  status?: ResponseStatus;
   /** 익명 폼이면 null */
   respondent: { name: string; studentNumber: number } | null;
   answers: Record<string, AnswerValue>;
 };
+
+export type ResponseStatus = "SUBMITTED" | "EDITED" | "CANCELED";
+
+export type ResponseDetailData = {
+  /** 답한 게시 버전. 취소한 응답은 null */
+  version: number | null;
+  questions?: Question[];
+  /** 수정할 때마다의 기록 (오래된 것부터). 옛 서버는 주지 않는다 */
+  history?: { changedAt: string; version: number; changedQuestionIds: number[] }[];
+};
+
+export type ClassCount = { grade: number; classNum: number; targetCount: number; /** 익명 폼은 null */ submittedCount: number | null };
 
 export type NotSubmitted = {
   id: number;
@@ -73,6 +84,8 @@ export type Submissions = {
   submittedCount: number;
   targetCount: number;
   notSubmitted: NotSubmitted[];
+  /** 반별 인원. 옛 서버면 비어 있다 */
+  classes: ClassCount[];
   /** 미제출 인원 (명단을 못 받는 익명 폼에서도 숫자는 안다) */
   notSubmittedCount: number;
   notification: {
@@ -91,6 +104,7 @@ type RawDistribution =
 
 export type RawStatistics = {
   totalResponses: number;
+  todayResponses?: number;
   questions: {
     questionId: number;
     title: string;
@@ -104,6 +118,8 @@ export type RawStatistics = {
 type RawResponseRow = {
   responseId: string;
   submittedAt: string;
+  updatedAt?: string | null;
+  status?: ResponseStatus;
   respondent?: { name: string; studentNumber: number } | null;
   answers: { questionId: number; value: AnswerValue }[];
 };
@@ -115,6 +131,7 @@ type RawStatus = {
   discordLinkedCount: number;
   rosterSyncedAt: string | null;
   rosterStatus: string;
+  classes?: { grade: number | null; classNum: number | null; targetCount: number; submittedCount: number | null }[];
 };
 
 type RawNonSubmitter = { studentId: number; name: string; studentNumber: number; discordLinked: boolean; lastDmStatus: string | null };
@@ -158,6 +175,9 @@ export function toQuestionSummary(q: RawStatistics["questions"][number], texts?:
 const toRow = (r: RawResponseRow): ResponseRow => ({
   id: r.responseId,
   submittedAt: r.submittedAt,
+  status: r.status,
+  // 서버는 고친 적이 없어도 updatedAt에 제출 시각을 넣어 준다
+  updatedAt: r.status === "EDITED" ? r.updatedAt : null,
   respondent: r.respondent ?? null,
   answers: Object.fromEntries(r.answers.map((a) => [String(a.questionId), a.value])),
 });
@@ -185,7 +205,7 @@ export const useResultSummary = (formId: number, filter: SummaryFilter = {}) =>
           return toQuestionSummary(q, texts);
         }),
       );
-      return { responseCount: stats.totalResponses, targetCount: null, questions };
+      return { responseCount: stats.totalResponses, todayCount: stats.todayResponses, targetCount: null, questions };
     },
     placeholderData: (prev) => prev,
     retry: false,
@@ -204,6 +224,10 @@ export type ResponseFilter = {
   /** 이름 또는 학번 검색어 */
   q?: string;
   sort?: "submittedAt" | "-submittedAt";
+  /** 학년·반은 실명 폼에서만 쓸 수 있다 */
+  grade?: number;
+  classNum?: number;
+  status?: ResponseStatus;
 };
 
 export const useResponses = (formId: number, page: number, size = 20, filter: ResponseFilter = {}) =>
@@ -211,12 +235,29 @@ export const useResponses = (formId: number, page: number, size = 20, filter: Re
     queryKey: ["results", formId, "responses", page, size, filter],
     queryFn: async () => {
       const { data, meta } = await apiRaw<RawResponseRow[], PageMeta>(`/forms/${formId}/responses`, {
-        query: { page, size, keyword: filter.q, sort: filter.sort === "-submittedAt" ? "submittedAt,desc" : "submittedAt,asc" },
+        query: { page, size, keyword: filter.q, grade: filter.grade, classNum: filter.classNum, status: filter.status, sort: filter.sort === "-submittedAt" ? "submittedAt,desc" : "submittedAt,asc" },
       });
       return { items: data.map(toRow), meta: meta ?? { page, size, totalCount: data.length } };
     },
     retry: false,
     placeholderData: (prev) => prev,
+  });
+
+export const useResponseDetail = (formId: number, responseId: string | undefined) =>
+  useQuery({
+    queryKey: ["results", formId, "response", responseId],
+    queryFn: () => api<ResponseDetailData>(`/forms/${formId}/responses/${responseId}`),
+    enabled: !!responseId,
+    retry: false,
+  });
+
+/** 신청 명단의 "취소 N명". 취소한 것만 물어서 총 개수를 쓴다 */
+export const useCanceledCount = (formId: number, enabled: boolean) =>
+  useQuery({
+    queryKey: ["results", formId, "canceled-count"],
+    queryFn: async () => (await apiRaw<RawResponseRow[], PageMeta>(`/forms/${formId}/responses`, { query: { status: "CANCELED", size: 1 } })).meta?.totalCount ?? 0,
+    enabled,
+    retry: false,
   });
 
 async function allNonSubmitters(formId: number): Promise<RawNonSubmitter[]> {
@@ -254,6 +295,7 @@ export const useSubmissions = (formId: number) =>
         submittedCount: status.submittedCount,
         targetCount: status.targetCount,
         notSubmittedCount: status.notSubmittedCount,
+        classes: (status.classes ?? []).filter((c): c is ClassCount => c.grade !== null && c.classNum !== null),
         notSubmitted: people.map((p) => ({
           id: p.studentId,
           name: p.name,
