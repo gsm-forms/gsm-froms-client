@@ -98,7 +98,7 @@ export default function ResultsPage() {
             <SummaryTab editor={editor} formId={form.id} onShowSubmissions={() => setTab("submissions")} />
           </TabsContent>
           <TabsContent value="responses">
-            <ResponsesTab editor={editor} formId={form.id} application={form.kind === "APPLICATION"} counts={summary?.applicationCounts} />
+            <ResponsesTab editor={editor} formId={form.id} application={form.kind === "APPLICATION"} />
           </TabsContent>
           <TabsContent value="submissions">
             <SubmissionsTab formId={form.id} />

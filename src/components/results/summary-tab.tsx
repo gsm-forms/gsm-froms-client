@@ -135,14 +135,21 @@ function Overview({
   );
 }
 
-/** 반별 미제출. 반 전체 인원은 API에 없어서 미제출 수만 막대로 비교한다 */
+/** 반별 미제출. 서버가 반별 인원을 주면 "미제출 / 대상"으로, 옛 서버면 미제출 수만 비교한다 */
 function ClassBreakdown({ submissions, onShowSubmissions }: { submissions: Submissions; onShowSubmissions?: () => void }) {
-  const counts = new Map<string, { label: string; count: number }>();
-  for (const s of submissions.notSubmitted) {
-    const key = `${s.grade}-${s.classNum}`;
-    const entry = counts.get(key) ?? { label: `${s.grade}학년 ${s.classNum}반`, count: 0 };
-    entry.count += 1;
-    counts.set(key, entry);
+  const counts = new Map<string, { label: string; count: number; target?: number }>();
+  for (const c of submissions.classes) {
+    if (c.submittedCount !== null && c.targetCount > c.submittedCount) {
+      counts.set(`${c.grade}-${c.classNum}`, { label: `${c.grade}학년 ${c.classNum}반`, count: c.targetCount - c.submittedCount, target: c.targetCount });
+    }
+  }
+  if (submissions.classes.length === 0) {
+    for (const s of submissions.notSubmitted) {
+      const key = `${s.grade}-${s.classNum}`;
+      const entry = counts.get(key) ?? { label: `${s.grade}학년 ${s.classNum}반`, count: 0 };
+      entry.count += 1;
+      counts.set(key, entry);
+    }
   }
   const rows = [...counts.values()].sort((a, b) => b.count - a.count);
   const max = rows[0]?.count ?? 1;
@@ -165,9 +172,9 @@ function ClassBreakdown({ submissions, onShowSubmissions }: { submissions: Submi
           <li key={r.label} className="flex items-center gap-4">
             <span className="w-24 shrink-0 text-[14px] leading-5 font-medium">{r.label}</span>
             <span className="h-2 flex-1 rounded-full bg-neutral-bg">
-              <span className={cn("block h-full rounded-full", i === 0 ? "bg-text" : "bg-border-strong")} style={{ width: `${(r.count / max) * 100}%` }} />
+              <span className={cn("block h-full rounded-full", i === 0 ? "bg-text" : "bg-border-strong")} style={{ width: `${(r.count / (r.target ?? max)) * 100}%` }} />
             </span>
-            <span className="w-24 shrink-0 text-right text-body-small text-text-secondary">{r.count}명</span>
+            <span className="w-24 shrink-0 text-right text-body-small text-text-secondary">{r.target ? `${r.count}명 / ${r.target}명` : `${r.count}명`}</span>
           </li>
         ))}
       </ul>
