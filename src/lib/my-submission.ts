@@ -29,6 +29,8 @@ export type MySubmission = {
   sections: Section[];
   questions: Question[];
   logic: LogicRule[];
+  /** 질문 내용을 못 불러와서 질문 번호로만 보여 주는 중이다 (마감된 폼은 응답자에게 내용을 주지 않는다) */
+  contentMissing?: boolean;
   answers: Record<string, AnswerValue>;
   history: { at: string; summary: string }[];
 };
@@ -47,31 +49,77 @@ type RawMine = {
  * 서버가 응답자에게 알려 주지 않는 것: 수정 허용 여부·수정 기한(allowEdit, editUntil), 신청 폼 접수 번호.
  * 그래서 마감 전이면 수정할 수 있다고 보고, 막혀 있으면 수정 요청이 서버 오류 메시지로 거절된다.
  */
+type Content = Pick<MySubmission, "title" | "sections" | "questions" | "logic" | "editableUntil" | "canEdit" | "contentMissing">;
+
+/** 값을 글로 바꾼다. 질문 내용을 모를 때 답을 그대로 보여 주려고 쓴다 */
+const plain = (v: AnswerValue): string =>
+  Array.isArray(v) ? v.join(", ") : typeof v === "object" && v !== null ? Object.entries(v).map(([k, x]) => `${k}: ${x}`).join(", ") : String(v);
+
+/**
+ * 질문 내용을 가져온다. 응답 화면(/respond)은 마감되면 410이라, 만든 사람·편집자·결과 관리자면 게시 버전으로 대신 읽는다.
+ * 둘 다 안 되면 질문 번호로 답만 보여 준다.
+ */
+async function loadContent(formId: number, mine: RawMine): Promise<Content> {
+  try {
+    const form = await api<RespondForm>(`/forms/${formId}/respond`);
+    const open = !form.closeAt || new Date(form.closeAt).getTime() > Date.now();
+    return { title: form.title, sections: form.sections, questions: form.questions, logic: form.logic, editableUntil: form.closeAt, canEdit: open };
+  } catch {
+    // 아래로 넘어간다
+  }
+  try {
+    const v = await api<{ title: string; sections: Section[]; questions: Question[]; logic: LogicRule[] }>(`/forms/${formId}/versions/${mine.version}`);
+    return { title: v.title, sections: v.sections, questions: v.questions, logic: v.logic, editableUntil: null, canEdit: false };
+  } catch {
+    // 아래로 넘어간다
+  }
+  const list = await api<{ formId: number; formTitle: string }[]>("/responses/me", { query: { size: 100 } }).catch(() => []);
+  return {
+    title: list.find((r) => r.formId === formId)?.formTitle ?? "내 제출",
+    sections: [{ id: 0, title: "", description: null, order: 0 }],
+    questions: mine.answers.map((a, i) => ({
+      id: a.questionId,
+      sectionId: 0,
+      type: "SHORT_TEXT" as const,
+      title: `질문 ${a.questionId}`,
+      description: null,
+      required: false,
+      options: [],
+      rows: [],
+      validation: null,
+      order: i,
+    })),
+    logic: [],
+    editableUntil: null,
+    canEdit: false,
+    contentMissing: true,
+  };
+}
+
+/**
+ * 서버에는 "내 응답"과 "폼 내용"이 따로 있어서 둘을 합쳐 화면용 모양으로 만든다.
+ * 서버가 응답자에게 알려 주지 않는 것: 수정 허용 여부·수정 기한(allowEdit, editUntil), 신청 폼 접수 번호.
+ * 그래서 마감 전이면 수정할 수 있다고 보고, 막혀 있으면 수정 요청이 서버 오류 메시지로 거절된다.
+ */
 export function useMySubmission(formId: number, enabled = true) {
   return useQuery({
     queryKey: ["my-submission", formId],
     queryFn: async (): Promise<MySubmission> => {
-      const [mine, form, resultsPublic] = await Promise.all([
+      const [mine, resultsPublic] = await Promise.all([
         api<RawMine>(`/forms/${formId}/responses/me`),
-        api<RespondForm>(`/forms/${formId}/respond`),
         api<unknown>(`/forms/${formId}/results/public`).then(
           () => true,
           () => false,
         ),
       ]);
-      const open = !form.closeAt || new Date(form.closeAt).getTime() > Date.now();
+      const content = await loadContent(formId, mine);
       return {
         formId,
-        title: form.title,
+        ...content,
         version: mine.version,
         submittedAt: mine.submittedAt,
-        editableUntil: form.closeAt,
-        canEdit: open,
         resultsPublic,
-        sections: form.sections,
-        questions: form.questions,
-        logic: form.logic,
-        answers: Object.fromEntries(mine.answers.map((a) => [a.questionId, a.value])),
+        answers: Object.fromEntries(mine.answers.map((x) => [x.questionId, content.contentMissing ? plain(x.value) : x.value])),
         history: [...mine.history]
           .reverse()
           .map((h) => ({ at: h.submittedAt, summary: `이전에 낸 답변 (버전 ${h.version}, 답변 ${h.answers.length}개)` })),
