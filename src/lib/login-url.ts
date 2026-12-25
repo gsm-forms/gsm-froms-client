@@ -8,6 +8,6 @@ export function safeRedirect(value: string | null | undefined): string | undefin
 export function loginUrl(redirect?: string): string {
   const safe = safeRedirect(redirect);
   return safe
-    ? `/api/v1/auth/login?redirect=${encodeURIComponent(safe)}`
-    : "/api/v1/auth/login";
+    ? `/login/start?redirect=${encodeURIComponent(safe)}`
+    : "/login/start";
 }
