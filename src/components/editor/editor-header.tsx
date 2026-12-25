@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CloudAlert, CloudCheck, Loader2, Redo2, TriangleAlert, Undo2 } from "lucide-react";
+import { ArrowLeft, CloudAlert, CloudCheck, Eye, Loader2, Redo2, TriangleAlert, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { ShareBox } from "@/components/share-box";
 import { Button } from "@/components/ui/button";
@@ -55,19 +55,19 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
               >
                 {conflict ? (
                   <>
-                    <TriangleAlert className="size-5" /> 수정이 겹쳤어요
+                    <TriangleAlert className="size-5" /> <span className="max-sm:sr-only">수정이 겹쳤어요</span>
                   </>
                 ) : hasError ? (
                   <>
-                    <CloudAlert className="size-5" /> 저장 실패
+                    <CloudAlert className="size-5" /> <span className="max-sm:sr-only">저장 실패</span>
                   </>
                 ) : saving ? (
                   <>
-                    <Loader2 className="size-5 animate-spin" /> 저장 중
+                    <Loader2 className="size-5 animate-spin" /> <span className="max-sm:sr-only">저장 중</span>
                   </>
                 ) : (
                   <>
-                    <CloudCheck className="size-5" aria-hidden /> 저장됨
+                    <CloudCheck className="size-5" aria-hidden /> <span className="max-sm:sr-only">저장됨</span>
                   </>
                 )}
               </span>
@@ -131,7 +131,10 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
         <div className="flex shrink-0 items-center gap-2">
           {tabs && (
             <Button variant="secondary" size="sm" asChild>
-              <Link href={`/forms/${formId}/preview`}>미리보기</Link>
+              <Link href={`/forms/${formId}/preview`} aria-label="미리보기" className="max-sm:px-2.5">
+                <Eye className="size-5 sm:hidden" aria-hidden />
+                <span className="max-sm:hidden">미리보기</span>
+              </Link>
             </Button>
           )}
           {sharing ? (

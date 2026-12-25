@@ -41,7 +41,7 @@ export function PillTabsList({
   className,
   ...props
 }: ComponentProps<typeof TabsPrimitive.List>) {
-  return <TabsPrimitive.List className={cn("flex gap-2", className)} {...props} />;
+  return <TabsPrimitive.List className={cn("-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:px-0", className)} {...props} />;
 }
 
 export function PillTabsTrigger({
@@ -53,7 +53,7 @@ export function PillTabsTrigger({
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "flex h-10 items-center justify-center gap-2 rounded-md px-4 text-[14px] leading-5 font-medium text-text-secondary hover:bg-disabled data-[state=active]:bg-tint data-[state=active]:font-semibold data-[state=active]:text-text",
+        "flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-[14px] max-sm:px-3 leading-5 font-medium text-text-secondary hover:bg-disabled data-[state=active]:bg-tint data-[state=active]:font-semibold data-[state=active]:text-text",
         className,
       )}
       {...props}
