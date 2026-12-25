@@ -128,13 +128,13 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     () => {
       const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
       return [
-        { id: 1, type: "INVITED", message: "박서연님이 ‘3학년 진로 박람회 신청’ 폼에 편집자로 초대했어요.", formId: null, createdAt: ago(5), read: false, invitationId: 9 },
-        { id: 2, type: "REMINDER_SENT", message: "미제출 알림을 보냈어요. 57명에게 전달했고 2명은 실패했어요.", formId: 1, createdAt: ago(60), read: false },
-        { id: 3, type: "DEADLINE", message: "‘학교 축제 프로그램 수요조사’가 내일 18:00에 마감돼요.", formId: 1, createdAt: ago(180), read: true },
-        { id: 4, type: "SUBMITTED", message: "‘수학 경시대회 참가 신청’ 답변이 접수됐어요.", formId: null, createdAt: ago(60 * 24 * 12), read: true },
+        { id: 2, type: "REMINDER_SENT", title: "미제출 알림", body: "미제출 알림을 보냈어요. 57명에게 전달했고 2명은 실패했어요.", link: "/forms/1/results", read: false, createdAt: ago(60) },
+        { id: 3, type: "DEADLINE", title: "곧 마감", body: "‘학교 축제 프로그램 수요조사’가 내일 18:00에 마감돼요.", link: "/forms/1", read: true, createdAt: ago(180) },
+        { id: 4, type: "SUBMITTED", title: "제출 완료", body: "‘수학 경시대회 참가 신청’ 답변이 접수됐어요.", link: null, read: true, createdAt: ago(60 * 24 * 12) },
       ];
     },
   ],
+  [/^\/invitations$/, () => [{ id: 9, formId: 5, formTitle: "3학년 진로 박람회 신청", invitedBy: "박서연", role: "EDITOR" }]],
   [
     /^\/forms\/\d+\/respond$/,
     () => ({
@@ -174,12 +174,12 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
   [
     /^\/forms\/\d+\/collaborators$/,
     () => [
-      { id: 1, name: "박서연", studentNumber: 2214, role: "EDITOR", status: "ACCEPTED" },
-      { id: 2, name: "이준호", studentNumber: 2311, role: "VIEWER", status: "PENDING" },
+      { id: 1, studentId: 21, name: "박서연", role: "EDITOR", status: "ACCEPTED" },
+      { id: 2, studentId: 23, name: "이준호", role: "VIEWER", status: "PENDING" },
     ],
   ],
   [
-    /^\/users\/search$/,
+    /^\/students$/,
     () => [
       { id: 21, name: "박서연", studentNumber: 2214 },
       { id: 22, name: "박서준", studentNumber: 2118 },
@@ -312,13 +312,14 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     if (method === "DELETE" && /^\/forms\/\d+\/cover$/.test(path)) return new Response(null, { status: 204 });
     if (method === "POST" && /^\/templates\/\d+\/forms$/.test(path)) return json({ data: { id: 99 } }, 201);
     if (method === "GET" && path === "/templates")
-      return json({ data: [{ id: 1, name: "학교 축제 프로그램 수요조사", questionCount: 5, savedAt: "2026-12-03T10:00:00+09:00" }] });
-    if (method === "POST" && /^\/forms\/\d+\/roster\/refresh$/.test(path)) return json({ data: {} }, 200);
+      return json({ data: [{ id: 1, name: "학교 축제 프로그램 수요조사", createdAt: "2026-12-03T10:00:00+09:00" }] });
+    if (method === "POST" && /^\/forms\/\d+\/(duplicate)$/.test(path)) return json({ data: { id: 99 } }, 201);
+    if (method === "POST" && /^\/forms\/\d+\/template$/.test(path)) return json({ data: { templateId: 5 } }, 201);
     if (method === "POST" && /^\/forms\/\d+\/exports$/.test(path)) return json({ data: { exportId: "00000000-0000-4000-8000-000000000000", status: "PENDING" } }, 201);
     if (method === "POST" && /^\/forms\/\d+\/reminders$/.test(path)) return json({ data: { campaignId: 4, status: "QUEUED", willSend: 59 } }, 202);
     if (method === "PUT" && /^\/forms\/\d+\/reminder-schedule$/.test(path)) return json({ data: { enabled: true, sendAt: null } });
     // 복제(폼·섹션·질문 만들기)와 템플릿 저장은 성공한 것처럼 답한다
-    if (method === "POST" && (/^\/forms(\/\d+\/(sections|questions))?$/.test(path) || path === "/templates")) return json({ data: { id: 99 } }, 201);
+    if (method === "POST" && /^\/forms$/.test(path)) return json({ data: { id: 99 } }, 201);
     if (method !== "GET") return json({ error: { code: "MOCK", message: "목업 화면에서는 저장되지 않아요" } }, 400);
     const route = routes.find(([re]) => re.test(path));
     if (!route) return json({ error: { code: "NOT_FOUND", message: `목업에 없는 API: ${path}` } }, 404);

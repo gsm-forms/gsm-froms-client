@@ -3,11 +3,11 @@ import { api } from "./api";
 
 /**
  * 공동작업자 초대·권한 회수 (피그마 S1 "GSM/Collaborator invite").
- * 서버에 아직 없는 API를 가정한다:
- *   GET    /forms/:id/collaborators        → Collaborator[]
- *   POST   /forms/:id/collaborators        body { userId, role } → Collaborator
+ * 서버 API:
+ *   GET    /forms/:id/collaborators        → { id, studentId, name, role, status }[]
+ *   POST   /forms/:id/collaborators        body { studentId, role } → { id, status: "PENDING" }
  *   DELETE /forms/:id/collaborators/:id    → 204
- *   GET    /users/search?q=이름 또는 학번   → Student[] (최대 10명)
+ *   GET    /students?keyword=이름 또는 학번 → Student[] (학생 계정만)
  */
 export type CollaboratorRole = "EDITOR" | "RESULT_MANAGER" | "VIEWER";
 
@@ -19,11 +19,11 @@ export const COLLABORATOR_ROLE_LABEL: Record<CollaboratorRole, string> = {
 
 export type Collaborator = {
   id: number;
+  studentId: number;
   name: string;
-  studentNumber: number;
   role: CollaboratorRole;
   /** 초대받은 학생이 수락했는지 */
-  status: "PENDING" | "ACCEPTED";
+  status: "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED";
 };
 
 export type Student = { id: number; name: string; studentNumber: number };
@@ -38,8 +38,8 @@ export function useCollaborators(formId: number) {
 export function useInvite(formId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { userId: number; role: CollaboratorRole }) =>
-      api<Collaborator>(`/forms/${formId}/collaborators`, { method: "POST", body }),
+    mutationFn: (body: { studentId: number; role: CollaboratorRole }) =>
+      api<{ id: number; status: string }>(`/forms/${formId}/collaborators`, { method: "POST", body }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["collaborators", formId] }),
   });
 }
@@ -56,7 +56,7 @@ export function useStudentSearch(q: string) {
   const keyword = q.trim();
   return useQuery({
     queryKey: ["student-search", keyword],
-    queryFn: () => api<Student[]>("/users/search", { query: { q: keyword } }),
+    queryFn: () => api<Student[]>("/students", { query: { keyword, size: 10 } }),
     enabled: keyword.length >= 1,
     staleTime: 30_000,
   });

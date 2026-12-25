@@ -7,17 +7,19 @@ import { useState } from "react";
 import { NotificationSettingsDialog } from "@/components/notification-settings-dialog";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
-import { useAnswerInvitation, useMarkRead, useNotifications, type AppNotification, type NotificationType } from "@/lib/notifications";
+import { useAnswerInvitation, useMarkRead, useNotifications, type AppNotification } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
-const ICON: Record<NotificationType, typeof Bell> = {
-  INVITED: UserPlus,
-  INVITE_ACCEPTED: UserPlus,
-  REMINDER_SENT: Send,
-  DEADLINE: CalendarClock,
-  SUBMITTED: CheckCircle2,
-  CLOSED: ClipboardList,
-};
+/** 서버가 type을 문자열로 주므로 모르는 값은 종 모양으로 보여준다 */
+const ICONS = { invite: UserPlus, remind: Send, deadline: CalendarClock, done: CheckCircle2, closed: ClipboardList, other: Bell };
+function iconKey(type: string): keyof typeof ICONS {
+  if (type.includes("INVIT") || type.includes("COLLAB")) return "invite";
+  if (type.includes("REMIND")) return "remind";
+  if (type.includes("DEADLINE")) return "deadline";
+  if (type.includes("SUBMIT") || type.includes("APPROV")) return "done";
+  if (type.includes("CLOS")) return "closed";
+  return "other";
+}
 
 /** 방금은 "N분 전", 오늘은 "N시간 전", 그 뒤는 날짜 */
 function ago(iso: string, now: number): string {
@@ -29,13 +31,13 @@ function ago(iso: string, now: number): string {
 }
 
 function Item({ n, now, onClose }: { n: AppNotification; now: number; onClose: () => void }) {
-  const Icon = ICON[n.type];
+  const Icon = ICONS[iconKey(n.type)];
   const answer = useAnswerInvitation();
   const markRead = useMarkRead();
   const body = (
     <>
       <p className="text-body-small leading-5">{n.message}</p>
-      <p className="mt-1 text-caption text-text-secondary">{ago(n.createdAt, now)}</p>
+      {n.createdAt && <p className="mt-1 text-caption text-text-secondary">{ago(n.createdAt, now)}</p>}
     </>
   );
   return (
@@ -44,9 +46,9 @@ function Item({ n, now, onClose }: { n: AppNotification; now: number; onClose: (
         <Icon className="size-4" />
       </span>
       <div className="min-w-0 flex-1">
-        {n.formId && !n.invitationId ? (
+        {n.link && !n.invitationId ? (
           <Link
-            href={n.type === "CLOSED" || n.type === "REMINDER_SENT" ? `/forms/${n.formId}/results` : `/forms/${n.formId}`}
+            href={n.link}
             onClick={() => {
               if (!n.read) markRead.mutate([n.id]);
               onClose();
@@ -149,7 +151,7 @@ export function NotificationMenu() {
             ) : shown && shown.length > 0 ? (
               <ul>
                 {shown.map((n) => (
-                  <Item key={n.id} n={n} now={now} onClose={() => setOpen(false)} />
+                  <Item key={n.key} n={n} now={now} onClose={() => setOpen(false)} />
                 ))}
               </ul>
             ) : (
