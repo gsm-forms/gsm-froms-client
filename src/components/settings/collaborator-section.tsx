@@ -35,7 +35,7 @@ export function CollaboratorSection({ id, formId }: { id?: string; formId: numbe
   const submit = async () => {
     if (!picked) return;
     try {
-      await invite.mutateAsync({ userId: picked.id, role });
+      await invite.mutateAsync({ studentId: picked.id, role });
       toast(`${picked.name} 학생을 초대했어요`);
       setPicked(null);
       setQuery("");
@@ -122,7 +122,7 @@ export function CollaboratorSection({ id, formId }: { id?: string; formId: numbe
             {list.data.map((c) => (
               <li key={c.id} className="flex items-center gap-3 py-2">
                 <span className="min-w-0 flex-1 truncate text-body-small">
-                  {c.name} ({c.studentNumber}) · {COLLABORATOR_ROLE_LABEL[c.role]}
+                  {c.name} · {COLLABORATOR_ROLE_LABEL[c.role]}
                 </span>
                 <span className="rounded-full bg-neutral-bg px-2.5 py-1 text-caption">{c.status === "ACCEPTED" ? "수락" : "대기"}</span>
                 <Button variant="secondary" size="sm" disabled={revoke.isPending} onClick={() => takeBack(c)}>

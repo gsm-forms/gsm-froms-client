@@ -44,9 +44,9 @@ export function CreateFormDialog({ children }: { children: ReactNode }) {
   const fromMine = useCreateFromMyTemplate();
   const busy = blank.pending || fromTemplate.isPending || fromMine.isPending;
 
-  const pickMine = async (id: number) => {
+  const pickMine = async (t: { id: number; name: string }) => {
     try {
-      const form = await fromMine.mutateAsync(id);
+      const form = await fromMine.mutateAsync(t);
       setOpen(false);
       router.push(`/forms/${form.id}`);
     } catch (e) {
@@ -115,13 +115,11 @@ export function CreateFormDialog({ children }: { children: ReactNode }) {
                   key={t.id}
                   type="button"
                   disabled={busy}
-                  onClick={() => pickMine(t.id)}
+                  onClick={() => pickMine(t)}
                   className="flex flex-col gap-0.5 rounded-xl border border-border p-4 text-left hover:border-border-strong hover:bg-canvas disabled:opacity-60"
                 >
                   <span className="truncate text-body font-semibold">{t.name}</span>
-                  <span className="text-body-small text-text-secondary">
-                    질문 {t.questionCount}개 · {formatDate(t.savedAt)} 저장
-                  </span>
+                  <span className="text-body-small text-text-secondary">{formatDate(t.createdAt)} 저장</span>
                 </button>
               ))}
             </div>
