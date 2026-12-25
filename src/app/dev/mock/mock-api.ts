@@ -151,20 +151,6 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     }),
   ],
   [
-    /^\/forms\/\d+\/results\/public$/,
-    () => ({
-      formId: 1,
-      title: MOCK_FORM.title,
-      closeAt: iso("2026-12-11T18:00:00+09:00"),
-      responseCount: 137,
-      questions: [
-        { id: 1, title: "참여하고 싶은 프로그램", answerCount: 137, bars: [{ label: "공연", percent: 47, mine: false }, { label: "체험 부스", percent: 35, mine: true }, { label: "스포츠", percent: 18, mine: false }] },
-        { id: 2, title: "이번 축제 준비에 얼마나 만족하나요?", answerCount: 137, average: 3.8, bars: [{ label: "1 전혀 아니다", percent: 4, mine: false }, { label: "2", percent: 9, mine: false }, { label: "3", percent: 19, mine: false }, { label: "4", percent: 41, mine: true }, { label: "5 매우 그렇다", percent: 27, mine: false }] },
-        { id: 6, title: "운영하고 싶은 부스 주제", answerCount: 3, hidden: "TOO_FEW" },
-      ],
-    }),
-  ],
-  [
     /^\/users\/me\/discord$/,
     () => {
       const d = new URLSearchParams(window.location.search).get("discord");
@@ -188,38 +174,30 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
   [
     /^\/forms\/\d+\/responses\/me$/,
     () => ({
-      formId: 1,
-      title: MOCK_FORM.title,
-      ...(application && { kind: "APPLICATION", receiptNumber: 42, status: cancelled ? "CANCELLED" : "SUBMITTED", cancelledAt: cancelled ? iso("2026-12-07T09:30:00+09:00") : null }),
+      responseId: "a".repeat(64),
       version: 1,
-      submittedAt: iso("2026-12-05T16:00:00+09:00"),
-      editableUntil: iso("2026-12-11T18:00:00+09:00"),
-      canEdit: true,
-      resultsPublic: false,
-      sections: MOCK_FORM.sections,
-      questions: MOCK_FORM.questions,
-      logic: [],
-      answers: { 1: "c1", 2: 4, 3: "2026-12-11", 4: "GSM 사운드", 5: 4 },
-      history: [
-        ...(cancelled ? [{ at: iso("2026-12-07T09:30:00+09:00"), summary: "신청 취소" }] : []),
-        { at: iso("2026-12-06T09:20:00+09:00"), summary: application ? "신청 접수" : "1개 문항 수정" },
-        ...(application ? [] : [{ at: iso("2026-12-06T08:15:00+09:00"), summary: "처음 제출" }]),
+      answers: [
+        { questionId: 1, value: "c2" },
+        { questionId: 2, value: 4 },
+        { questionId: 3, value: "2026-12-11" },
+        { questionId: 4, value: "GSM 사운드" },
+        { questionId: 5, value: 4 },
       ],
+      submittedAt: iso("2026-12-05T16:00:00+09:00"),
+      updatedAt: iso("2026-12-06T09:20:00+09:00"),
+      history: [{ version: 1, answers: [{ questionId: 1, value: "c1" }], submittedAt: iso("2026-12-05T16:00:00+09:00") }],
     }),
   ],
   [
     /^\/forms\/\d+\/results\/public$/,
     () => ({
-      formId: 1,
       title: MOCK_FORM.title,
-      closeAt: iso("2026-12-11T18:00:00+09:00"),
-      responseCount: 137,
+      totalResponses: 137,
       questions: [
-        { id: 1, title: "참여하고 싶은 프로그램", answerCount: 137, bars: [{ label: "공연", percent: 47, mine: false }, { label: "체험 부스", percent: 35, mine: true }, { label: "스포츠", percent: 18, mine: false }] },
-        { id: 2, title: "이번 축제 준비에 얼마나 만족하나요?", answerCount: 137, average: 3.8, bars: [{ label: "1 전혀 아니다", percent: 4, mine: false }, { label: "2", percent: 9, mine: false }, { label: "3", percent: 19, mine: false }, { label: "4", percent: 41, mine: true }, { label: "5 매우 그렇다", percent: 27, mine: false }] },
-        { id: 6, title: "운영하고 싶은 부스 주제", answerCount: 3, hidden: "TOO_FEW" },
-        { at: iso("2026-12-06T09:20:00+09:00"), summary: "1개 문항 수정" },
-        { at: iso("2026-12-06T08:15:00+09:00"), summary: "처음 제출" },
+        { questionId: 1, title: "참여하고 싶은 프로그램", type: "SINGLE_CHOICE", answeredCount: 137, skippedCount: 0, unansweredCount: 0, distribution: [{ value: "c1", label: "공연", count: 64 }, { value: "c2", label: "체험 부스", count: 48 }, { value: "c3", label: "스포츠", count: 25 }] },
+        { questionId: 2, title: "이번 축제 준비에 얼마나 만족하나요?", type: "SCALE", answeredCount: 137, skippedCount: 0, unansweredCount: 0, distribution: [{ value: 1, count: 5 }, { value: 2, count: 12 }, { value: 3, count: 26 }, { value: 4, count: 57 }, { value: 5, count: 37 }] },
+        { questionId: 4, title: "공연 팀 이름", type: "SHORT_TEXT", answeredCount: 41, skippedCount: 96, unansweredCount: 0, distribution: null },
+        { questionId: 6, title: "운영하고 싶은 부스 주제", type: "LONG_TEXT", answeredCount: 3, skippedCount: 134, unansweredCount: 0, distribution: null, hidden: true },
       ],
     }),
   ],
@@ -293,7 +271,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
       return json({ data: { responseId: "mock", submittedAt: new Date().toISOString(), receipt: "MOCK" } }, 201);
     }
     if (/^\/forms\/\d+\/results\/public$/.test(path) && new URLSearchParams(window.location.search).get("state") === "locked") {
-      return json({ error: { code: "RESULTS_NOT_PUBLIC", message: "아직 공개 전이에요", details: { publicAt: iso("2026-12-11T18:00:00+09:00"), title: MOCK_FORM.title } } }, 423);
+      return json({ error: { code: "RESULT_NOT_PUBLIC", message: "공개된 결과가 아닙니다" } }, 403);
     }
     // /respond?state=closed 처럼 서버가 돌려주는 실패를 흉내 낸다
     const failure = { notfound: [404, "NOT_FOUND"], closed: [410, "FORM_CLOSED"], notopen: [423, "FORM_NOT_OPEN"], forbidden: [403, "NOT_ELIGIBLE"] }[new URLSearchParams(window.location.search).get("state") ?? ""];
