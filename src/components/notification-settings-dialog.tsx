@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api";
 import { DISCORD_CONNECT_URL, useDiscord, useSetDm, useUnlinkDiscord } from "@/lib/discord";
 
 /** 피그마 O14·O14-1·O14-2 알림 설정, O7 연동 해제 확인 */
-export function NotificationSettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function NotificationSettingsDialog({ open, onOpenChange, failure }: { open: boolean; onOpenChange: (open: boolean) => void; /** 방금 연동에 실패했으면 그 안내 */ failure?: string }) {
   const confirm = useConfirm();
   const { data, error, isPending } = useDiscord(open);
   const setDm = useSetDm();
@@ -48,9 +48,15 @@ export function NotificationSettingsDialog({ open, onOpenChange }: { open: boole
             <p className="mt-3 text-body-small text-text-secondary">불러오는 중…</p>
           ) : (
             <>
-              <p className="mt-3 text-body-small text-text-secondary">
-                {linked ? "Discord 계정과 연동됐어요." : "안 낸 폼이 있으면 마감 전에 DM으로 알려드려요."}
-              </p>
+              {failure ? (
+                <p role="alert" className="mt-3 rounded-lg bg-error-bg px-4 py-3 text-body-small whitespace-pre-line text-error">
+                  {failure}
+                </p>
+              ) : (
+                <p className="mt-3 text-body-small text-text-secondary">
+                  {linked ? "Discord 계정과 연동됐어요." : "안 낸 폼이 있으면 마감 전에 DM으로 알려드려요."}
+                </p>
+              )}
               {linked && data.inGuild === false && (
                 <p role="alert" className="mt-3 rounded-lg bg-error-bg px-4 py-3 text-body-small text-error">
                   GSM Forms Discord 서버에 아직 들어오지 않았어요. 서버에 들어와야 DM을 받을 수 있어요.
@@ -62,7 +68,7 @@ export function NotificationSettingsDialog({ open, onOpenChange }: { open: boole
                     연동 해제
                   </Button>
                 ) : (
-                  <Button size="sm" onClick={connect}>연결하기</Button>
+                  <Button size="sm" onClick={connect}>{failure ? "다시 연결" : "연결하기"}</Button>
                 )}
               </div>
             </>
