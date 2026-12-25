@@ -21,7 +21,7 @@ import { FORM_STATUS_LABEL } from "@/lib/form-status";
 import type { Anonymity, Audience, FormDetail, ResultVisibility, Visibility } from "@/lib/form-types";
 import { formatDateTime, formatDue, fromLocalInput, toLocalInput } from "@/lib/format";
 import { fetchAudiencePreview, isAudienceComplete } from "@/lib/publishing";
-import { useSubmissions } from "@/lib/results";
+import { useResponseCount, useSubmissions } from "@/lib/results";
 
 /** 응답 대상 요약 (예: "1·2학년", "2학년 3반 외 2개 반") */
 function describeAudience(a: Audience): string {
@@ -41,9 +41,9 @@ function describeAudience(a: Audience): string {
 }
 
 const ANONYMITY: { value: Anonymity; label: string; description: string }[] = [
-  { value: "NAMED", label: "실명", description: "제작자가 누가 응답했는지 볼 수 있어요" },
-  { value: "CREATOR_ANONYMOUS", label: "제작자 익명", description: "제작자에게는 응답자가 보이지 않아요" },
-  { value: "UNLINKED", label: "비연결 익명", description: "응답과 응답자를 연결하지 않아요" },
+  { value: "NAMED", label: "실명 (기본)", description: "이름과 학번이 함께 보여요." },
+  { value: "CREATOR_ANONYMOUS", label: "제작자 익명", description: "이름은 숨기고, 중복 제출만 막아요." },
+  { value: "UNLINKED", label: "비연결 익명", description: "계정과 연결하지 않아서 수정, 취소, 미제출 알림을 쓸 수 없어요." },
 ];
 const RESULTS: { value: ResultVisibility; label: string; description: string }[] = [
   { value: "PRIVATE", label: "제작자만", description: "결과는 폼 관리자만 볼 수 있어요" },
@@ -510,6 +510,7 @@ export default function SettingsPage() {
   const params = useParams<{ formId: string }>();
   const editor = useFormEditor(Number(params.formId));
   const { form } = editor;
+  const { data: responseCount } = useResponseCount(Number(params.formId), !!form && form.status !== "DRAFT");
 
   if (editor.isPending) return <div className="min-h-dvh" aria-busy="true" />;
   if (!form) {
@@ -526,6 +527,7 @@ export default function SettingsPage() {
         status={form.status}
         saving={editor.saving}
         hasError={!!editor.error}
+        responseCount={form.status === "DRAFT" ? undefined : responseCount}
       />
       <ConflictDialog editor={editor} />
       <div className="px-5 sm:px-10 pt-8">

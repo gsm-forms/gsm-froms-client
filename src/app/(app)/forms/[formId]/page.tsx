@@ -17,6 +17,7 @@ import { useParams } from "next/navigation";
 import { useConfirm } from "@/components/confirm-provider";
 import { useState } from "react";
 import { ConflictDialog } from "@/components/editor/conflict-dialog";
+import { useResponseCount } from "@/lib/results";
 import { EditorHeader } from "@/components/editor/editor-header";
 import { LogicDialog } from "@/components/editor/logic-dialog";
 import { CommitInput } from "@/components/editor/commit-input";
@@ -205,6 +206,7 @@ export default function EditorPage() {
   const [activeId, setActiveId] = useState<number | null>(null);
   const [logicOpen, setLogicOpen] = useState(false);
   const { form } = editor;
+  const { data: responseCount } = useResponseCount(Number(params.formId), !!form && form.status !== "DRAFT");
 
   if (editor.isPending) return <div className="min-h-dvh" aria-busy="true" />;
   if (!form) {
@@ -243,7 +245,7 @@ export default function EditorPage() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <EditorHeader formId={form.id} active="questions" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} history={editor.editable ? editor.history : undefined} />
+      <EditorHeader formId={form.id} active="questions" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} history={editor.editable ? editor.history : undefined} responseCount={responseCount} />
       <ConflictDialog editor={editor} />
       {editor.editable && <LogicDialog editor={editor} open={logicOpen} onOpenChange={setLogicOpen} />}
       {!editor.editable && (

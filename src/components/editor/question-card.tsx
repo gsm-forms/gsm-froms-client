@@ -17,6 +17,7 @@ import {
   QUESTION_TYPE_LABEL,
   typeChangeFields,
   usesOptions,
+  type LogicRule,
   type Question,
   type QuestionType,
 } from "@/lib/form-types";
@@ -91,6 +92,32 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
   const [showDescription, setShowDescription] = useState(false);
   const style = { transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition };
   const otherSections = editor.sections.filter((x) => x.id !== q.sectionId);
+
+  // 단일 선택: 선택지마다 "이 답이면 ○○ 섹션으로" (뒤 섹션으로만, 서버 규칙 GO_TO_SECTION)
+  const laterSections = editor.sections.slice(editor.sections.findIndex((x) => x.id === q.sectionId) + 1);
+  const isJumpOf = (choiceId: string) => (r: LogicRule) =>
+    r.sourceQuestionId === q.id && r.action === "GO_TO_SECTION" && r.operator === "EQUALS" && r.value === choiceId;
+  const jump =
+    q.type === "SINGLE_CHOICE" && laterSections.length > 0
+      ? {
+          options: [
+            { value: "none", label: "다음으로" },
+            ...laterSections.map((x) => ({ value: String(x.id), label: `섹션 ${editor.sections.indexOf(x) + 1}: ${x.title}` })),
+          ],
+          valueOf: (choiceId: string) => {
+            const rule = editor.form?.logic.find(isJumpOf(choiceId));
+            return rule ? String(rule.targetId) : "none";
+          },
+          onChange: (choiceId: string, value: string) => {
+            const rest = (editor.form?.logic ?? []).filter((r) => !isJumpOf(choiceId)(r));
+            const next: LogicRule[] =
+              value === "none"
+                ? rest
+                : [...rest, { id: crypto.randomUUID(), sourceQuestionId: q.id, operator: "EQUALS", value: choiceId, action: "GO_TO_SECTION", targetId: Number(value), combine: "AND" }];
+            void editor.saveLogic(next);
+          },
+        }
+      : undefined;
 
   const changeType = (type: QuestionType) => editor.updateQuestion(q.id, { type, ...typeChangeFields(type, q.type) });
 
@@ -196,6 +223,7 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
               addLabel="선택지 추가"
               marker={q.type === "MULTI_CHOICE" ? "square" : q.type === "RANKING" ? "number" : "circle"}
               onChange={(options) => editor.updateQuestion(q.id, { options })}
+              jump={jump}
             />
           ) : q.type === "SCALE" ? (
             <ScaleEditor question={q} editor={editor} />
