@@ -245,7 +245,7 @@ export default function EditorPage() {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <EditorHeader formId={form.id} active="questions" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} history={editor.editable ? editor.history : undefined} responseCount={responseCount} />
+      <EditorHeader formId={form.id} active="questions" title={form.title} status={form.status} saving={editor.saving} hasError={!!editor.error} conflict={!!editor.conflict} history={editor.editable ? editor.history : undefined} responseCount={responseCount} />
       <ConflictDialog editor={editor} />
       {editor.editable && <LogicDialog editor={editor} open={logicOpen} onOpenChange={setLogicOpen} />}
       {!editor.editable && (

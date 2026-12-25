@@ -25,14 +25,14 @@ export function ConflictDialog({ editor }: { editor: FormEditor }) {
   return (
     <Dialog open={!!conflict} onOpenChange={(open) => !open && dismissConflict()}>
       <DialogContent className="max-w-[720px]">
-        <DialogTitle>다른 곳에서 먼저 바뀌었어요</DialogTitle>
-        <DialogDescription>같은 내용을 다른 편집자가 먼저 고쳤어요. 남길 수정을 골라 주세요.</DialogDescription>
+        <DialogTitle>다른 편집자의 변경이 있어요</DialogTitle>
+        <DialogDescription>다른 편집자도 같은 내용을 고쳤어요. 남길 수정을 골라 주세요.</DialogDescription>
         {rows.length > 0 && (
           <div className="mt-6 overflow-hidden rounded-lg border border-border text-body-small">
             <div className="grid grid-cols-[88px_1fr_1fr] gap-x-4 bg-neutral-bg px-5 py-4">
               <span />
               <span className="text-label">내 수정</span>
-              <span className="text-label">최신 내용</span>
+              <span className="text-label">다른 편집자 수정</span>
             </div>
             {rows.map((r) => (
               <div key={r.label} className="grid grid-cols-[88px_1fr_1fr] gap-x-4 border-t border-border px-5 py-4">
@@ -45,7 +45,7 @@ export function ConflictDialog({ editor }: { editor: FormEditor }) {
         )}
         <DialogFooter>
           <Button variant="secondary" onClick={dismissConflict}>
-            최신 내용 남기기
+            다른 편집자 수정 남기기
           </Button>
           <Button
             onClick={() => {

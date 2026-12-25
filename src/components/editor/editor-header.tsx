@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CloudAlert, CloudCheck, Loader2, Redo2, Undo2 } from "lucide-react";
+import { ArrowLeft, CloudAlert, CloudCheck, Loader2, Redo2, TriangleAlert, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { ShareBox } from "@/components/share-box";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,8 @@ type Props = {
   status: FormStatus;
   saving: boolean;
   hasError: boolean;
+  /** 다른 편집자와 수정이 겹쳐 고르는 중 (피그마 E9) */
+  conflict?: boolean;
   /** 응답 탭 옆 숫자. 모르면 숨긴다 */
   responseCount?: number;
   /** 조회자 보기: 탭, 미리보기, 공유하기를 숨긴다 */
@@ -31,7 +33,7 @@ type Props = {
  * 피그마 GSM/Editor header: 뒤로 · 제목과 저장 상태 | 질문/응답/설정 밑줄 탭(가운데) | 미리보기 · 공유하기 · 계정.
  * 저장 상태는 구름 아이콘과 글자(저장됨·저장 중·저장 실패)로 보여 준다. 응답 화면과 초안 게시 설정(탭 없음)에서는 숨긴다 (피그마 V1, P1).
  */
-export function EditorHeader({ formId, active, backHref = "/", title, status, saving, hasError, responseCount, viewer, history }: Props) {
+export function EditorHeader({ formId, active, backHref = "/", title, status, saving, hasError, conflict, responseCount, viewer, history }: Props) {
   const { data: me } = useMe();
   // 조회자는 질문/설정으로 갈 수 없어서 탭, 미리보기, 공유하기를 숨긴다 (피그마 V5)
   const tabs = !!active && !viewer;
@@ -48,10 +50,14 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
             <span className="truncate text-label">{title}</span>
             {(active === "questions" || active === "settings") && (
               <span
-                className={cn("flex shrink-0 items-center gap-1.5 text-caption", hasError ? "text-error" : "text-muted")}
+                className={cn("flex shrink-0 items-center gap-1.5 text-caption", hasError ? "text-error" : conflict ? "text-warning" : "text-muted")}
                 aria-live="polite"
               >
-                {hasError ? (
+                {conflict ? (
+                  <>
+                    <TriangleAlert className="size-5" /> 수정이 겹쳤어요
+                  </>
+                ) : hasError ? (
                   <>
                     <CloudAlert className="size-5" /> 저장 실패
                   </>
