@@ -148,10 +148,10 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
   [
     /^\/responses\/me$/,
     () => [
-      { responseId: "a".repeat(64), formId: 11, formTitle: "학교 매점 신상품 투표", submittedAt: iso("2026-12-08T12:40:00+09:00"), status: "PUBLISHED" },
-      { responseId: "b".repeat(64), formId: 12, formTitle: "수학 경시대회 참가 신청", submittedAt: iso("2026-12-09T08:15:00+09:00"), status: "PUBLISHED" },
-      { responseId: "c".repeat(64), formId: 13, formTitle: "2학기 동아리 만족도 조사", submittedAt: iso("2026-11-20T14:05:00+09:00"), status: "CLOSED" },
-      { responseId: "d".repeat(64), formId: 14, formTitle: "학급 티셔츠 사이즈 조사", submittedAt: iso("2026-11-25T18:02:00+09:00"), status: "CLOSED" },
+      { responseId: "a".repeat(64), formId: 11, formTitle: "학교 매점 신상품 투표", submittedAt: iso("2026-12-08T12:40:00+09:00"), status: "PUBLISHED", closeAt: iso("2026-12-12T18:00:00+09:00"), owner: { name: "학생회" } },
+      { responseId: "b".repeat(64), formId: 12, formTitle: "수학 경시대회 참가 신청", submittedAt: iso("2026-12-09T08:15:00+09:00"), status: "PUBLISHED", closeAt: iso("2026-12-16T18:00:00+09:00"), owner: { name: "이준호" } },
+      { responseId: "c".repeat(64), formId: 13, formTitle: "2학기 동아리 만족도 조사", submittedAt: iso("2026-11-20T14:05:00+09:00"), status: "CLOSED", closeAt: iso("2026-11-28T18:00:00+09:00"), owner: { name: "동아리연합회" } },
+      { responseId: "d".repeat(64), formId: 14, formTitle: "학급 티셔츠 사이즈 조사", submittedAt: iso("2026-11-25T18:02:00+09:00"), status: "CLOSED", closeAt: iso("2026-11-28T18:00:00+09:00"), owner: { name: "2학년 3반" } },
     ],
   ],
   [/^\/invitations$/, () => [{ id: 9, formId: 5, formTitle: "3학년 진로 박람회 신청", invitedBy: "박서연", role: "EDITOR" }]],
