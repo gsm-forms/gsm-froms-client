@@ -67,7 +67,8 @@ export function CreateFormDialog({ children }: { children: ReactNode }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="max-w-[640px] p-6" aria-busy={busy}>
+      {/* 위 여백만 16. 닫기 버튼도 제목 줄에 맞춰 같이 올린다 */}
+      <DialogContent className="max-w-[640px] p-6 pt-4 [&>[aria-label=닫기]]:top-4" aria-busy={busy}>
         <DialogTitle className="h-10 leading-10">새 폼 만들기</DialogTitle>
         <DialogDescription className="sr-only">빈 폼이나 기본 템플릿으로 시작해요</DialogDescription>
 
