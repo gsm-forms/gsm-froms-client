@@ -1,5 +1,5 @@
 import { Logo } from "@/components/logo";
-import { Button } from "@/components/ui/button";
+import Image from "next/image";
 import { loginUrl } from "@/lib/login-url";
 
 export const metadata = { title: "로그인 · GSM Forms" };
@@ -19,24 +19,32 @@ export default async function LoginPage({
 }) {
   const { redirect, error } = await searchParams;
   const message = error ? (ERROR_MESSAGE[error] ?? "로그인하지 못했어요. 다시 시도해 주세요.") : null;
+  // 피그마 L1: 위에 로고 헤더, 가운데 440px 카드
   return (
-    <main className="grid min-h-dvh place-items-center bg-canvas px-6">
-      <div className="w-full max-w-[400px] rounded-lg border border-border bg-surface p-10 text-center shadow-popover">
-        <h1 className="flex justify-center">
-          <Logo size={40} className="text-brand" />
-        </h1>
-        <p className="mt-3 text-body-small text-text-secondary">
-          광주소프트웨어마이스터고 설문·신청 폼
-        </p>
-        {message && (
-          <p role="alert" className="mt-6 rounded-lg bg-error-bg px-4 py-3 text-body-small text-error">
-            {message}
-          </p>
-        )}
-        <Button asChild size="lg" className={message ? "mt-4 w-full" : "mt-8 w-full"}>
-          <a href={loginUrl(redirect)}>DataGSM으로 로그인</a>
-        </Button>
-      </div>
-    </main>
+    <div className="flex min-h-dvh flex-col bg-canvas">
+      <header className="flex h-16 shrink-0 items-center justify-center border-b border-border bg-surface px-10">
+        <div className="flex w-full max-w-[1200px] items-center">
+          <Logo />
+        </div>
+      </header>
+      <main className="grid flex-1 place-items-center px-6 py-10">
+        <div className="flex w-full max-w-[440px] flex-col items-center rounded-2xl border border-border bg-surface px-10 pt-12 pb-10">
+          <Image src="/logo-mark.png" alt="" width={48} height={48} priority />
+          <h1 className="mt-6 text-[24px] leading-8 font-semibold tracking-[-0.015em] text-text">GSM Forms에 로그인</h1>
+          {message && (
+            <p role="alert" className="mt-6 w-full rounded-lg bg-error-bg px-4 py-3 text-body-small text-error">
+              {message}
+            </p>
+          )}
+          <a
+            href={loginUrl(redirect)}
+            className="relative mt-8 flex h-11 w-full items-center justify-center rounded-md border border-[#e2e8f0] bg-[#000000] text-[14px] font-medium text-[#ffffff]"
+          >
+            <Image src="/datagsm-mark.svg" alt="" width={17} height={13} className="absolute left-6" />
+            DataGSM으로 계속하기
+          </a>
+        </div>
+      </main>
+    </div>
   );
 }

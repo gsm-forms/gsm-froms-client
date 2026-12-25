@@ -47,3 +47,22 @@ export function formatDateTimeWeek(iso: string): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value;
   return `${get("month")} ${get("day")}일 (${get("weekday")}) ${hm.format(d)}`;
 }
+
+/** "12월 11일 (금)" */
+export function formatDateWeek(iso: string): string {
+  const parts = mdW.formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value;
+  return `${get("month")} ${get("day")}일 (${get("weekday")})`;
+}
+
+/** "방금", "2분 전", "3시간 전", "어제", "3일 전", 그 뒤는 "12월 3일" */
+export function formatAgo(iso: string, now = Date.now()): string {
+  const min = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  if (min < 1) return "방금";
+  if (min < 60) return `${min}분 전`;
+  if (min < 60 * 24) return `${Math.floor(min / 60)}시간 전`;
+  const days = Math.floor(min / (60 * 24));
+  if (days === 1) return "어제";
+  if (days < 7) return `${days}일 전`;
+  return formatDate(iso);
+}

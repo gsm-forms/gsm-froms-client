@@ -9,6 +9,7 @@ import { useConfirm } from "@/components/confirm-provider";
 import { CreateFormDialog, useStartBlankForm } from "@/components/create-form-dialog";
 import { EmptyState } from "@/components/empty-state";
 import { FormCard } from "@/components/form-card";
+import { FormListTable } from "@/components/home/form-list-table";
 import { SaveTemplateDialog } from "@/components/save-template-dialog";
 import { useSendReminder } from "@/components/results/submissions-tab";
 import { Button } from "@/components/ui/button";
@@ -135,30 +136,35 @@ function InvitationBanner() {
 
 function FormGrid({ forms, empty, view }: { forms: FormSummary[]; empty: ReactNode; view: "grid" | "list" }) {
   if (forms.length === 0) return <>{empty}</>;
-  if (view === "list") {
-    return (
-      <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
-        {forms.map((form) => (
-          <li key={form.id}>
-            <Link href={formHref(form)} className="flex items-center gap-4 px-6 py-4 hover:bg-canvas">
-              <span className="w-20 shrink-0 text-caption text-text-secondary">{FORM_STATUS_LABEL[form.status]}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body font-semibold">{form.title}</span>
-                <span className="block truncate text-body-small text-text-secondary">{cardMeta(form)}</span>
-              </span>
-              <span className="shrink-0 text-[14px] leading-5 font-medium">{cardNote(form) ?? cardSummary(form)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    );
-  }
+  if (view === "list") return <FormListView forms={forms} />;
   return (
     <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
       {forms.map((form) => (
         <OwnedFormCard key={form.id} form={form} />
       ))}
     </div>
+  );
+}
+
+/** 피그마 H1-L 표. 템플릿 저장 창은 행 바깥에서 하나만 연다 */
+function FormListView({ forms }: { forms: FormSummary[] }) {
+  const [templateFor, setTemplateFor] = useState<FormSummary | null>(null);
+  return (
+    <>
+      <FormListTable
+        forms={forms}
+        hrefOf={formHref}
+        menuOf={(form) => (form.role === "OWNER" ? <FormMenu form={form} onSaveTemplate={() => setTemplateFor(form)} /> : undefined)}
+      />
+      {templateFor && (
+        <SaveTemplateDialog
+          formId={templateFor.id}
+          defaultName={templateFor.title}
+          open
+          onOpenChange={(open) => !open && setTemplateFor(null)}
+        />
+      )}
+    </>
   );
 }
 
