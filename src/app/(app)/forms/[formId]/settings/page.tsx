@@ -114,7 +114,7 @@ function SettingsView({ editor, form, onDirtyChange }: { editor: FormEditor; for
   const [editingAudience, setEditingAudience] = useState(false);
   const [editingPeriod, setEditingPeriod] = useState(false);
   const [editingUntil, setEditingUntil] = useState(false);
-  // 저장된 응답 대상은 API로 다시 읽을 수 없어서, 제출 현황의 대상 인원으로 지금 대상을 알려 준다
+  // 지금 대상 인원은 제출 현황에서 가져온다
   const targetCount = useSubmissions(form.id).data?.targetCount;
   // 시작 시각은 열리기 전(초안·예약)에만 고친다
   const startEditable = form.status === "DRAFT" || form.status === "SCHEDULED";
@@ -217,7 +217,10 @@ function SettingsView({ editor, form, onDirtyChange }: { editor: FormEditor; for
   const closeText = fromLocalInput(closeAt) ? `${formatDue(fromLocalInput(closeAt)!)} 마감` : "마감 없음";
 
   /* 응답 대상, 익명 수준, 일정, 응답 설정: 초안과 게시 후 화면이 같이 쓴다 */
-  const audienceField = (
+  // 조회자는 저장된 대상을 읽을 권한이 없다
+  const audienceField = !canEdit ? (
+    <p className="text-body-small">{targetCount !== undefined ? `${targetCount}명` : "응답 대상은 편집자만 볼 수 있어요"}</p>
+  ) : (
     <AudiencePicker
       formId={form.id}
       value={audience}
