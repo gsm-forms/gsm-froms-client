@@ -20,6 +20,8 @@ type Props = {
   status: FormStatus;
   saving: boolean;
   hasError: boolean;
+  /** 저장 버튼을 눌러야 하는 변경이 남아 있다 (자동 저장이 아닌 설정 화면) */
+  unsaved?: boolean;
   /** 다른 편집자와 수정이 겹쳐 고르는 중 (피그마 E9) */
   conflict?: boolean;
   /** 응답 탭 옆 숫자. 모르면 숨긴다 */
@@ -34,7 +36,7 @@ type Props = {
  * 피그마 GSM/Editor header: 뒤로 · 제목과 저장 상태 | 질문/응답/설정 밑줄 탭(가운데) | 미리보기 · 공유하기 · 계정.
  * 저장 상태는 구름 아이콘과 글자(저장됨·저장 중·저장 실패)로 보여 준다. 응답 화면과 초안 게시 설정(탭 없음)에서는 숨긴다 (피그마 V1, P1).
  */
-export function EditorHeader({ formId, active, backHref = "/", title, status, saving, hasError, conflict, responseCount, viewer, history }: Props) {
+export function EditorHeader({ formId, active, backHref = "/", title, status, saving, hasError, unsaved, conflict, responseCount, viewer, history }: Props) {
   const { data: me } = useMe();
   // 조회자는 질문/설정으로 갈 수 없어서 탭, 미리보기, 공유하기를 숨긴다 (피그마 V5)
   const tabs = !!active && !viewer;
@@ -49,9 +51,9 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
           </Link>
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate text-label">{title}</span>
-            {(active === "questions" || active === "settings") && (
+            {(active === "questions" || active === "settings" || unsaved) && (
               <span
-                className={cn("flex shrink-0 items-center gap-1.5 text-caption", hasError ? "text-error" : conflict ? "text-warning" : "text-muted")}
+                className={cn("flex shrink-0 items-center gap-1.5 text-caption", hasError ? "text-error" : conflict || unsaved ? "text-warning" : "text-muted")}
                 aria-live="polite"
               >
                 {conflict ? (
@@ -65,6 +67,10 @@ export function EditorHeader({ formId, active, backHref = "/", title, status, sa
                 ) : saving ? (
                   <>
                     <Loader2 className="size-5 animate-spin" /> <span className="max-sm:sr-only">저장 중</span>
+                  </>
+                ) : unsaved ? (
+                  <>
+                    <CloudAlert className="size-5" aria-hidden /> <span className="max-sm:sr-only">저장 안 됨</span>
                   </>
                 ) : (
                   <>

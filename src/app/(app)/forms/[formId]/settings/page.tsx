@@ -58,7 +58,41 @@ const VISIBILITY: { value: Visibility; label: string; description: string }[] = 
 const sameTime = (a: string | null, b: string | null) =>
   (a ? new Date(a).getTime() : null) === (b ? new Date(b).getTime() : null);
 
-function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }) {
+/** 저장하지 않은 변경이 있으면 새로고침·닫기·다른 화면 이동 전에 확인한다 */
+function useLeaveGuard(dirty: boolean) {
+  const router = useRouter();
+  const confirm = useConfirm();
+
+  useEffect(() => {
+    if (!dirty) return;
+    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    // 앱 안의 링크는 새로고침이 아니라서 따로 막는다
+    const onClick = async (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.("a[href]");
+      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank") return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const to = new URL(link.href);
+      if (to.origin !== location.origin || to.pathname === location.pathname) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const leave = await confirm({
+        title: "저장하지 않고 나갈까요?",
+        description: "바꾼 설정이 저장되지 않았어요.",
+        confirmLabel: "나가기",
+        danger: true,
+      });
+      if (leave) router.push(`${to.pathname}${to.search}${to.hash}`);
+    };
+    window.addEventListener("beforeunload", onUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [dirty, router, confirm]);
+}
+
+function SettingsView({ editor, form, onDirtyChange }: { editor: FormEditor; form: FormDetail; onDirtyChange: (dirty: boolean) => void }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const confirm = useConfirm();
@@ -177,6 +211,8 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
   const busy = editor.saving;
   const draft = status === "DRAFT";
   const dirty = Object.keys(settingsPatch()).length > 0 || audienceDirty;
+  useLeaveGuard(dirty);
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
   const anonymityLabel = ANONYMITY.find((a) => a.value === anonymity)!.label;
   const closeText = fromLocalInput(closeAt) ? `${formatDue(fromLocalInput(closeAt)!)} 마감` : "마감 없음";
 
@@ -275,7 +311,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
             </DraftGroup>
           </fieldset>
         </main>
-        <PublishBar summary={`${anonymityLabel}으로 응답해요. ${closeText}`}>
+        <PublishBar warning={dirty} summary={dirty ? "저장하지 않은 변경이 있어요." : `${anonymityLabel}으로 응답해요. ${closeText}`}>
           {canEdit && (
             <Button variant="secondary" disabled={busy} onClick={() => run()}>
               임시 저장
@@ -425,7 +461,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
       </div>
 
       {(dirty || !canEdit) && (
-        <PublishBar summary={canEdit ? "저장하지 않은 변경이 있어요." : "이 폼의 설정은 볼 수만 있어요."}>
+        <PublishBar warning={canEdit} summary={canEdit ? "저장하지 않은 변경이 있어요." : "이 폼의 설정은 볼 수만 있어요."}>
           {canEdit && (
             <Button
               disabled={busy}
@@ -469,11 +505,12 @@ function DraftGroup({ title, description, children }: { title: string; descripti
 }
 
 /** 피그마 Publish bar: 화면 아래 고정, 높이 80, 640 너비 안에 요약과 버튼 */
-function PublishBar({ summary, children }: { summary: string; children: React.ReactNode }) {
+function PublishBar({ summary, warning, children }: { summary: string; warning?: boolean; children: React.ReactNode }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(5rem+env(safe-area-inset-bottom))] justify-center border-t border-border bg-surface px-5 pb-[env(safe-area-inset-bottom)] sm:px-10">
       <div className="flex w-full max-w-[640px] items-center justify-between gap-4">
-        <p className="min-w-0 truncate text-body-small max-sm:hidden">{summary}</p>
+        {/* 좁은 화면에서는 요약을 숨기지만, 저장하지 않았다는 경고는 남긴다 */}
+        <p className={cn("min-w-0 text-body-small", warning ? "font-medium text-warning max-sm:text-caption" : "truncate max-sm:hidden")}>{summary}</p>
         <div className="flex shrink-0 gap-2 max-sm:flex-1 max-sm:*:flex-1">{children}</div>
       </div>
     </div>
@@ -522,6 +559,7 @@ function SectionNav({ sections }: { sections: { id: string; label: string }[] })
 export default function SettingsPage() {
   const params = useParams<{ formId: string }>();
   const editor = useFormEditor(Number(params.formId));
+  const [unsaved, setUnsaved] = useState(false);
   const { form } = editor;
   const { data: responseCount } = useResponseCount(Number(params.formId), !!form && form.status !== "DRAFT");
 
@@ -540,11 +578,12 @@ export default function SettingsPage() {
         status={form.status}
         saving={editor.saving}
         hasError={!!editor.error}
+        unsaved={unsaved}
         responseCount={form.status === "DRAFT" ? undefined : responseCount}
       />
       <ConflictDialog editor={editor} />
       <div className="px-5 sm:px-10 pt-8">
-        <SettingsView editor={editor} form={form} />
+        <SettingsView editor={editor} form={form} onDirtyChange={setUnsaved} />
       </div>
     </div>
   );
