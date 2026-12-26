@@ -304,7 +304,7 @@ export function useFormEditor(formId: number) {
     duplicateQuestion: (id: number) =>
       mutate<{ id: number }>("POST", `/forms/${formId}/questions/${id}/duplicate`, undefined),
 
-    updateSettings: (patch: Partial<Omit<FormSettings, "openAt">>) =>
+    updateSettings: (patch: Partial<FormSettings>) =>
       mutate<FormSettings>("PATCH", `/forms/${formId}/settings`, patch, (settings, f) => ({ ...f, settings })),
     /** 응답 대상을 저장한다. 폼 revision은 그대로다 */
     setAudience: (audience: Audience) =>

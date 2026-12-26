@@ -28,6 +28,40 @@ export const isAudienceComplete = (a: Audience) =>
   (a.type === "CLASS" && a.classes.length > 0) ||
   (a.type === "CUSTOM" && a.studentIds.length > 0 && a.studentIds.length <= 1000);
 
+/** GET /forms/:id/audience. CUSTOM이면 지정 학생의 이름·학번도 온다 */
+type SavedAudienceResponse = {
+  type: Audience["type"];
+  grades: number[] | null;
+  classes: { grade: number; classNum: number }[] | null;
+  studentIds: number[];
+  students?: Student[];
+};
+
+export type SavedAudience = { audience: Audience; students: Student[] };
+
+export const savedAudienceKey = (formId: number) => ["audience", formId] as const;
+
+/** 서버에 저장된 응답 대상. 한 번도 저장하지 않았으면 전교생으로 온다 */
+export function useSavedAudience(formId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: savedAudienceKey(formId),
+    queryFn: async (): Promise<SavedAudience> => {
+      const res = await api<SavedAudienceResponse>(`/forms/${formId}/audience`);
+      const audience: Audience =
+        res.type === "GRADE"
+          ? { type: "GRADE", grades: res.grades ?? [] }
+          : res.type === "CLASS"
+            ? { type: "CLASS", classes: res.classes ?? [] }
+            : res.type === "CUSTOM"
+              ? { type: "CUSTOM", studentIds: res.studentIds }
+              : { type: "ALL" };
+      return { audience, students: res.students ?? [] };
+    },
+    enabled,
+    retry: false,
+  });
+}
+
 /** 저장하기 전에 한 번만 물어볼 때 쓴다 */
 export const fetchAudiencePreview = (formId: number, audience: Audience) =>
   api<AudiencePreview>(`/forms/${formId}/audience/preview`, { query: audienceQuery(audience) });
