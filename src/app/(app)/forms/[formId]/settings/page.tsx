@@ -20,7 +20,7 @@ import { useFormEditor, type FormEditor, type StatusAction } from "@/lib/editor"
 import { FORM_STATUS_LABEL } from "@/lib/form-status";
 import type { Anonymity, Audience, FormDetail, ResultVisibility, Visibility } from "@/lib/form-types";
 import { formatDateTime, formatDue, fromLocalInput, toLocalInput } from "@/lib/format";
-import { fetchAudiencePreview, isAudienceComplete } from "@/lib/publishing";
+import { fetchAudiencePreview, isAudienceComplete, savedAudienceKey, useSavedAudience } from "@/lib/publishing";
 import { useResponseCount, useSubmissions } from "@/lib/results";
 
 /** 응답 대상 요약 (예: "1·2학년", "2학년 3반 외 2개 반") */
@@ -66,9 +66,11 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
   const canEdit = form.role === "OWNER" || form.role === "EDITOR";
   const isOwner = form.role === "OWNER";
 
-  const [audience, setAudience] = useState<Audience>({ type: "ALL" });
-  const [audienceDirty, setAudienceDirty] = useState(false);
-  const [audienceTouched, setAudienceTouched] = useState(false);
+  const savedAudience = useSavedAudience(form.id, canEdit);
+  // 고치기 전에는 서버에 저장된 값을 그대로 보여 준다
+  const [editedAudience, setEditedAudience] = useState<Audience | null>(null);
+  const audience = editedAudience ?? savedAudience.data?.audience ?? null;
+  const audienceDirty = editedAudience !== null;
   const [anonymity, setAnonymity] = useState(saved.anonymity);
   const [resultVisibility, setResultVisibility] = useState(saved.resultVisibility);
   const [visibility, setVisibility] = useState(saved.visibility);
@@ -80,7 +82,11 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
   const [editingUntil, setEditingUntil] = useState(false);
   // 저장된 응답 대상은 API로 다시 읽을 수 없어서, 제출 현황의 대상 인원으로 지금 대상을 알려 준다
   const targetCount = useSubmissions(form.id).data?.targetCount;
-  const [publishAt, setPublishAt] = useState(toLocalInput(form.status === "SCHEDULED" ? saved.openAt : null));
+  // 시작 시각은 열리기 전(초안·예약)에만 고친다
+  const startEditable = form.status === "DRAFT" || form.status === "SCHEDULED";
+  const [publishAt, setPublishAt] = useState(toLocalInput(startEditable ? saved.openAt : null));
+  // 입력칸은 분 단위라, 초가 붙은 저장값은 입력칸 값끼리 견줘야 바꾼 것으로 잘못 보지 않는다
+  const startChanged = startEditable && publishAt !== toLocalInput(saved.openAt);
   // 피그마 P1: 시작 칸을 비워 두면 바로 게시, 시각을 고르면 예약 게시
   const publishMode = publishAt ? "schedule" : "now";
 
@@ -96,7 +102,8 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
       closeAt: fromLocalInput(closeAt),
       editUntil: allowEdit ? fromLocalInput(editUntil) : null,
     };
-    const patch: Record<string, unknown> = {};
+    const patch: Partial<FormDetail["settings"]> = {};
+    if (startChanged) patch.openAt = fromLocalInput(publishAt);
     if (next.visibility !== saved.visibility) patch.visibility = next.visibility;
     if (next.anonymity !== saved.anonymity) patch.anonymity = next.anonymity;
     if (next.resultVisibility !== saved.resultVisibility) patch.resultVisibility = next.resultVisibility;
@@ -113,7 +120,10 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
     const open = scheduling ? fromLocalInput(publishAt) : null;
     if (scheduling && !open) return "게시할 시각을 정해 주세요";
     if (open && new Date(open).getTime() <= now) return "예약 시각은 지금보다 뒤여야 해요";
+    const start = startChanged ? fromLocalInput(publishAt) : null;
+    if (start && new Date(start).getTime() <= now) return "시작 시각은 지금보다 뒤여야 해요";
     const close = fromLocalInput(closeAt);
+    if (close && start && new Date(close) <= new Date(start)) return "마감 시각은 시작 시각보다 뒤여야 해요";
     // 건드리지 않은 저장값은 이미 지났어도 막지 않는다 (마감된 폼을 보관하는 경우 등)
     const closeChanged = !sameTime(close, saved.closeAt);
     const opening = action === "PUBLISH" || action === "SCHEDULE" || action === "RESUME";
@@ -121,7 +131,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
     if (close && open && new Date(close) <= new Date(open)) return "마감 시각은 시작 시각보다 뒤여야 해요";
     const until = allowEdit ? fromLocalInput(editUntil) : null;
     if (until && close && new Date(until) > new Date(close)) return "수정 기한은 마감 시각을 넘을 수 없어요";
-    if (!isAudienceComplete(audience)) return "응답 대상을 한 개 이상 골라 주세요";
+    if (editedAudience && !isAudienceComplete(editedAudience)) return "응답 대상을 한 개 이상 골라 주세요";
     return null;
   };
 
@@ -136,9 +146,15 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
 
     const patch = settingsPatch();
     if (Object.keys(patch).length && !(await editor.updateSettings(patch))) return;
-    if (audienceDirty) {
-      if (!(await editor.setAudience(audience))) return;
-      setAudienceDirty(false);
+    if (editedAudience) {
+      if (!(await editor.setAudience(editedAudience))) return;
+      const names = savedAudience.data?.students ?? [];
+      queryClient.setQueryData(savedAudienceKey(form.id), { audience: editedAudience, students: names });
+      setEditedAudience(null);
+      // 화면의 대상 인원을 새 대상 기준으로 다시 센다. 지정 학생의 이름도 다시 받는다
+      void queryClient.invalidateQueries({ queryKey: savedAudienceKey(form.id) });
+      void queryClient.invalidateQueries({ queryKey: ["audience-preview", form.id] });
+      void queryClient.invalidateQueries({ queryKey: ["results", form.id, "submissions"] });
     }
     if (action) {
       const body = scheduling ? { action, publishAt: fromLocalInput(publishAt)! } : { action };
@@ -169,12 +185,9 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
     <AudiencePicker
       formId={form.id}
       value={audience}
-      touched={audienceTouched}
-      onChange={(next) => {
-        setAudience(next);
-        setAudienceDirty(true);
-        setAudienceTouched(true);
-      }}
+      students={savedAudience.data?.students}
+      loadError={savedAudience.error}
+      onChange={setEditedAudience}
     />
   );
   const anonymityField = ANONYMITY.map((o, i) => (
@@ -275,7 +288,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
                 // 피그마 O1: 게시 전에 한 번 더 확인한다. 첫 응답이 오면 익명 수준을 못 바꾼다
                 const scheduling = publishMode === "schedule";
                 const close = fromLocalInput(closeAt);
-                const who = audienceDirty ? describeAudience(audience) : targetCount !== undefined ? `${targetCount}명` : "응답 대상";
+                const who = editedAudience ? describeAudience(editedAudience) : targetCount !== undefined ? `${targetCount}명` : "응답 대상";
                 const ok = await confirm({
                   title: scheduling ? "이대로 예약할까요?" : "이대로 게시할까요?",
                   description: `${who}이 ${close ? `${formatDue(close)}까지 응답해요.` : "마감 없이 응답을 받아요."}\n첫 응답 후에는 익명 수준을 바꿀 수 없어요.`,
@@ -332,7 +345,7 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
               <fieldset disabled={!canEdit} className="min-w-0">
                 <SettingsRow
                   label="응답 대상"
-                  description={audienceDirty ? describeAudience(audience) : targetCount !== undefined ? `${targetCount}명` : "지금 대상을 그대로 유지해요"}
+                  description={editedAudience ? describeAudience(editedAudience) : targetCount !== undefined ? `${targetCount}명` : "지금 대상을 그대로 유지해요"}
                 >
                   <Button variant="secondary" size="sm" aria-expanded={editingAudience} onClick={() => setEditingAudience((v) => !v)}>
                     {editingAudience ? "접기" : "대상 바꾸기"}
@@ -418,8 +431,8 @@ function SettingsView({ editor, form }: { editor: FormEditor; form: FormDetail }
               disabled={busy}
               onClick={async () => {
                 // 피그마 O12: 응답 대상을 바꿔 저장하면 누가 빠지고 새로 들어오는지 먼저 알려 준다
-                if (audienceDirty && isAudienceComplete(audience)) {
-                  const p = await fetchAudiencePreview(form.id, audience).catch(() => null);
+                if (editedAudience && isAudienceComplete(editedAudience)) {
+                  const p = await fetchAudiencePreview(form.id, editedAudience).catch(() => null);
                   if (p) {
                     const lines = [
                       `응답 대상이 ${p.before}명에서 ${p.after}명이 돼요.`,

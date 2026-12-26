@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
+import { ApiError } from "@/lib/api";
 import type { Audience } from "@/lib/form-types";
 import { isAudienceComplete, useAudiencePreview, useStudentSearch, errorMessage, type Student } from "@/lib/publishing";
 import { cn } from "@/lib/utils";
@@ -11,13 +12,18 @@ import { RadioCard } from "./fields";
 
 type Props = {
   formId: number;
-  value: Audience;
+  /** 저장된 대상을 아직 모르면 null. 아무것도 고르지 않은 것으로 보여 준다 */
+  value: Audience | null;
   onChange: (value: Audience) => void;
-  /** 서버에 저장된 대상을 읽을 수 없어서, 바꾸기 전에는 현재 값을 모른다고 알려 준다 */
-  touched: boolean;
+  /** 저장된 지정 학생의 이름·학번 */
+  students?: Student[];
+  /** 저장된 대상을 불러오지 못한 이유 */
+  loadError?: unknown;
 };
 
 const GRADES = [1, 2, 3];
+// 서버가 학년마다 4개 반만 받는다
+const CLASS_NUMS = [1, 2, 3, 4];
 const selectClass = "h-10 rounded-md border border-border-input bg-surface px-3 text-body-small";
 
 function PreviewLine({ formId, value }: { formId: number; value: Audience }) {
@@ -25,25 +31,32 @@ function PreviewLine({ formId, value }: { formId: number; value: Audience }) {
   if (!isAudienceComplete(value)) {
     return <p className="text-caption text-muted">대상을 한 개 이상 골라 주세요</p>;
   }
-  if (error) return <p className="text-caption text-error">{errorMessage(error)}</p>;
+  if (error) {
+    // 입력값 검증 실패는 서버 문구로는 뭘 고쳐야 할지 알 수 없다
+    const invalid = error instanceof ApiError && error.code === "VALIDATION_FAILED" && error.details;
+    return <p className="text-caption text-error">{invalid ? "고른 대상이 올바르지 않아요. 다시 골라 주세요" : errorMessage(error)}</p>;
+  }
   if (!data) return <p className="text-caption text-muted">{isFetching ? "대상 인원을 계산하는 중…" : null}</p>;
   return (
     <p className="text-body-small font-medium">
       응답 대상 <span className="text-brand">{data.after}명</span>
-      {(data.added > 0 || data.removed > 0) && (
-        <span className="ml-2 text-caption font-normal text-text-secondary">
-          (현재 설정보다 +{data.added} / -{data.removed})
-        </span>
-      )}
     </p>
   );
 }
 
-function StudentPicker({ value, onChange }: { value: number[]; onChange: (ids: number[]) => void }) {
+function StudentPicker({
+  value,
+  onChange,
+  students = [],
+}: {
+  value: number[];
+  onChange: (ids: number[]) => void;
+  students?: Student[];
+}) {
   const [input, setInput] = useState("");
   const [keyword, setKeyword] = useState("");
   // 고른 학생의 이름은 검색 결과에서 가져와 기억해 둔다 (서버가 id로만 저장하므로)
-  const [known, setKnown] = useState<Record<number, Student>>({});
+  const [known, setKnown] = useState<Record<number, Student>>(() => Object.fromEntries(students.map((s) => [s.id, s])));
   const { data, error, isFetching } = useStudentSearch(keyword);
 
   const add = (s: Student) => {
@@ -114,7 +127,7 @@ function StudentPicker({ value, onChange }: { value: number[]; onChange: (ids: n
   );
 }
 
-export function AudiencePicker({ formId, value, onChange, touched }: Props) {
+export function AudiencePicker({ formId, value, onChange, students, loadError }: Props) {
   const [grade, setGrade] = useState(1);
   const [classNum, setClassNum] = useState(1);
 
@@ -123,16 +136,16 @@ export function AudiencePicker({ formId, value, onChange, touched }: Props) {
       <RadioCard
         name="audience"
         label="전교생"
-        checked={value.type === "ALL"}
+        checked={value?.type === "ALL"}
         onSelect={() => onChange({ type: "ALL" })}
       />
       <RadioCard
         name="audience"
         label="학년"
-        checked={value.type === "GRADE"}
+        checked={value?.type === "GRADE"}
         onSelect={() => onChange({ type: "GRADE", grades: [] })}
       >
-        {value.type === "GRADE" && (
+        {value?.type === "GRADE" && (
           <div className="flex gap-2">
             {GRADES.map((g) => {
               const on = value.grades.includes(g);
@@ -162,10 +175,10 @@ export function AudiencePicker({ formId, value, onChange, touched }: Props) {
       <RadioCard
         name="audience"
         label="학년·반"
-        checked={value.type === "CLASS"}
+        checked={value?.type === "CLASS"}
         onSelect={() => onChange({ type: "CLASS", classes: [] })}
       >
-        {value.type === "CLASS" && (
+        {value?.type === "CLASS" && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <Select
@@ -182,7 +195,7 @@ export function AudiencePicker({ formId, value, onChange, touched }: Props) {
                 aria-label="반"
                 value={String(classNum)}
                 onValueChange={(v) => setClassNum(Number(v))}
-                options={Array.from({ length: 20 }, (_, i) => i + 1).map((n) => ({ value: String(n), label: `${n}반` }))}
+                options={CLASS_NUMS.map((n) => ({ value: String(n), label: `${n}반` }))}
               />
               <Button
                 type="button"
@@ -232,17 +245,20 @@ export function AudiencePicker({ formId, value, onChange, touched }: Props) {
       <RadioCard
         name="audience"
         label="지정 학생"
-        checked={value.type === "CUSTOM"}
+        checked={value?.type === "CUSTOM"}
         onSelect={() => onChange({ type: "CUSTOM", studentIds: [] })}
       >
-        {value.type === "CUSTOM" && <StudentPicker value={value.studentIds} onChange={(studentIds) => onChange({ type: "CUSTOM", studentIds })} />}
+        {value?.type === "CUSTOM" && <StudentPicker value={value.studentIds} students={students} onChange={(studentIds) => onChange({ type: "CUSTOM", studentIds })} />}
       </RadioCard>
       <div className="pt-4">
-        <PreviewLine formId={formId} value={value} />
-        {!touched && (
-          <p className="mt-1 text-caption text-muted">
-            이미 저장한 응답 대상은 이 화면에서 불러올 수 없어요. 바꾸지 않으면 그대로 유지돼요.
+        {value ? (
+          <PreviewLine formId={formId} value={value} />
+        ) : loadError ? (
+          <p className="text-caption text-error">
+            저장된 응답 대상을 불러오지 못했어요. 바꾸지 않으면 그대로 유지돼요.
           </p>
+        ) : (
+          <p className="text-caption text-muted">저장된 응답 대상을 불러오는 중…</p>
         )}
       </div>
     </div>
