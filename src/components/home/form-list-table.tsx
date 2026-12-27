@@ -41,7 +41,12 @@ function Row({ form, href, now, menu }: RowProps) {
   const closed = form.status === "CLOSED" || form.status === "ARCHIVED";
   const dim = closed ? "text-muted" : "text-text-secondary";
   return (
-    <div className="relative flex items-center gap-4 border-b border-border p-4 last:border-b-0 hover:bg-canvas max-sm:gap-2 max-sm:py-3 max-sm:pr-1">
+    <div
+      className={cn(
+        "relative flex items-center gap-4 border-b border-border px-7 py-4 last:border-b-0 max-sm:gap-2 max-sm:py-3 max-sm:pr-2 max-sm:pl-5",
+        closed ? "bg-closed-bg" : "hover:bg-canvas",
+      )}
+    >
       <Link href={href} className="absolute inset-0" aria-label={form.title} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className={cn("truncate text-[14px] leading-5 font-semibold", closed ? "text-text-secondary" : "text-text")}>{form.title}</p>
@@ -55,7 +60,7 @@ function Row({ form, href, now, menu }: RowProps) {
       <p className={cn(COLS.status, "text-[12px] leading-4 font-semibold", dim)}>{FORM_STATUS_LABEL[form.status]}</p>
       <p className={cn(COLS.audience, "truncate text-body-small", dim)}>{form.audienceLabel ?? "미정"}</p>
       <p className={cn(COLS.close, "text-body-small", dim)}>{form.closeAt ? formatDateWeek(form.closeAt) : "미정"}</p>
-      <p className={cn(COLS.response, "text-[14px] leading-5 font-medium", closed ? "text-muted" : "text-text")}>{responses(form)}</p>
+      <p className={cn(COLS.response, "text-[14px] leading-5 font-medium", closed ? "text-text-secondary" : "text-text")}>{responses(form)}</p>
       <div className="relative size-10 shrink-0">
         {menu && (
           <DropdownMenu>
@@ -87,8 +92,8 @@ export function FormListTable({
 }) {
   const [now] = useState(() => Date.now());
   return (
-    <div className="rounded-2xl border border-border bg-surface px-3 py-1 max-sm:px-1">
-      <div className="flex items-center gap-4 border-b border-border px-4 py-3 text-caption text-muted max-sm:hidden">
+    <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+      <div className="flex items-center gap-4 border-b border-border px-7 py-3 text-caption text-muted max-sm:hidden">
         <p className="min-w-0 flex-1">제목</p>
         <p className={COLS.status}>상태</p>
         <p className={COLS.audience}>응답 대상</p>
