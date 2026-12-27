@@ -4,15 +4,13 @@ import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { PublishedShare } from "@/components/published-share";
 import { useSendReminder } from "@/components/results/submissions-tab";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { useFormEditor } from "@/lib/editor";
 import { formatDue } from "@/lib/format";
-import { useShare } from "@/lib/publishing";
 import { useSubmissions } from "@/lib/results";
 
 /** 피그마 P3 게시 완료: 게시(또는 예약) 직후 설정 화면에서 넘어온다 */
@@ -22,10 +20,8 @@ export default function PublishedPage() {
   const { form, isPending, loadError } = useFormEditor(formId);
   const { data: me } = useMe();
   const live = form?.status === "PUBLISHED" || form?.status === "SCHEDULED";
-  const share = useShare(formId, live);
   const submissions = useSubmissions(formId);
   const reminder = useSendReminder(formId);
-  const [copied, setCopied] = useState(false);
 
   if (isPending) return <div className="min-h-dvh" aria-busy="true" />;
   if (!form) {
@@ -52,18 +48,6 @@ export default function PublishedPage() {
       : undefined
     : `${target !== undefined ? `${target}명이 ` : ""}${closeAt ? `${formatDue(closeAt)}까지 응답해요.` : "마감 없이 응답을 받아요."}`;
 
-  const copy = async () => {
-    if (!share.data) return;
-    try {
-      await navigator.clipboard.writeText(share.data.url);
-      setCopied(true);
-      toast("링크를 복사했어요");
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast("복사하지 못했어요. 링크를 직접 선택해 복사해 주세요");
-    }
-  };
-
   return (
     <div className="min-h-dvh bg-canvas">
       <header className="border-b border-border bg-surface">
@@ -76,25 +60,14 @@ export default function PublishedPage() {
         </div>
       </header>
 
-      <main className="mx-auto mt-10 max-w-[592px] px-4 pb-16 sm:mt-[205px]">
-        <div className="rounded-2xl border border-border bg-surface px-5 py-8 sm:px-10 sm:py-10">
+      {/* 피그마 P3: 헤더 아래 영역의 가운데 (위 40, 아래 104) */}
+      <main className="mx-auto grid min-h-[calc(100dvh-65px)] max-w-[592px] grid-cols-1 place-items-center px-4 pt-10 pb-26">
+        <div className="w-full rounded-2xl border border-border bg-surface px-5 py-8 sm:px-10 sm:py-10">
           <Image src="/logo-mark.png" alt="" width={48} height={48} className="mx-auto" />
           <h1 className="mt-6 text-center text-h1">{scheduled ? "게시를 예약했어요" : "게시했어요"}</h1>
           {subtitle && <p className="mt-2 text-center text-body-small text-text-secondary">{subtitle}</p>}
 
-          <h2 className="mt-6 text-label">응답 링크</h2>
-          <div className="mt-2 flex gap-2">
-            <input
-              readOnly
-              aria-label="응답 링크"
-              value={share.data?.url ?? (share.error ? "링크를 만들지 못했어요" : "링크를 만드는 중…")}
-              onFocus={(e) => e.currentTarget.select()}
-              className="h-12 min-w-0 flex-1 rounded-md border border-border-input bg-neutral-bg px-4 text-body outline-none"
-            />
-            <Button variant="secondary" size="md" disabled={!share.data} onClick={copy}>
-              {copied ? "복사됨" : "링크 복사"}
-            </Button>
-          </div>
+          <PublishedShare formId={formId} enabled={live} />
 
           {!scheduled && (
             <>
