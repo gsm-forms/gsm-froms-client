@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, apiRaw, ApiError } from "./api";
 import type { AnswerValue } from "./answers";
+import { fetchForm, formQueryKey } from "./editor";
 import type { Question } from "./form-types";
 import type { PageMeta } from "./forms";
 
@@ -276,15 +277,19 @@ const withoutList = (e: unknown) => {
   throw e;
 };
 
-export const useSubmissions = (formId: number) =>
-  useQuery({
+export const useSubmissions = (formId: number) => {
+  const queryClient = useQueryClient();
+  return useQuery({
     queryKey: ["results", formId, "submissions"],
     queryFn: async (): Promise<Submissions> => {
       const status = await api<RawStatus>(`/forms/${formId}/submission-status`);
+      // 초안은 알림을 보낼 수 없어 서버가 409를 준다
+      const loaded = await queryClient.ensureQueryData({ queryKey: formQueryKey(formId), queryFn: () => fetchForm(formId) }).catch(() => null);
+      const draft = loaded?.form.status === "DRAFT";
       const [people, preview, schedule, history] = await Promise.all([
         allNonSubmitters(formId).catch(withoutList),
         // 마감됐거나 열리기 전이면 서버가 거절한다. 그때는 보낼 수 있는 사람이 없는 것으로 본다
-        api<{ willSend: number }>(`/forms/${formId}/reminders/preview`).catch(() => ({ willSend: 0 })),
+        draft ? { willSend: 0 } : api<{ willSend: number }>(`/forms/${formId}/reminders/preview`).catch(() => ({ willSend: 0 })),
         api<{ enabled: boolean; sendAt: string | null }>(`/forms/${formId}/reminder-schedule`).catch(() => ({ enabled: false, sendAt: null })),
         apiRaw<RawCampaign[], PageMeta>(`/forms/${formId}/reminders`, { query: { size: 10 } })
           .then((r) => r.data)
@@ -313,6 +318,7 @@ export const useSubmissions = (formId: number) =>
     },
     retry: false,
   });
+};
 
 /** 미제출자에게 알림 DM을 보낸다. 서버가 줄을 세워 두고 보내서 "몇 명에게 보낸다"만 알려 준다 */
 export function useSendNotification(formId: number) {

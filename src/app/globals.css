@@ -105,6 +105,11 @@
     line-height: 24px;
     -webkit-font-smoothing: antialiased;
   }
+  /* Tailwind 4는 버튼 커서를 기본 화살표로 둔다 */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
   :focus-visible {
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;

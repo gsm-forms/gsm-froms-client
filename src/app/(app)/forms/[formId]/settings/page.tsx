@@ -147,6 +147,10 @@ function SettingsView({ editor, form, onDirtyChange }: { editor: FormEditor; for
     return patch;
   };
 
+  // 게시한 뒤에는 편집자가 시작·마감을 미루기만 할 수 있다 (서버 규칙)
+  const laterOnly = !isOwner && form.status !== "DRAFT";
+  const isEarlier = (next: string | null, before: string | null) => !!next && (!before || new Date(next) < new Date(before));
+
   /** 화면에서 먼저 확인할 수 있는 것만 확인한다. 나머지는 서버가 알려 준다 */
   const validate = (action?: StatusAction): string | null => {
     const scheduling = action === "SCHEDULE";
@@ -160,6 +164,8 @@ function SettingsView({ editor, form, onDirtyChange }: { editor: FormEditor; for
     if (close && start && new Date(close) <= new Date(start)) return "마감 시각은 시작 시각보다 뒤여야 해요";
     // 건드리지 않은 저장값은 이미 지났어도 막지 않는다 (마감된 폼을 보관하는 경우 등)
     const closeChanged = !sameTime(close, saved.closeAt);
+    if (laterOnly && closeChanged && isEarlier(close, saved.closeAt)) return "마감은 미룰 수만 있어요. 앞당기려면 소유자에게 요청해 주세요.";
+    if (laterOnly && start && isEarlier(start, saved.openAt)) return "시작은 미룰 수만 있어요. 앞당기려면 소유자에게 요청해 주세요.";
     const opening = action === "PUBLISH" || action === "SCHEDULE" || action === "RESUME";
     if (close && (closeChanged || opening) && new Date(close).getTime() <= now) return "마감 시각은 지금보다 뒤여야 해요";
     if (close && open && new Date(close) <= new Date(open)) return "마감 시각은 시작 시각보다 뒤여야 해요";
@@ -246,6 +252,7 @@ function SettingsView({ editor, form, onDirtyChange }: { editor: FormEditor; for
         마감
       </label>
       <DateTimeField id="close-at" placeholder="마감 없음" value={closeAt} onChange={setCloseAt} rangeFrom={publishAt} rangeTo={closeAt} />
+      {laterOnly && <p className="text-caption text-text-secondary">마감은 미룰 수만 있어요. 앞당기려면 소유자에게 요청해 주세요.</p>}
     </div>
   );
   const startField = (

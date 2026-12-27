@@ -62,16 +62,20 @@ export function summarize(body: unknown): [string, string, string][] {
     .map(([k, v]) => [k, FIELD_LABEL[k] ?? k, displayValue(v)]);
 }
 
+export const formQueryKey = (formId: number) => ["form", formId] as const;
+
+export async function fetchForm(formId: number): Promise<Loaded> {
+  const { data, headers } = await apiRaw<FormDetail>(`/forms/${formId}`);
+  return { form: data, etag: headers.get("ETag") };
+}
+
 export function useFormEditor(formId: number) {
   const queryClient = useQueryClient();
-  const key = ["form", formId] as const;
+  const key = formQueryKey(formId);
 
   const query = useQuery({
     queryKey: key,
-    queryFn: async (): Promise<Loaded> => {
-      const { data, headers } = await apiRaw<FormDetail>(`/forms/${formId}`);
-      return { form: data, etag: headers.get("ETag") };
-    },
+    queryFn: () => fetchForm(formId),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     retry: false,
@@ -255,13 +259,13 @@ export function useFormEditor(formId: number) {
       }),
     updateQuestion: async (id: number, patch: QuestionPatch) => {
       const cur = form?.questions.find((x) => x.id === id);
-      // 선택지와 행은 서버가 id를 붙여 돌려주므로 되돌릴 때는 글자만 보낸다
+      // 선택지·행은 id까지 되돌린다. id를 빼면 서버가 새로 발급해 분기와 응답 연결이 끊긴다
       const before =
         cur &&
         Object.fromEntries(
           Object.keys(patch).map((k) => {
             const v = (cur as Record<string, unknown>)[k];
-            return [k, k === "options" || k === "rows" ? (v as { label: string }[]).map(({ label }) => ({ label })) : v];
+            return [k, k === "options" || k === "rows" ? (v as ChoiceInput[]).map(({ id, label }) => ({ id, label })) : v];
           }),
         );
       const send = (p: object) =>
