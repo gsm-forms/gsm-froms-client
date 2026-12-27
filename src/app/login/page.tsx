@@ -1,8 +1,29 @@
 import { Logo } from "@/components/logo";
 import Image from "next/image";
+import type { Metadata } from "next";
 import { loginUrl } from "@/lib/login-url";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const metadata = { title: "로그인" };
+/** 검색에 실리는 유일한 화면이라 제목에 서비스 이름과 학교 이름을 쓴다 */
+export const metadata: Metadata = {
+  title: { absolute: `${SITE_NAME} | 광주소프트웨어마이스터고 폼·설문 서비스` },
+  // ?redirect=, ?error= 가 붙은 주소를 같은 화면으로 묶는다
+  alternates: { canonical: "/login" },
+};
+
+/** 검색 엔진에 알려 주는 서비스 정보 */
+const JSON_LD = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: SITE_NAME,
+  alternateName: ["GSM 폼", "GSM폼", "지에스엠 폼"],
+  description: SITE_DESCRIPTION,
+  url: `${SITE_URL}/login`,
+  image: `${SITE_URL}/opengraph-image.png`,
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "Web",
+  inLanguage: "ko",
+}).replace(/</g, "\\u003c");
 
 /** 서버가 로그인 callback에서 돌려주는 오류 코드별 안내 */
 const ERROR_MESSAGE: Record<string, string> = {
@@ -22,6 +43,7 @@ export default async function LoginPage({
   // 피그마 L1: 위에 로고 헤더, 가운데 440px 카드
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON_LD }} />
       <header className="flex h-16 shrink-0 items-center justify-center border-b border-border bg-surface px-10">
         <div className="flex w-full max-w-[1200px] items-center">
           <Logo />
