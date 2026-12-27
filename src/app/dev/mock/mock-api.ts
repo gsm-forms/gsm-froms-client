@@ -71,6 +71,8 @@ export const MOCK_FORM: FormDetail = {
     editUntil: null,
     anonymity: "NAMED",
     resultVisibility: "PRIVATE",
+    // ?vote=1 이면 투표 폼
+    voteMode: typeof window !== "undefined" && !!new URLSearchParams(window.location.search).get("vote"),
   },
 };
 
@@ -109,6 +111,9 @@ const sharedList = [
   { id: 12, title: "코딩 캠프 참가 신청", status: "DRAFT", role: "EDITOR", owner: { name: "이준호" }, responseCount: 0, audienceLabel: null, openAt: null, closeAt: null, updatedAt: iso("2026-12-23T14:00:00+09:00") },
 ];
 
+// 정원 화면의 대기열 스위치가 저장한 값
+let mockWaitlist = true;
+
 const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
   [
     /^\/forms\/\d+\/options\/capacity$/,
@@ -116,8 +121,8 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
       const seats = new URLSearchParams(window.location.search).get("seats");
       if (!seats) return [];
       return [
-        { optionId: "c1", capacity: 30, taken: 12, waiting: 0, mine: null },
-        { optionId: "c2", capacity: 20, taken: 20, waiting: 3, mine: seats === "mine" ? { status: "WAITING", waitingNumber: 2 } : null },
+        { optionId: "c1", capacity: 30, waitlist: mockWaitlist, taken: 12, waiting: 0, mine: null },
+        { optionId: "c2", capacity: 20, waitlist: mockWaitlist, taken: 20, waiting: 3, mine: seats === "mine" ? { status: "WAITING", waitingNumber: 2 } : null },
       ];
     },
   ],
@@ -320,8 +325,9 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production" && !(
     if (method === "PUT" && /^\/forms\/\d+\/responses\/me$/.test(path)) return json({ data: { submittedAt: new Date().toISOString() } });
     // 선택지 정원: ?seats=1 이면 공연 30명(12명 확정), 체험 부스 20명(가득 참, 대기 3명). ?seats=mine 이면 내가 체험 부스 대기 2번째
     if (method === "PUT" && /^\/forms\/\d+\/options\/[^/]+\/capacity$/.test(path)) {
-      const body = JSON.parse(String(init?.body ?? "{}")) as { capacity: number };
-      return json({ data: { optionId: path.split("/")[3], capacity: body.capacity, taken: 0, waiting: 0 } });
+      const body = JSON.parse(String(init?.body ?? "{}")) as { capacity: number; waitlist: boolean };
+      mockWaitlist = body.waitlist;
+      return json({ data: { optionId: path.split("/")[3], capacity: body.capacity, waitlist: body.waitlist, taken: 0, waiting: 0 } });
     }
         if (method === "POST" && /^\/forms\/\d+\/reports$/.test(path)) return new Response(null, { status: 204 });
     if (method === "POST" && /^\/forms\/\d+\/cover$/.test(path)) {

@@ -3,7 +3,8 @@
 import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { PublishedShare } from "@/components/published-share";
 import { useSendReminder } from "@/components/results/submissions-tab";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,14 @@ export default function PublishedPage() {
   const submissions = useSubmissions(formId);
   const reminder = useSendReminder(formId);
 
-  if (isPending) return <div className="min-h-dvh" aria-busy="true" />;
+  // 게시·예약 상태가 아닌 폼은 이 화면에 있을 수 없다. 초안은 편집기로, 나머지는 설정으로 보낸다
+  const router = useRouter();
+  const away = form && !live ? (form.status === "DRAFT" ? `/forms/${formId}` : `/forms/${formId}/settings`) : null;
+  useEffect(() => {
+    if (away) router.replace(away);
+  }, [away, router]);
+
+  if (isPending || away) return <div className="min-h-dvh" aria-busy="true" />;
   if (!form) {
     const missing = loadError instanceof ApiError && loadError.status === 404;
     return (

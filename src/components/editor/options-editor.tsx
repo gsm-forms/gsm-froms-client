@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import type { Choice, ChoiceInput } from "@/lib/form-types";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import type { OptionSeat } from "@/lib/capacity";
 import { cn } from "@/lib/utils";
 import { CommitInput } from "./commit-input";
@@ -19,6 +20,8 @@ type Props = {
   /** 선택지마다 정원 칸. 실명 폼의 선택형 질문에서만 (서버 규칙) */
   capacity?: {
     seats: Record<string, OptionSeat> | undefined;
+    waitlist: boolean;
+    onWaitlistChange: (waitlist: boolean) => void;
     onCommit: (choiceId: string, value: string) => void;
     /** 저장이 거절되면 올려서 입력칸을 서버 값으로 되돌린다 */
     resetKey: number;
@@ -80,7 +83,7 @@ export function OptionsEditor({ items, min, addLabel, itemLabel, marker = "circl
               maxLength={6}
               aria-label={`${itemLabel} ${i + 1} 정원 (명)`}
               placeholder="정원"
-              title="이 선택지를 고를 수 있는 인원. 넘치면 대기해요"
+              title={`이 선택지를 고를 수 있는 인원. ${capacity.waitlist ? "넘치면 대기해요" : "차면 더 고를 수 없어요"}`}
               value={String(capacity.seats?.[item.id]?.capacity ?? "")}
               onCommit={(v) => capacity.onCommit(item.id, v)}
               className="h-12 w-[84px] shrink-0 rounded-md border border-border-input bg-surface px-3 text-center text-body hover:border-border-strong focus:border-brand"
@@ -117,7 +120,11 @@ export function OptionsEditor({ items, min, addLabel, itemLabel, marker = "circl
           const seat = capacity.seats?.[item.id];
           return seat ? [<p key={item.id}>{`${item.label}: 확정 ${seat.taken} / ${seat.capacity}명${seat.waiting > 0 ? ` · 대기 ${seat.waiting}명` : ""}`}</p>] : [];
         })}
-        <p>정원은 먼저 고른 순서로 확정되고, 넘치면 대기해요. 한 번 정하면 없앨 수 없고 확정된 인원보다 줄일 수 없어요.</p>
+        <label className="flex w-fit items-center gap-2 py-1 text-body-small text-text">
+          <Switch checked={capacity.waitlist} onCheckedChange={capacity.onWaitlistChange} />
+          정원이 차면 대기 받기
+        </label>
+        <p>정원은 먼저 고른 순서로 확정되고, {capacity.waitlist ? "넘치면 대기해요" : "차면 더 고를 수 없어요"}. 한 번 정하면 없앨 수 없고 확정된 인원보다 줄일 수 없어요.</p>
       </div>
     )}
     </>

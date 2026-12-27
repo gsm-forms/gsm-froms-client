@@ -33,6 +33,7 @@ export default function ResultsPage() {
   }
 
   const viewer = form.role === "VIEWER";
+  const vote = !!form.settings.voteMode;
   const closeAt = form.settings.closeAt;
   const subtitle = [
     submissions ? `대상 ${submissions.targetCount}명` : null,
@@ -48,7 +49,7 @@ export default function ResultsPage() {
       <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-5 sm:px-10 pt-6 pb-20">
         <div className="flex min-h-10 items-center justify-between gap-4">
           <p className="text-body-small text-text-secondary">{subtitle}</p>
-          <Button
+          {!vote && <Button
             variant="secondary"
             size="sm"
             onClick={async () => {
@@ -72,7 +73,7 @@ export default function ResultsPage() {
             }}
           >
             내보내기
-          </Button>
+          </Button>}
         </div>
 
         {viewer ? (
@@ -98,7 +99,11 @@ export default function ResultsPage() {
             <SummaryTab editor={editor} formId={form.id} onShowSubmissions={() => setTab("submissions")} />
           </TabsContent>
           <TabsContent value="responses">
-            <ResponsesTab editor={editor} formId={form.id} application={form.kind === "APPLICATION"} />
+            {vote ? (
+              <p className="rounded-xl bg-neutral-bg px-5 py-4 text-body-small text-text-secondary">투표 폼은 누가 무엇을 골랐는지 드러나지 않게 개별 응답을 볼 수 없어요.</p>
+            ) : (
+              <ResponsesTab editor={editor} formId={form.id} application={form.kind === "APPLICATION"} />
+            )}
           </TabsContent>
           <TabsContent value="submissions">
             <SubmissionsTab formId={form.id} />

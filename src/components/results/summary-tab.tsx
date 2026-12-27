@@ -26,6 +26,8 @@ export function SummaryTab({ editor, formId, onShowSubmissions, viewer = false }
   if (isPending) return <p className="py-16 text-center text-body-small text-muted">불러오는 중…</p>;
   if (error || !data) return <p className="py-16 text-center text-body-small text-error">{errorMessage(error)}</p>;
 
+  const status = editor.form?.status;
+  const voteOpen = !!editor.form?.settings.voteMode && status !== "CLOSED" && status !== "ARCHIVED";
   const byId = new Map(data.questions.map((q) => [q.questionId, q]));
   const questions = editor.sections.flatMap((s) => editor.questionsOf(s.id));
 
@@ -45,7 +47,7 @@ export function SummaryTab({ editor, formId, onShowSubmissions, viewer = false }
       {data.responseCount === 0 ? (
         <p className={cn(card, "text-center text-body-small text-muted")}>아직 응답이 없어요</p>
       ) : (
-        questions.map((q) => <QuestionChart key={q.id} question={q} summary={byId.get(q.id)} viewer={viewer} />)
+        questions.map((q) => <QuestionChart key={q.id} question={q} summary={byId.get(q.id)} viewer={viewer} voteOpen={voteOpen} />)
       )}
     </div>
   );
@@ -191,7 +193,7 @@ function scaleLabel(q: Question, id: string, label: string): string {
 }
 
 /** 피그마 GSM/Result chart: 선택지별 막대. 가장 많은 답만 진하게 칠한다 */
-function QuestionChart({ question: q, summary: sum, viewer }: { question: Question; summary: QuestionSummary | undefined; viewer: boolean }) {
+function QuestionChart({ question: q, summary: sum, viewer, voteOpen }: { question: Question; summary: QuestionSummary | undefined; viewer: boolean; voteOpen: boolean }) {
   const [allTexts, setAllTexts] = useState(false);
   const answered = sum?.answered ?? 0;
   const meta = [`${answered}명 응답`, sum?.average !== undefined ? `평균 ${sum.average.toFixed(1)}점` : null].filter(Boolean).join(", ");
@@ -252,7 +254,7 @@ function QuestionChart({ question: q, summary: sum, viewer }: { question: Questi
 
       {!hasData && !locked && (
         <div className="grid h-28 place-items-center rounded-md bg-canvas text-body-small text-text-secondary">
-          {sum?.hidden ? "응답이 5명 미만이거나 볼 수 없는 질문이라 숨겼어요." : "보여 줄 집계가 없어요."}
+          {sum?.hidden ? (voteOpen ? "투표 결과는 마감한 뒤에 볼 수 있어요." : "응답이 5명 미만이거나 볼 수 없는 질문이라 숨겼어요.") : "보여 줄 집계가 없어요."}
         </div>
       )}
     </section>

@@ -93,6 +93,8 @@ export type FormSettings = {
   allowEdit: boolean;
   editUntil: string | null;
   anonymity: Anonymity;
+  /** 투표 폼. 서버가 개별 응답·내보내기·정원을 막고, 마감 전에는 집계도 숨긴다 */
+  voteMode?: boolean;
   resultVisibility: ResultVisibility;
 };
 

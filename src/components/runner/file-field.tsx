@@ -10,6 +10,9 @@ import { cn } from "@/lib/utils";
 
 type Item = { key: string; fileId?: string; name: string; size?: number; status: "uploading" | "done" | "error"; error?: string };
 
+// 다른 섹션에 갔다 돌아오면 칸이 다시 만들어진다. 값에는 fileId만 있어서 올린 파일의 이름·크기를 기억해 둔다
+const uploaded = new Map<string, { name: string; size?: number }>();
+
 type Props = {
   question: Question;
   /** 올린 파일의 fileId 목록. 제출할 때 이대로 보낸다 */
@@ -26,7 +29,7 @@ export function FileField({ question: q, value, onChange, formId }: Props) {
   const [over, setOver] = useState(false);
   // 처음 열 때 값에 있는 파일(임시저장, 수정)은 이름을 모른다
   const [items, setItems] = useState<Item[]>(() =>
-    (value ?? []).map((id) => ({ key: id, fileId: id, name: "올린 파일", status: "done" as const })),
+    (value ?? []).map((id) => ({ key: id, fileId: id, name: "올린 파일", ...uploaded.get(id), status: "done" as const })),
   );
   const disabled = formId === undefined;
 
@@ -54,6 +57,7 @@ export function FileField({ question: q, value, onChange, formId }: Props) {
       publish(current);
       try {
         const saved = await uploadResponseFile(formId!, q.id, file);
+        uploaded.set(saved.fileId, { name: saved.name, size: saved.size });
         current = current.map((i) => (i.key === key ? { ...i, fileId: saved.fileId, name: saved.name, size: saved.size, status: "done" as const } : i));
       } catch (e) {
         current = current.map((i) => (i.key === key ? { ...i, status: "error" as const, error: e instanceof ApiError ? e.message : "파일을 올리지 못했어요." } : i));

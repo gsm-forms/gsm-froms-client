@@ -15,14 +15,15 @@ import type { QuestionType } from "./form-types";
  * 자리는 저장하지 않고 "그 선택지를 고른 순서"로 센다. 앞에서 capacity명이 확정, 나머지는 대기이고,
  * 응답이 취소되거나 정원이 늘면 다음 대기자가 저절로 확정된다. 그래서 승격 버튼은 없다 (POST .../promote는 확정 여부만 알려 준다).
  *
- * 서버 응답에 waitlist(대기열 사용 여부)가 없고 정원을 없애는 API도 없어서, 프론트는 항상 waitlist: true(서버 기본값)로 정하고
- * 한 번 정한 정원은 지우지 못하게 안내한다.
+ * 정원을 없애는 API가 없어서 한 번 정한 정원은 지우지 못하게 안내한다.
  */
 export type SeatStatus = "CONFIRMED" | "WAITING";
 
 export type OptionSeat = {
   optionId: string;
   capacity: number;
+  /** 대기열 사용 여부. 끄면 정원이 찬 선택지는 더 고를 수 없다 */
+  waitlist: boolean;
   /** 확정된 인원 (정원을 넘지 않는다) */
   taken: number;
   /** 대기 중인 인원 */
@@ -52,10 +53,10 @@ export function useOptionSeats(formId: number | undefined, enabled: boolean) {
 export function useSetCapacity(formId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ optionId, capacity }: { optionId: string; capacity: number }) =>
-      api<Pick<OptionSeat, "optionId" | "capacity" | "taken" | "waiting">>(`/forms/${formId}/options/${optionId}/capacity`, {
+    mutationFn: ({ optionId, capacity, waitlist }: { optionId: string; capacity: number; waitlist: boolean }) =>
+      api<Pick<OptionSeat, "optionId" | "capacity" | "waitlist" | "taken" | "waiting">>(`/forms/${formId}/options/${optionId}/capacity`, {
         method: "PUT",
-        body: { capacity, waitlist: true },
+        body: { capacity, waitlist },
       }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: key(formId) }),
   });
@@ -71,6 +72,8 @@ export function seatHint(seat: OptionSeat | undefined): { text: string; tone: Se
       ? { text: "내 자리 확정", tone: "brand" }
       : { text: `대기 ${seat.mine.waitingNumber ?? seat.waiting}번째`, tone: "brand" };
   }
-  if (seat.taken >= seat.capacity) return { text: `정원 마감 · 대기 ${seat.waiting}명`, tone: "warning" };
+  if (seat.taken >= seat.capacity) {
+    return { text: seat.waitlist ? `정원 마감 · 대기 ${seat.waiting}명` : "정원 마감", tone: "warning" };
+  }
   return { text: `남은 자리 ${seat.capacity - seat.taken}명`, tone: "muted" };
 }

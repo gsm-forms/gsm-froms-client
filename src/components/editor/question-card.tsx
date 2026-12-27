@@ -176,17 +176,30 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
       : undefined;
 
   // 선택지 정원: 실명 폼의 선택형 질문만 (서버 규칙). 정원이 없는 폼이면 서버가 빈 목록을 준다
-  const capable = editor.editable && CAPACITY_TYPES.includes(q.type) && editor.form?.settings.anonymity === "NAMED";
+  const capable = editor.editable && CAPACITY_TYPES.includes(q.type) && editor.form?.settings.anonymity === "NAMED" && !editor.form.settings.voteMode;
   const seats = useOptionSeats(editor.form?.id, capable);
   const setCapacity = useSetCapacity(editor.form?.id ?? 0);
   const [capacityResets, setCapacityResets] = useState(0);
   // 피그마에 없는 기능이라 평소에는 숨기고, 더보기의 "선택지 정원 정하기"로 켠다. 이미 정원이 있으면 늘 보인다
   const [capacityOpen, setCapacityOpen] = useState(false);
   const hasSeats = Object.keys(seats.data ?? {}).length > 0;
+  // 대기열은 질문 단위로 켜고 끈다. 정원을 정하기 전에는 고른 값을 들고 있는다
+  const [waitlistChoice, setWaitlistChoice] = useState(true);
+  const waitlist = hasSeats ? Object.values(seats.data!).every((s) => s.waitlist) : waitlistChoice;
   const capacity = capable && (capacityOpen || hasSeats)
     ? {
         seats: seats.data,
         resetKey: capacityResets,
+        waitlist,
+        onWaitlistChange: (next: boolean) => {
+          setWaitlistChoice(next);
+          for (const seat of Object.values(seats.data ?? {})) {
+            // mutate의 onError는 마지막 호출에만 불려서, 선택지마다 실패를 알리려면 mutateAsync를 쓴다
+            void setCapacity
+              .mutateAsync({ optionId: seat.optionId, capacity: seat.capacity, waitlist: next })
+              .catch((e) => toast(e instanceof ApiError ? e.message : "정원을 저장하지 못했어요"));
+          }
+        },
         onCommit: (optionId: string, raw: string) => {
           const revert = () => setCapacityResets((n) => n + 1);
           if (raw === "") {
@@ -203,7 +216,7 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
             return;
           }
           setCapacity.mutate(
-            { optionId, capacity: n },
+            { optionId, capacity: n, waitlist: seats.data?.[optionId]?.waitlist ?? waitlist },
             {
               onError: (e) => {
                 toast(e instanceof ApiError ? e.message : "정원을 저장하지 못했어요");
