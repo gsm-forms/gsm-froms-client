@@ -225,7 +225,7 @@ const routes: [RegExp, (url: URL) => unknown, unknown?][] = [
     }),
   ],
   [/^\/forms\/\d+$/, () => MOCK_FORM],
-  [/^\/forms\/\d+\/share$/, () => ({ url: "http://localhost:3000/forms/1/respond", qrCodeUrl: "" })],
+  [/^\/forms\/\d+\/share$/, () => ({ url: "http://localhost:3000/forms/1/respond", qrCodeUrl: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'><path d='M0 0h2v2H0zM3 0h2v2H3zM0 3h2v2H0zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4z'/></svg>" })],
   [/^\/forms\/\d+\/versions$/, () => [{ version: 1, publishedAt: iso("2026-12-04T09:00:00+09:00"), publishedBy: { id: 1, name: "김선생" }, responseCount: 137 }]],
   [
     /^\/forms\/\d+\/statistics$/,
