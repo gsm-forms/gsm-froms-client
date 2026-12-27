@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 
-export const metadata = { title: "페이지를 찾을 수 없어요 · GSM Forms" };
+export const metadata = { title: "페이지를 찾을 수 없어요" };
 
 /** 없는 주소. 로그인하지 않아도 보여야 해서 계정 정보를 부르는 헤더는 쓰지 않는다 */
 export default function NotFound() {

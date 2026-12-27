@@ -2,7 +2,7 @@ import { Logo } from "@/components/logo";
 import Image from "next/image";
 import { loginUrl } from "@/lib/login-url";
 
-export const metadata = { title: "로그인 · GSM Forms" };
+export const metadata = { title: "로그인" };
 
 /** 서버가 로그인 callback에서 돌려주는 오류 코드별 안내 */
 const ERROR_MESSAGE: Record<string, string> = {
