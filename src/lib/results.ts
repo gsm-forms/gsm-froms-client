@@ -28,13 +28,25 @@ export type QuestionSummary = {
   /** 이 질문에 답한 사람 수 */
   answered: number;
   /** 선택형·배율: 선택지(또는 값)별 응답 수 */
-  choices?: { id: string; label: string; count: number }[];
-  /** 숫자·배율: 평균 */
+  choices?: Choice[];
+  /** 숫자·배율: 평균. 숨긴 값이 있으면 틀린 평균이 되므로 없다 */
   average?: number;
   /** 글 응답: 답변 */
   texts?: string[];
   /** 응답이 적거나 볼 권한이 없어서 서버가 집계를 숨겼다 */
   hidden?: boolean;
+};
+
+export type Choice = {
+  id: string;
+  label: string;
+  /** 5명 미만이라 서버가 숨긴 칸은 null */
+  count: number | null;
+  /** 순위 질문: 평균 순위 */
+  averageRank?: number | null;
+  /** 표 질문: 행과 선택지 */
+  row?: { id: string; label: string };
+  option?: { id: string; label: string };
 };
 
 export type ResultSummary = {
@@ -101,7 +113,7 @@ export type Submissions = {
 
 type RawDistribution =
   | null
-  | { value: string | number; label?: string; count: number; averageRank?: number | null; rowId?: string; rowLabel?: string }[];
+  | { value: string | number; label?: string; count: number | null; averageRank?: number | null; rowId?: string; rowLabel?: string }[];
 
 export type RawStatistics = {
   totalResponses: number;
@@ -153,15 +165,17 @@ function cellLabel(type: string, c: { value: string | number; label?: string; ro
 
 export function toQuestionSummary(q: RawStatistics["questions"][number], texts?: string[]): QuestionSummary {
   const cells = q.distribution ?? [];
-  const choices = cells.map((c) => ({
+  const choices: Choice[] = cells.map((c) => ({
     id: `${c.rowId ? `${c.rowId}:` : ""}${c.value}`,
     label: cellLabel(q.type, c),
     count: c.count,
+    ...(c.averageRank !== undefined && { averageRank: c.averageRank }),
+    ...(c.rowId && { row: { id: c.rowId, label: c.rowLabel ?? c.rowId }, option: { id: String(c.value), label: c.label ?? String(c.value) } }),
   }));
-  const total = cells.reduce((n, c) => n + c.count, 0);
+  const total = cells.reduce((n, c) => n + (c.count ?? 0), 0);
   const average =
-    (q.type === "SCALE" || q.type === "NUMBER") && total > 0
-      ? cells.reduce((sum, c) => sum + Number(c.value) * c.count, 0) / total
+    (q.type === "SCALE" || q.type === "NUMBER") && total > 0 && total >= (q.answeredCount ?? 0)
+      ? cells.reduce((sum, c) => sum + Number(c.value) * (c.count ?? 0), 0) / total
       : undefined;
   return {
     questionId: q.questionId,

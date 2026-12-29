@@ -1,9 +1,11 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { formatAnswer, isEmpty } from "@/lib/answers";
-import type { Question } from "@/lib/form-types";
+import { formatAnswer, isEmpty, reachedQuestionIds } from "@/lib/answers";
+import { api } from "@/lib/api";
+import type { LogicRule, Question, Section } from "@/lib/form-types";
 import { formatDateTime } from "@/lib/format";
 import { useResponseDetail, type ResponseRow } from "@/lib/results";
 import { cn } from "@/lib/utils";
@@ -61,6 +63,15 @@ export function ResponseDetail({
   const canceled = row?.status === "CANCELED";
   const shown = detail?.questions ?? questions;
   const version = detail?.version;
+  // 분기 규칙은 상세 조회에 없어 제출 당시 게시 버전에서 가져온다. 못 가져오면 건너뛴 질문을 구분하지 않는다
+  const published = useQuery({
+    queryKey: ["versions", formId, version],
+    queryFn: () => api<{ sections: Section[]; questions: Question[]; logic: LogicRule[] }>(`/forms/${formId}/versions/${version}`),
+    enabled: version != null,
+    staleTime: Infinity,
+    retry: false,
+  }).data;
+  const reached = published && row ? reachedQuestionIds(published.sections, published.questions, published.logic, row.answers) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -99,7 +110,7 @@ export function ResponseDetail({
                     <div key={q.id} className="flex flex-col gap-1 border-b border-border py-5 last:border-b-0">
                       <dt className="text-caption text-text-secondary">{q.title}</dt>
                       <dd className={cn("text-body whitespace-pre-wrap", isEmpty(value) && "text-body-small text-muted")}>
-                        {isEmpty(value) ? "응답하지 않음" : q.type === "FILE" ? <FileLinks ids={value as string[]} /> : formatAnswer(q, value)}
+                        {isEmpty(value) ? (reached && !reached.has(q.id) ? "분기로 건너뛰어 답하지 않았어요" : "응답하지 않음") : q.type === "FILE" ? <FileLinks ids={value as string[]} /> : formatAnswer(q, value)}
                       </dd>
                     </div>
                   );

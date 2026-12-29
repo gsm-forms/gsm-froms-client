@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useConfirm } from "@/components/confirm-provider";
 import { Button } from "@/components/ui/button";
@@ -179,7 +180,14 @@ export function SubmissionsTab({ formId }: { formId: number }) {
                     {s.grade}학년 {s.classNum}반
                   </td>
                   <td>
-                    <Badge>{s.discordLinked ? "연결됨" : "연결 안 함"}</Badge>
+                    {s.discordLinked ? (
+                      <Badge>연결됨</Badge>
+                    ) : (
+                      <span className="flex h-7 items-center gap-1.5 text-badge text-error">
+                        <TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+                        연결 안 함
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}
