@@ -61,7 +61,7 @@ export function usePublicResults(formId: number) {
             ...(s.choices && {
               bars: s.choices.map((c) => ({
                 label: c.label,
-                percent: s.answered > 0 ? (c.count / s.answered) * 100 : 0,
+                percent: s.answered > 0 ? ((c.count ?? 0) / s.answered) * 100 : 0,
                 mine: mineSet?.has(c.id) ?? false,
               })),
             }),

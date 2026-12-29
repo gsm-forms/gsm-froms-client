@@ -1,21 +1,18 @@
 "use client";
 
-import { Lock } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { FormEditor } from "@/lib/editor";
 import type { Question } from "@/lib/form-types";
-import { formatDateTime, formatDateTimeWeek } from "@/lib/format";
+import { formatDateTime, formatDateTimeWeek, formatDue } from "@/lib/format";
 import { errorMessage } from "@/lib/publishing";
-import { useResultSummary, useSubmissions, type QuestionSummary, type Submissions } from "@/lib/results";
+import { useResultSummary, useSubmissions, type Submissions } from "@/lib/results";
 import { cn } from "@/lib/utils";
+import { QuestionChart } from "./question-chart";
 import { useSendReminder } from "./submissions-tab";
 
-const card = "rounded-2xl border border-border bg-surface px-5 sm:px-10 py-8";
+import { card } from "./question-chart";
 const stat = "text-[28px] leading-9 font-bold tracking-[-0.02em]";
-const TEXT_PREVIEW = 4;
-/** 글 답변이나 척도처럼 내용이 긴 카드는 제목을 h3로, 선택형은 16으로 (피그마 V1) */
-const LARGE_TITLE = new Set(["SCALE", "SHORT_TEXT", "LONG_TEXT"]);
 
 /** 피그마 V1 결과 · 요약 */
 /** viewer: 조회자 보기. 알림을 보낼 수 없고, 글 답변은 가린다 (피그마 V5) */
@@ -47,7 +44,12 @@ export function SummaryTab({ editor, formId, onShowSubmissions, viewer = false }
       {data.responseCount === 0 ? (
         <p className={cn(card, "text-center text-body-small text-muted")}>아직 응답이 없어요</p>
       ) : (
-        questions.map((q) => <QuestionChart key={q.id} question={q} summary={byId.get(q.id)} viewer={viewer} voteOpen={voteOpen} />)
+        <>
+          <h2 className="pt-6 text-h3">질문별 결과</h2>
+          {questions.map((q) => (
+            <QuestionChart key={q.id} question={q} summary={byId.get(q.id)} viewer={viewer} voteOpen={voteOpen} />
+          ))}
+        </>
       )}
     </div>
   );
@@ -73,14 +75,18 @@ function Overview({
   const reminder = useSendReminder(formId);
   const [now] = useState(() => Date.now());
   const percent = targetCount ? Math.min(100, Math.round((responseCount / targetCount) * 100)) : 0;
-  // 남은 날은 올림으로 센다. 하루가 안 남았으면 시간으로 보여 준다
+  // 남은 날은 달력 날짜로 센다 (내일 마감이면 1일). 하루가 안 남았으면 시간으로 보여 준다
   const remainingMs = closeAt ? new Date(closeAt).getTime() - now : null;
+  const day = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+  const days = closeAt ? Math.round((day(new Date(closeAt).getTime()) - day(now)) / 86_400_000) : 0;
   const remaining =
     remainingMs === null || remainingMs <= 0
       ? null
       : remainingMs < 86_400_000
         ? { value: Math.max(1, Math.ceil(remainingMs / 3_600_000)), unit: "시간" }
-        : { value: Math.ceil(remainingMs / 86_400_000), unit: "일" };
+        : { value: days, unit: "일" };
+  // 오늘이나 내일 마감이면 빨갛게
+  const urgent = remaining !== null && days <= 1;
 
   const column = "flex min-w-0 flex-1 flex-col items-start gap-2";
   const divider = <div className="w-px self-stretch bg-border max-sm:h-px max-sm:w-full" aria-hidden />;
@@ -124,14 +130,14 @@ function Overview({
       <div className={cn(column, "pl-8 max-sm:pl-0")}>
         <p className="text-body-small text-text-secondary">마감까지</p>
         {remaining ? (
-          <p className="flex items-baseline gap-1">
+          <p className={cn("flex items-baseline gap-1", urgent && "text-error")}>
             <span className={stat}>{remaining.value}</span>
             <span className="text-body font-semibold">{remaining.unit}</span>
           </p>
         ) : (
           <p className={stat}>{closeAt ? "마감" : "—"}</p>
         )}
-        <p className="text-body-small text-text-secondary">{closeAt ? formatDateTimeWeek(closeAt) : "마감 일정이 없어요"}</p>
+        <p className="text-body-small text-text-secondary">{!closeAt ? "마감 일정이 없어요" : urgent ? `${formatDue(closeAt, now)} 마감` : formatDateTimeWeek(closeAt)}</p>
       </div>
     </section>
   );
@@ -169,94 +175,17 @@ function ClassBreakdown({ submissions, onShowSubmissions }: { submissions: Submi
           </Button>
         )}
       </div>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-4">
         {rows.map((r, i) => (
           <li key={r.label} className="flex items-center gap-4">
-            <span className="w-24 shrink-0 text-[14px] leading-5 font-medium">{r.label}</span>
+            <span className="w-40 shrink-0 text-[14px] leading-5 font-medium max-sm:w-20">{r.label}</span>
             <span className="h-2 flex-1 rounded-full bg-neutral-bg">
-              <span className={cn("block h-full rounded-full", i === 0 ? "bg-text" : "bg-border-strong")} style={{ width: `${(r.count / (r.target ?? max)) * 100}%` }} />
+              <span className={cn("block h-full rounded-full", i === 0 ? "bg-text" : "bg-border-input")} style={{ width: `${(r.count / (r.target ?? max)) * 100}%` }} />
             </span>
-            <span className="w-24 shrink-0 text-right text-body-small text-text-secondary">{r.target ? `${r.count}명 / ${r.target}명` : `${r.count}명`}</span>
+            <span className={cn("w-24 shrink-0 text-right text-[14px] leading-5", i === 0 ? "font-semibold" : "font-medium text-muted")}>{r.target ? `${r.count}명 / ${r.target}명` : `${r.count}명`}</span>
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-/** 배율 질문은 서버가 숫자만 줘서, 양 끝 값에는 질문에 적어 둔 이름을 붙인다 ("1 전혀 아니다") */
-function scaleLabel(q: Question, id: string, label: string): string {
-  if (q.type !== "SCALE") return label;
-  const v = q.validation ?? {};
-  const text = id === String(v.min) ? v.minLabel : id === String(v.max) ? v.maxLabel : undefined;
-  return text ? `${label} ${String(text)}` : label;
-}
-
-/** 피그마 GSM/Result chart: 선택지별 막대. 가장 많은 답만 진하게 칠한다 */
-function QuestionChart({ question: q, summary: sum, viewer, voteOpen }: { question: Question; summary: QuestionSummary | undefined; viewer: boolean; voteOpen: boolean }) {
-  const [allTexts, setAllTexts] = useState(false);
-  const answered = sum?.answered ?? 0;
-  const meta = [`${answered}명 응답`, sum?.average !== undefined ? `평균 ${sum.average.toFixed(1)}점` : null].filter(Boolean).join(", ");
-  const total = sum?.choices?.reduce((n, c) => n + c.count, 0) ?? 0;
-  const top = Math.max(0, ...(sum?.choices?.map((c) => c.count) ?? []));
-  const hasData = !!(sum?.choices?.length || sum?.texts?.length || sum?.average !== undefined);
-  const locked = viewer && (q.type === "SHORT_TEXT" || q.type === "LONG_TEXT");
-  const texts = locked ? [] : (sum?.texts ?? []);
-
-  return (
-    <section className={cn(card, "flex flex-col gap-4")}>
-      <div className="flex flex-col gap-1">
-        <h2 className={LARGE_TITLE.has(q.type) ? "text-h3" : "text-body font-semibold"}>{q.title}</h2>
-        <p className="text-body-small text-text-secondary">{meta}</p>
-      </div>
-
-      {sum?.choices && sum.choices.length > 0 && (
-        <ul className="flex flex-col gap-4">
-          {sum.choices.map((c) => {
-            const percent = total ? Math.round((c.count / total) * 100) : 0;
-            return (
-              <li key={c.id} className="flex flex-col gap-2">
-                <div className="flex items-center gap-4">
-                  <span className="min-w-0 flex-1 text-body-small">{scaleLabel(q, c.id, c.label)}</span>
-                  <span className="shrink-0 text-caption text-text-secondary">{percent}%</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-neutral-bg">
-                  <div className={cn("h-full", c.count === top && top > 0 ? "bg-text" : "bg-border-strong")} style={{ width: `${percent}%` }} />
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {texts.length > 0 && (
-        <>
-          <ul className="mt-1">
-            {(allTexts ? texts : texts.slice(0, TEXT_PREVIEW)).map((t, k) => (
-              <li key={k} className="border-b border-border py-3 text-body whitespace-pre-wrap">
-                {t}
-              </li>
-            ))}
-          </ul>
-          {texts.length > TEXT_PREVIEW && (
-            <button type="button" className="-mt-1 h-10 self-start pr-4 text-[14px] leading-5 font-medium hover:text-brand" onClick={() => setAllTexts((v) => !v)}>
-              {allTexts ? "접기" : `답변 ${texts.length}개 모두 보기`}
-            </button>
-          )}
-        </>
-      )}
-
-      {locked && (
-        <p className="flex items-center gap-2 rounded-md bg-canvas px-4 py-4 text-body-small text-text-secondary">
-          <Lock className="size-4 shrink-0" aria-hidden /> 글 답변은 결과 관리자만 볼 수 있어요.
-        </p>
-      )}
-
-      {!hasData && !locked && (
-        <div className="grid h-28 place-items-center rounded-md bg-canvas text-body-small text-text-secondary">
-          {sum?.hidden ? (voteOpen ? "투표 결과는 마감한 뒤에 볼 수 있어요." : "응답이 5명 미만이거나 볼 수 없는 질문이라 숨겼어요.") : "보여 줄 집계가 없어요."}
-        </div>
-      )}
     </section>
   );
 }

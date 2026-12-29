@@ -99,6 +99,19 @@ export function nextSectionIndex(
   return jump ? sections.findIndex((s) => s.id === jump.targetId) : current + 1;
 }
 
+/** 이 응답이 실제로 거쳐 간 질문. 여기 없는 질문은 분기로 건너뛴 것이다 */
+export function reachedQuestionIds(sections: Section[], questions: Question[], logic: LogicRule[], answers: Answers): Set<number> {
+  const ordered = [...sections].sort((a, b) => a.order - b.order);
+  const reached = new Set<number>();
+  for (let i = 0; i < ordered.length; ) {
+    const inSection = questions.filter((q) => q.sectionId === ordered[i].id).sort((a, b) => a.order - b.order);
+    const shown = visibleQuestions(inSection, logic, answers);
+    shown.forEach((q) => reached.add(q.id));
+    i = nextSectionIndex(ordered, i, shown, logic, answers);
+  }
+  return reached;
+}
+
 // ---- 검증 ----
 
 const num = (v: unknown) => (typeof v === "number" ? v : undefined);
