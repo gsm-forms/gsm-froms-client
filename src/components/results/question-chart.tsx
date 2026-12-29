@@ -11,6 +11,8 @@ const TEXT_PREVIEW = 4;
 /** 숫자 질문의 값이 이보다 많으면 구간으로 묶는다 */
 const MAX_COLUMNS = 10;
 const BINS = 6;
+/** 서버가 값마다 세어 주는 유형. 5명 미만이 고른 값은 통째로 빠져서 온다 */
+const VALUE_TYPES = new Set(["SCALE", "NUMBER", "DATE", "TIME"]);
 
 /** 받침에 따라 "이/가" */
 function subject(word: string): string {
@@ -42,7 +44,7 @@ function scaleColumns(q: Question, choices: Choice[], answered: number): Column[
 }
 
 /** 숫자: 값이 적으면 값마다, 많으면 같은 너비의 구간으로 묶는다 */
-function numberColumns(choices: Choice[]): Column[] {
+function numberColumns(choices: Choice[], answered: number): Column[] {
   if (choices.length <= MAX_COLUMNS) return choices.map((c) => ({ id: c.id, label: c.label, count: c.count }));
   const values = choices.map((c) => Number(c.id));
   const min = Math.min(...values);
@@ -50,11 +52,12 @@ function numberColumns(choices: Choice[]): Column[] {
   const span = Math.max(...values) - min;
   const width = whole ? Math.ceil((span + 1) / BINS) : span / BINS;
   const text = (n: number) => String(Number(n.toFixed(1)));
+  const complete = choices.reduce((n, c) => n + (c.count ?? 0), 0) >= answered;
   return Array.from({ length: BINS }, (_, i) => {
     const from = min + i * width;
     const to = whole ? from + width - 1 : from + width;
     const inBin = choices.filter((c) => Math.min(BINS - 1, Math.floor((Number(c.id) - min) / width)) === i);
-    return { id: String(i), label: `${text(from)}~${text(to)}`, count: inBin.reduce((n, c) => n + (c.count ?? 0), 0) };
+    return { id: String(i), label: `${text(from)}~${text(to)}`, count: inBin.reduce((n, c) => n + (c.count ?? 0), 0) || (complete ? 0 : null) };
   });
 }
 
@@ -107,7 +110,7 @@ function Chart({ question: q, choices, answered }: { question: Question; choices
     case "SCALE":
       return <ColumnChart columns={scaleColumns(q, choices, answered)} total={answered} />;
     case "NUMBER":
-      return <ColumnChart columns={numberColumns(choices)} total={answered} />;
+      return <ColumnChart columns={numberColumns(choices, answered)} total={answered} />;
     case "GRID":
       return <StackedBars rows={gridRows(choices)} total={answered} />;
     default:
@@ -138,7 +141,8 @@ export function QuestionChart({ question: q, summary: sum, viewer, voteOpen }: {
   const locked = viewer && (q.type === "SHORT_TEXT" || q.type === "LONG_TEXT");
   const texts = locked ? [] : (sum?.texts ?? []);
   const choices = sum?.choices ?? [];
-  const hiddenValues = (q.type === "SCALE" || q.type === "NUMBER") && choices.length > 0 && sum?.average === undefined;
+  const hiddenValues = VALUE_TYPES.has(q.type) && !sum?.hidden && choices.reduce((n, c) => n + (c.count ?? 0), 0) < answered;
+  const noAverage = q.type === "SCALE" || q.type === "NUMBER";
 
   return (
     <section className={`${card} flex flex-col gap-4`}>
@@ -161,7 +165,7 @@ export function QuestionChart({ question: q, summary: sum, viewer, voteOpen }: {
       </div>
 
       {choices.length > 0 && <Chart question={q} choices={choices} answered={answered} />}
-      {hiddenValues && <p className="text-caption text-muted">5명 미만이 고른 값은 숨겨서 평균을 내지 않았어요.</p>}
+      {hiddenValues && <p className="text-caption text-muted">5명 미만이 고른 값은 숨겼어요.{noAverage && " 그래서 평균은 내지 않아요."}</p>}
 
       {texts.length > 0 && (
         <>
@@ -186,7 +190,7 @@ export function QuestionChart({ question: q, summary: sum, viewer, voteOpen }: {
         </p>
       )}
 
-      {!choices.length && !texts.length && !locked && (
+      {!choices.length && !texts.length && !locked && !hiddenValues && (
         <p className="text-body-small text-text-secondary">
           {!sum?.hidden ? "보여 줄 집계가 없어요." : voteOpen ? "투표 결과는 마감한 뒤에 볼 수 있어요." : answered > 0 && answered < 5 ? "응답이 5명 미만이라 숨겼어요." : "응답이 5명 미만이거나 볼 수 없는 질문이라 숨겼어요."}
         </p>
