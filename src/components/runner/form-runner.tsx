@@ -232,9 +232,12 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   const questionCount = form.questions.length;
 
   const setAnswer = (q: Question, value: AnswerValue | undefined) => {
-    const nextAnswers = { ...answers, [q.id]: value };
-    setAnswers(nextAnswers);
-    if (key) saveDraft(key, nextAnswers, fileQuestionIds);
+    // 파일 업로드는 나중에 끝난다. 그사이 쓴 답이 되돌아가지 않게 지금 값을 기준으로 바꾼다
+    setAnswers((current) => {
+      const nextAnswers = { ...current, [q.id]: value };
+      if (key) saveDraft(key, nextAnswers, fileQuestionIds);
+      return nextAnswers;
+    });
     setErrors((e) => {
       if (!(q.id in e)) return e;
       const rest = { ...e };

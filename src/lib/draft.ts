@@ -2,7 +2,7 @@ import type { Answers } from "./answers";
 
 /**
  * 응답 임시 저장 (피그마 R22 "작성하던 답변이 있어요", O4).
- * 서버에 임시 저장 API가 없어서 이 브라우저의 localStorage에만 둔다. 제출하면 지운다.
+ * 서버의 임시 저장 API는 쓰지 않고 이 브라우저의 localStorage에만 둔다(#117). 제출하면 지운다.
  * 키에 학번을 넣어 같은 컴퓨터를 같이 쓰는 다른 학생의 답변이 보이지 않게 한다.
  */
 export type Draft = { answers: Answers; savedAt: string; uploadedAt?: Record<string, string> };
