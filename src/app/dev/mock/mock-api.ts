@@ -76,6 +76,19 @@ export const MOCK_FORM: FormDetail = {
   },
 };
 
+// ?design=editor: 피그마 편집 화면(156:900)과 같은 내용. 날짜·시간 질문 유형은 없어서 날짜로 대신한다
+if (qs.get("design") === "editor") {
+  MOCK_FORM.status = "DRAFT";
+  MOCK_FORM.description = "올해 축제에서 운영할 프로그램을 정하려고 해요. 1분이면 끝나요.";
+  MOCK_FORM.questions = [
+    q(1, 1, 1, { type: "SCALE", title: "이번 축제 준비에 얼마나 만족하나요?", validation: { min: 1, max: 5, minLabel: "전혀 아니다", maxLabel: "매우 그렇다" } }),
+    q(2, 1, 2, { type: "DATE", title: "행사에 참여할 수 있는 날짜와 시간을 알려 주세요." }),
+    q(3, 1, 3, { type: "SHORT_TEXT" }),
+    q(4, 2, 1, { type: "SHORT_TEXT", title: "공연 팀 이름을 알려 주세요." }),
+    q(6, 3, 1, { type: "LONG_TEXT", title: "어떤 주제로 부스를 운영하고 싶나요?" }),
+  ];
+}
+
 const names = ["이서아", "박도윤", "김가온", "한지우", "최유나", "강서진", "정하준", "김나래", "홍민재", "고은우"];
 const numbers = [2306, 2115, 2412, 2205, 2309, 2120, 2401, 2218, 2104, 2316];
 const responses = names.map((name, i) => ({
