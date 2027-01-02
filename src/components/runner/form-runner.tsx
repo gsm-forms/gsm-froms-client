@@ -24,6 +24,7 @@ import { ReportDialog } from "@/components/report-dialog";
 import { useConfirm } from "@/components/confirm-provider";
 import { clearDraft, draftKey, loadDraft, saveDraft } from "@/lib/draft";
 import { CAPACITY_TYPES, useOptionSeats } from "@/lib/capacity";
+import { useUploading } from "./file-field";
 import { QuestionField } from "./question-field";
 
 export type RunnerForm = {
@@ -201,6 +202,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   const [index, setIndex] = useState(0);
   const [history, setHistory] = useState<number[]>([]);
   const online = useOnline();
+  const uploading = useUploading();
   const [phase, setPhase] = useState<Phase>(mode === "preview" || initialAnswers ? "fill" : "intro");
   const confirm = useConfirm();
   const [reportOpen, setReportOpen] = useState(false);
@@ -587,15 +589,17 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
               </div>
             </div>
             <div className="flex gap-2">
-              <Button variant="secondary" disabled={history.length === 0 || submitting} onClick={back}>
+              <Button variant="secondary" disabled={history.length === 0 || submitting || uploading} onClick={back}>
                 이전
               </Button>
               {phase === "review" ? (
-                <Button disabled={submitting} onClick={submit}>
-                  {submitting ? "제출 중…" : "제출하기"}
+                <Button disabled={submitting || uploading} onClick={submit}>
+                  {submitting ? "제출 중…" : uploading ? "파일 올리는 중…" : "제출하기"}
                 </Button>
               ) : (
-                <Button onClick={go}>다음</Button>
+                <Button disabled={uploading} onClick={go}>
+                  {uploading ? "파일 올리는 중…" : "다음"}
+                </Button>
               )}
             </div>
           </div>

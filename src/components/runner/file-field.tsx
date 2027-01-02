@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api";
 import { checkFile, deleteResponseFile, fileLimits, formatBytes, uploadResponseFile } from "@/lib/response-files";
@@ -12,6 +12,23 @@ type Item = { key: string; fileId?: string; name: string; size?: number; status:
 
 // 다른 섹션에 갔다 돌아오면 칸이 다시 만들어진다. 값에는 fileId만 있어서 올린 파일의 이름·크기를 기억해 둔다
 const uploaded = new Map<string, { name: string; size?: number }>();
+
+// 지금 올리는 중인 파일. 올리는 동안에는 다음·제출을 막는다
+const uploading = new Set<string>();
+const listeners = new Set<() => void>();
+
+export function useUploading() {
+  return useSyncExternalStore(
+    (notify) => {
+      listeners.add(notify);
+      return () => {
+        listeners.delete(notify);
+      };
+    },
+    () => uploading.size > 0,
+    () => false,
+  );
+}
 
 type Props = {
   question: Question;
@@ -37,6 +54,9 @@ export function FileField({ question: q, value, onChange, formId }: Props) {
 
   const publish = (change: (current: Item[]) => Item[]) => {
     const next = change(latest.current);
+    latest.current.forEach((i) => uploading.delete(i.key));
+    next.forEach((i) => i.status === "uploading" && uploading.add(i.key));
+    listeners.forEach((notify) => notify());
     latest.current = next;
     setItems(next);
     const ids = next.filter((i) => i.status === "done" && i.fileId).map((i) => i.fileId!);
