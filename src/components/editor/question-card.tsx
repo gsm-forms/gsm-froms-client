@@ -4,7 +4,7 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, Copy, GripVertical, MoreVertical, Plus, Trash2 } from "lucide-react";
+import { Check, Copy, GripVertical, MoreVertical, Plus, createLucideIcon } from "lucide-react";
 import { useState } from "react";
 import { QuestionPreview } from "@/components/question-preview";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -37,6 +37,13 @@ type Props = {
   /** 더보기 메뉴의 "답변별로 다음 섹션 정하기" */
   onOpenLogic: () => void;
 };
+
+// 피그마의 휴지통은 안쪽 세로줄이 없다. lucide의 휴지통에는 줄이 있어 따로 그린다
+const Trash = createLucideIcon("trash-plain", [
+  ["path", { d: "M3 6h18", key: "lid" }],
+  ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "body" }],
+  ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "handle" }],
+]);
 
 // 피그마 GSM/Icon button: 40×40, 아이콘 20
 const iconButton = "grid size-10 shrink-0 place-items-center rounded-md text-text hover:bg-disabled";
@@ -235,9 +242,11 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
       ref={sortable.setNodeRef}
       style={style}
       id={`question-${q.id}`}
-      className={cn("group relative scroll-mt-24 bg-surface px-5 sm:px-10 py-8", sortable.isDragging && "z-10 opacity-60")}
+      className={cn("scroll-mt-24", sortable.isDragging && "relative z-10 bg-surface opacity-60")}
     >
-      <span className="absolute inset-x-10 top-0 h-px bg-border" aria-hidden />
+      {/* 구분선은 560 폭이고 1px 자리를 차지한다. 카드 테두리 1px만큼 여백을 줄였다 */}
+      <span className="mx-5 block h-px bg-border sm:mx-[39px]" aria-hidden />
+      <div className="group relative px-5 py-8 sm:px-10">
       {editable && (
         <button
           type="button"
@@ -272,9 +281,9 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
               value={q.title}
               maxLength={500}
               aria-label="질문 제목"
-              placeholder="질문"
+              placeholder="질문을 입력해 주세요"
               autoFocus
-              className="rounded-md border border-brand-subtle bg-surface px-4 py-3 text-body font-semibold focus:border-brand"
+              className="rounded-md border border-brand-subtle bg-surface py-3 pr-4 pl-[19px] text-body font-semibold"
               onCommit={(title) => editor.updateQuestion(q.id, { title })}
             />
             {q.description !== null || showDescription ? (
@@ -293,7 +302,7 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
                 onClick={() => setShowDescription(true)}
                 className="flex h-10 w-fit items-center gap-2 rounded-md pr-4 text-[14px] leading-5 font-medium text-text hover:bg-disabled"
               >
-                <Plus className="size-4" />
+                <Plus className="size-4" strokeWidth={1.9} />
                 설명 추가
               </button>
             )}
@@ -340,7 +349,10 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
           ) : q.type === "FILE" ? (
             <FileEditor question={q} editor={editor} />
           ) : (
-            <QuestionPreview question={q} />
+            <div className="flex flex-col gap-2">
+              <p className="text-body-small text-muted">응답자에게는 이렇게 보여요</p>
+              <QuestionPreview question={q} disabled />
+            </div>
           )}
 
           <div className="flex items-center justify-end gap-2">
@@ -348,12 +360,13 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
               <Copy className="size-5" />
             </button>
             <button type="button" aria-label="질문 삭제" title="삭제" className={iconButton} onClick={() => editor.deleteQuestion(q.id)}>
-              <Trash2 className="size-5" />
+              <Trash className="size-5" />
             </button>
             <span className="h-6 w-px bg-border" aria-hidden />
-            <label className="ml-1 flex h-10 cursor-pointer items-center gap-3 text-body-small">
+            <label className="ml-3 flex h-10 cursor-pointer items-center gap-3 text-body-small">
               <Switch checked={q.required} onCheckedChange={(required) => editor.updateQuestion(q.id, { required })} />
-              필수
+              {/* 피그마 글자 칸 폭 25 */}
+              <span className="min-w-[25px]">필수</span>
             </label>
             <DropdownMenu>
               <DropdownMenuTrigger aria-label="질문 더보기" className={cn(iconButton, "data-[state=open]:bg-disabled")}>
@@ -420,6 +433,7 @@ export function QuestionCard({ question: q, editor, active, onActivate, onOpenLo
           <QuestionPreview question={q} />
         </div>
       )}
+      </div>
     </div>
   );
 }

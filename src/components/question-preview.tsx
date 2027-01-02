@@ -5,14 +5,16 @@ import { cn } from "@/lib/utils";
 const box = "h-12 w-full rounded-md border border-border-input bg-surface px-4 text-body flex items-center text-placeholder";
 
 /** 응답자에게 보일 모습을 흉내 낸 미리보기. 조작은 되지 않는다 */
-export function QuestionPreview({ question: q }: { question: Question }) {
+export function QuestionPreview({ question: q, disabled }: { question: Question; disabled?: boolean }) {
+  /** 편집 중인 질문의 입력칸은 누를 수 없는 모습으로 보여 준다 */
+  const field = cn(box, disabled && "border-border bg-disabled text-disabled-text");
   switch (q.type) {
     case "SHORT_TEXT":
-      return <div className={cn(box, "max-w-[360px]")}>답변을 입력해 주세요</div>;
+      return <div className={cn(field, "max-w-[360px]")}>답변을 입력해 주세요</div>;
     case "LONG_TEXT":
-      return <div className={cn(box, "h-[120px] items-start py-3")}>답변을 입력해 주세요</div>;
+      return <div className={cn(field, "h-[120px] items-start py-3")}>답변을 입력해 주세요</div>;
     case "NUMBER":
-      return <div className={cn(box, "max-w-[200px]")}>숫자를 입력해 주세요</div>;
+      return <div className={cn(field, "max-w-[200px]")}>숫자를 입력해 주세요</div>;
     case "SINGLE_CHOICE":
     case "MULTI_CHOICE":
       return (
@@ -32,21 +34,21 @@ export function QuestionPreview({ question: q }: { question: Question }) {
       );
     case "DROPDOWN":
       return (
-        <div className={cn(box, "max-w-[320px] justify-between")}>
+        <div className={cn(field, "max-w-[320px] justify-between")}>
           선택
           <ChevronDown className="size-5 text-text" />
         </div>
       );
     case "DATE":
       return (
-        <div className={cn(box, "max-w-[320px] justify-between")}>
+        <div className={cn(field, "max-w-[320px] justify-between")}>
           날짜 선택
           <CalendarDays className="size-5 text-text" />
         </div>
       );
     case "TIME":
       return (
-        <div className={cn(box, "max-w-[320px] justify-between")}>
+        <div className={cn(field, "max-w-[320px] justify-between")}>
           시간 선택
           <Clock className="size-5 text-text" />
         </div>

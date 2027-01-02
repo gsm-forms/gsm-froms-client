@@ -95,10 +95,10 @@ export function CoverField({
   }
   if (!editable) return null;
   return (
-    <div className="flex flex-col items-start">
+    <div className="flex flex-col items-start pb-1">
       {picker}
-      <Button variant="ghost" size="sm" className="-ml-3" disabled={busy} onClick={() => input.current?.click()}>
-        <Plus className="size-4" />
+      <Button variant="ghost" size="sm" className="pr-4 pl-0" disabled={busy} onClick={() => input.current?.click()}>
+        <Plus className="size-4" strokeWidth={2.6} />
         {busy ? "올리는 중…" : "표지 추가"}
       </Button>
       {error && <p className="text-body-small text-error">{error}</p>}

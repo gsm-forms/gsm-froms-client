@@ -233,11 +233,11 @@ export default function EditorPage() {
   const addRow = (sectionId: number) => (
     <div className="flex items-center gap-2">
       <Button variant="secondary" onClick={() => addQuestion(sectionId)}>
-        <Plus className="size-4" />
+        <Plus className="size-4" strokeWidth={1.9} />
         질문 추가
       </Button>
       <Button variant="secondary" onClick={addSection}>
-        <Plus className="size-4" />
+        <Plus className="size-4" strokeWidth={1.9} />
         섹션 추가
       </Button>
     </div>
@@ -254,7 +254,7 @@ export default function EditorPage() {
         </div>
       )}
       {/* 피그마 E1: 목차 220 · 캔버스 640 · 오른쪽 균형 칸 220 */}
-      <div className="flex justify-center px-3 pt-8 pb-20 sm:px-10">
+      <div data-figma-id="156:900" className="flex justify-center px-3 pt-8 pb-20 sm:px-10">
         <div className="flex w-full max-w-[1200px] items-start justify-between gap-6">
           <Toc editor={editor} activeId={activeId} />
           <main className="flex w-full max-w-[640px] min-w-0 flex-col gap-4">
