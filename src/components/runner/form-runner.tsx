@@ -204,11 +204,14 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   const [phase, setPhase] = useState<Phase>(mode === "preview" || initialAnswers ? "fill" : "intro");
   const confirm = useConfirm();
   const [reportOpen, setReportOpen] = useState(false);
+  const fileQuestionIds = form.questions.filter((q) => q.type === "FILE").map((q) => q.id);
   // 임시 저장: 응답할 때만, 이 브라우저에만 (src/lib/draft.ts). 지우면 화면을 다시 그리도록 숫자를 올린다
   const [draftTick, setDraftTick] = useState(0);
   const key = mode === "respond" && form.formId && me?.studentNumber && !initialAnswers ? draftKey(form.formId, me.studentNumber) : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const draft = useMemo(() => (key ? loadDraft(key) : null), [key, phase, draftTick]);
+  const draft = useMemo(() => (key ? loadDraft(key, fileQuestionIds) : null), [key, phase, draftTick]);
+  // 이어서 작성할 때 지워진 파일이 있던 질문. 다시 올릴 때까지 알려 준다
+  const [expiredFiles, setExpiredFiles] = useState<number[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
   const [receiptInfo, setReceiptInfo] = useState<{ receipt?: string; editableUntil?: string | null }>({});
@@ -231,7 +234,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
   const setAnswer = (q: Question, value: AnswerValue | undefined) => {
     const nextAnswers = { ...answers, [q.id]: value };
     setAnswers(nextAnswers);
-    if (key) saveDraft(key, nextAnswers);
+    if (key) saveDraft(key, nextAnswers, fileQuestionIds);
     setErrors((e) => {
       if (!(q.id in e)) return e;
       const rest = { ...e };
@@ -372,6 +375,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
                 <div>
                   <p className="text-label">작성하던 답변이 있어요</p>
                   <p className="text-body-small text-text-secondary">{formatDateTimeWeek(draft.savedAt).replace(/ \([^)]\)/, "")}에 저장됐어요.</p>
+                  {draft.expired.length > 0 && <p className="text-body-small text-warning">올린 지 하루가 지난 파일은 지워졌어요. 다시 올려 주세요.</p>}
                 </div>
                 <div className="flex gap-2">
                   <Button
@@ -394,6 +398,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
                   <Button
                     onClick={() => {
                       setAnswers(draft.answers);
+                      setExpiredFiles(draft.expired);
                       setPhase("fill");
                     }}
                   >
@@ -435,7 +440,7 @@ export function FormRunner({ form, mode, onSubmit, submitError, topRight, doneNo
             )}
             <div>
               {shown.map((q, i) => (
-                <QuestionField key={q.id} question={q} seats={seats} formId={mode === "respond" ? form.formId : undefined} number={numberOffset + i + 1} value={answers[q.id]} error={errors[q.id]} onChange={(v) => setAnswer(q, v)} />
+                <QuestionField key={q.id} question={q} seats={seats} formId={mode === "respond" ? form.formId : undefined} number={numberOffset + i + 1} value={answers[q.id]} error={errors[q.id] ?? (expiredFiles.includes(q.id) && !answers[q.id] ? "파일이 지워졌어요. 다시 올려 주세요" : undefined)} onChange={(v) => setAnswer(q, v)} />
               ))}
             </div>
             {errorBox}
